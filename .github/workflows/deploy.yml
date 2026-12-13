@@ -1,0 +1,87 @@
+name: Deploy
+
+# CI trên main thành công → build image → cập nhật trên VPS.
+# Chạy tay: Actions → Deploy → Run workflow.
+# Trước khi VPS sẵn sàng, đừng đặt biến DEPLOY_ENABLED (chỉ build image).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: meta
+        run: |
+          echo "tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DEPLOY_DIR: /opt/ciroc-study
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Chuẩn bị SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          echo "VPS=${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" >> "$GITHUB_ENV"
+      - name: Gửi file cấu hình (deploy/ → /opt/ciroc-study, không ghi đè .env)
+        run: tar -C deploy -czf - . | ssh "$VPS" "mkdir -p $DEPLOY_DIR && tar -xzf - -C $DEPLOY_DIR"
+      - name: Cập nhật
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh "$VPS" \
+            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin > /dev/null \
+             && $DEPLOY_DIR/scripts/deploy.sh '${{ needs.image.outputs.tag }}'; \
+             status=\$?; docker logout ghcr.io > /dev/null; exit \$status"
+      - name: Kiểm tra trang đã chạy
+        run: |
+          url="${{ vars.SITE_URL || 'https://study.ciroc-home.co.jp' }}"
+          for i in 1 2 3 4 5; do
+            curl -fsS -o /dev/null "$url/api/health" && exit 0
+            sleep 10
+          done
+          echo "Không kết nối được: $url" >&2
+          exit 1

@@ -1,0 +1,34 @@
+# Production: chạy trên cùng VPS với website chính (ciroc-website).
+#
+#   Cloudflare ─▶ caddy (của ciroc-website) ─▶ study app :3000 ─▶ SQLite (volume study-data)
+#
+# Caddy của website chính tìm app này qua mạng Docker dùng chung "ciroc-web" với tên "ciroc-study".
+# Mạng này do docker compose của ciroc-website tạo ra, nên website chính phải được cập nhật trước.
+#
+# Trên VPS: đặt nội dung thư mục deploy/ vào /opt/ciroc-study, tạo .env (xem env.example).
+name: ciroc-study
+
+services:
+  app:
+    image: ${APP_IMAGE:-ghcr.io/anhtuyetyuki/ciroc-study}:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+    volumes:
+      - study-data:/app/data
+    expose: ["3000"]
+    networks:
+      web:
+        aliases: [ciroc-study]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  web:
+    external: true
+    name: ciroc-web
+
+volumes:
+  study-data:
