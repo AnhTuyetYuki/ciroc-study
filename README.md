@@ -45,6 +45,25 @@ npm run dev            # http://localhost:3000
 
 Kiểm tra: `npm run lint && npm run typecheck && npm test`
 
+### Chạy bằng Docker (giống bản trên server)
+
+Cần Docker Desktop. Chạy từ thư mục gốc của repo:
+
+```bash
+docker compose -f deploy/compose.yml -f deploy/compose.local.yml up -d --build
+docker compose -f deploy/compose.yml -f deploy/compose.local.yml exec app node scripts/create-admin.mjs
+```
+
+Mở http://localhost:8081 (website công ty chạy local ở cổng 8080, trang học dùng 8081).
+Trên Git Bash nếu lệnh tạo tài khoản báo `the input device is not a TTY`, thêm `winpty` vào đầu lệnh.
+
+| Việc | Lệnh (thêm sau `docker compose -f deploy/compose.yml -f deploy/compose.local.yml`) |
+| --- | --- |
+| Cập nhật sau khi `git pull` | `up -d --build` |
+| Xem log | `logs -f app` |
+| Tắt (giữ dữ liệu) | `down` |
+| Tắt và xóa hết dữ liệu | `down -v` |
+
 ### Giọng đọc
 
 Trang dùng giọng đọc có sẵn của máy (miễn phí). iPhone/iPad có sẵn cả 3 thứ tiếng.

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./db";
@@ -23,7 +23,9 @@ export async function startSession(userId: number) {
   db().prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(hashToken(token), userId, expires);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    // Chỉ gửi qua HTTPS khi trang đang chạy bằng HTTPS (server thật sau Caddy).
+    // Chạy thử bằng http://localhost hoặc IP trong mạng nhà thì vẫn đăng nhập được.
+    secure: (await headers()).get("x-forwarded-proto") === "https",
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_DAYS * 86400,

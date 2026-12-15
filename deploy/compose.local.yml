@@ -1,0 +1,16 @@
+# Chạy thử bằng Docker trên máy mình (không dùng trên server)
+#
+#   docker compose -f deploy/compose.yml -f deploy/compose.local.yml up -d --build
+#   → http://localhost:8081
+#
+# - Image build ngay trên máy (không tải từ GHCR), không cần file .env
+# - Chạy độc lập, không cần website chính (bỏ mạng chung ciroc-web)
+# - Dữ liệu (SQLite) nằm trong volume Docker "ciroc-study_study-data", giữ lại khi tắt/bật
+services:
+  app:
+    image: ciroc-study:local
+    build: { context: .. }
+    env_file: !reset []
+    ports:
+      - "8081:3000"
+    networks: !reset [default]
