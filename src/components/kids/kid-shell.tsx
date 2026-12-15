@@ -73,7 +73,7 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
   const choice = (active: boolean) => `rounded-2xl p-2 ring-2 transition ${active ? "bg-amber-100 ring-amber-400" : "bg-slate-50 ring-transparent"}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Cài đặt khu bé">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 text-slate-800 select-text sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Cài đặt khu bé">
       <div className="card float-in max-h-dvh w-full max-w-lg overflow-y-auto rounded-b-none sm:rounded-b-3xl">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-extrabold">⚙️ Cài đặt khu bé</h2>

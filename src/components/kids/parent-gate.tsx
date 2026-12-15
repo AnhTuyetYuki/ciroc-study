@@ -18,7 +18,7 @@ export function ParentGate({ title = "Dành cho bố mẹ", onPass, onCancel }: 
   const [value, setValue] = useState("");
   const [wrong, setWrong] = useState(false);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 text-slate-800 select-text" role="dialog" aria-modal="true" aria-label={title}>
       <form
         className="card float-in w-full max-w-xs text-center"
         onSubmit={(e) => {
@@ -42,11 +42,11 @@ export function ParentGate({ title = "Dành cho bố mẹ", onPass, onCancel }: 
           value={value}
           onChange={(e) => setValue(e.target.value.replace(/\D/g, ""))}
           aria-label="Kết quả"
-          className="mt-3 w-full rounded-2xl border-2 border-amber-200 px-4 py-3 text-center text-2xl outline-none focus:border-amber-400"
+          className="mt-3 w-full rounded-2xl border-2 border-amber-200 bg-white px-4 py-3 text-center text-2xl text-slate-800 outline-none select-text focus:border-amber-400"
         />
         {wrong && <p className="mt-2 text-sm text-rose-600">Chưa đúng, thử phép tính mới nhé.</p>}
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button type="button" onClick={onCancel} className="btn bg-slate-100">Đóng</button>
+          <button type="button" onClick={onCancel} className="btn bg-slate-100 text-slate-700">Đóng</button>
           <button className="btn bg-amber-400 text-white">OK</button>
         </div>
       </form>
