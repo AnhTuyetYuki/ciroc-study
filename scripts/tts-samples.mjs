@@ -5,25 +5,33 @@
 //   2. Chạy:                 npm run tts:samples
 //   3. Mở file tts-samples/index.html bằng trình duyệt để nghe và so sánh.
 //
-// Script tự lấy danh sách giọng của Google, chọn vài giọng phù hợp cho từng bạn
-// (Kevin: giọng nam tiếng Anh, Mai: giọng nữ tiếng Việt, Umi: giọng nữ tiếng Nhật),
-// và với loại giọng chỉnh được cao độ thì tạo thêm một bản "cao giọng" cho giống trẻ con.
-// Mỗi lần chạy dùng khoảng 2.000 ký tự (nằm trong phần miễn phí của Google).
+// Các kiểu giọng được tạo:
+//   - Gemini-TTS: giọng có lời dặn phong cách ("nói như bé 5 tuổi vui vẻ…"), tự nhiên và nhiều cảm xúc nhất
+//   - Chirp 3 HD: giọng tự nhiên, đọc rõ
+//   - Neural2 / WaveNet: chỉnh được cao độ, có thêm bản nâng giọng +6 và +8
+// Trang nghe thử có thanh trượt "độ trẻ" (phát nhanh + cao hơn một chút) để chọn mức vừa tai.
+// Mỗi lần chạy dùng vài nghìn ký tự (rất ít; tính vào tín dụng dùng thử / phần miễn phí của Google).
 import fs from "node:fs";
 import path from "node:path";
 
 const API = "https://texttospeech.googleapis.com/v1";
 const OUT = path.resolve("tts-samples");
 
-/** Câu nghe thử: chào, tên đồ vật, câu hỏi trong trò chơi, câu khen */
+/** Model Gemini-TTS thử lần lượt (model sau dùng khi model trước không hỗ trợ ngôn ngữ) */
+const GEMINI_MODELS = ["gemini-2.5-flash-tts", "gemini-2.5-pro-tts"];
+
+/** Câu nghe thử: chào, tên đồ vật, tiếng kêu, câu hỏi trong trò chơi, câu khen */
 export const CHARACTERS = [
   {
     id: "kevin",
     name: "Kevin",
     lang: "en-US",
     gender: "MALE",
-    pitch: 4,
     prefer: ["Puck", "Fenrir", "Orus"],
+    gemini: ["Puck", "Fenrir"],
+    style:
+      "Say this as Kevin, a cheerful, playful 5-year-old American boy talking to a toddler. " +
+      "Bright, high, bouncy child-like voice, very excited and friendly, smiling while speaking, short pauses between sentences.",
     text: "Hello! I'm Kevin! This is a dog. Woof woof! Where is the cat? Great job!",
   },
   {
@@ -31,8 +39,11 @@ export const CHARACTERS = [
     name: "Mai",
     lang: "vi-VN",
     gender: "FEMALE",
-    pitch: 4,
     prefer: ["Leda", "Aoede", "Kore", "Zephyr"],
+    gemini: ["Leda", "Zephyr", "Aoede"],
+    style:
+      "Say this in Vietnamese as Mai, a sweet, cheerful 5-year-old Vietnamese girl talking to a toddler. " +
+      "Bright, high, cute child-like voice, clear northern Vietnamese pronunciation, warm and excited, short pauses between sentences.",
     text: "Xin chào! Mình là Mai! Đây là con chó. Gâu gâu! Con mèo ở đâu? Giỏi quá!",
   },
   {
@@ -40,17 +51,20 @@ export const CHARACTERS = [
     name: "Umi",
     lang: "ja-JP",
     gender: "FEMALE",
-    pitch: 3,
     prefer: ["Leda", "Aoede", "Kore", "Zephyr"],
+    gemini: ["Leda", "Zephyr", "Aoede"],
+    style:
+      "Say this in Japanese as Umi, a cute, cheerful 5-year-old Japanese girl talking to a toddler. " +
+      "Bright, high, gentle child-like voice like a children's TV show, very friendly, short pauses between sentences.",
     text: "こんにちは！ うみだよ！ これは いぬ。 わんわん！ ねこは どこ？ すごいね！",
   },
 ];
 
-/** Loại giọng theo thứ tự ưu tiên, số giọng lấy mỗi loại, có chỉnh cao độ được không */
+/** Loại giọng thường: số giọng lấy mỗi loại, các mức nâng cao độ (nửa cung) */
 const TYPES = [
-  { key: "Chirp3-HD", max: 3, pitch: false },
-  { key: "Neural2", max: 1, pitch: true },
-  { key: "Wavenet", max: 1, pitch: true },
+  { key: "Chirp3-HD", max: 2, pitches: [0] },
+  { key: "Neural2", max: 1, pitches: [0, 6, 8] },
+  { key: "Wavenet", max: 1, pitches: [0, 6, 8] },
 ];
 
 /** Giọng trẻ trung được ưu tiên (tên giọng Chirp 3 HD), còn lại xếp theo tên */
@@ -59,27 +73,23 @@ function rank(name, prefer = []) {
   return i < 0 ? prefer.length : i;
 }
 
-/** Chọn giọng nghe thử cho một nhân vật từ danh sách giọng của Google */
+/** Danh sách bản nghe thử cho một nhân vật: Gemini-TTS trước, rồi các giọng thường của Google */
 export function pickVoices(voices, c) {
-  const out = [];
+  const out = c.gemini.map((v) => ({ kind: "gemini", voice: v, pitch: 0 }));
   for (const t of TYPES) {
     const list = voices
       .filter((v) => v.languageCodes.includes(c.lang) && v.ssmlGender === c.gender && v.name.includes(`-${t.key}-`))
       .sort((a, b) => rank(a.name, c.prefer) - rank(b.name, c.prefer) || a.name.localeCompare(b.name))
       .slice(0, t.max);
-    for (const v of list) {
-      out.push({ voice: v.name, pitch: 0 });
-      if (t.pitch) out.push({ voice: v.name, pitch: c.pitch });
-    }
+    for (const v of list) for (const pitch of t.pitches) out.push({ kind: t.key, voice: v.name, pitch });
   }
   return out;
 }
 
 async function call(url, body) {
-  const key = process.env.GOOGLE_TTS_KEY;
   const res = await fetch(url, {
     method: body ? "POST" : "GET",
-    headers: { "X-Goog-Api-Key": key, "Content-Type": "application/json" },
+    headers: { "X-Goog-Api-Key": process.env.GOOGLE_TTS_KEY, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
@@ -91,23 +101,49 @@ async function call(url, body) {
         : res.status === 400 && /API key/i.test(msg)
           ? "\n→ Key không đúng: kiểm tra lại dòng GOOGLE_TTS_KEY trong .env (không có dấu cách, không có ngoặc kép)."
           : "";
-    throw new Error(`Google trả lỗi ${res.status}: ${msg}${hint}`);
+    const err = new Error(`Google trả lỗi ${res.status}: ${msg}${hint}`);
+    err.status = res.status;
+    throw err;
   }
   return json;
 }
 
+/** Tạo MP3. Trả về { audio, label } (label = model Gemini đã dùng) */
 async function synthesize(c, s) {
-  const audioConfig = { audioEncoding: "MP3", speakingRate: 0.9 };
-  if (s.pitch) audioConfig.pitch = s.pitch;
-  const r = await call(`${API}/text:synthesize`, {
-    input: { text: c.text },
-    voice: { languageCode: c.lang, name: s.voice },
-    audioConfig,
-  });
-  return Buffer.from(r.audioContent, "base64");
+  const audioConfig = { audioEncoding: "MP3" };
+  if (s.kind !== "gemini") {
+    audioConfig.speakingRate = 0.95;
+    if (s.pitch) audioConfig.pitch = s.pitch;
+    const r = await call(`${API}/text:synthesize`, {
+      input: { text: c.text },
+      voice: { languageCode: c.lang, name: s.voice },
+      audioConfig,
+    });
+    return { audio: Buffer.from(r.audioContent, "base64") };
+  }
+  let last;
+  for (const model of GEMINI_MODELS) {
+    try {
+      const r = await call(`${API}/text:synthesize`, {
+        input: { prompt: c.style, text: c.text },
+        voice: { languageCode: c.lang, name: s.voice, modelName: model },
+        audioConfig,
+      });
+      return { audio: Buffer.from(r.audioContent, "base64"), label: model };
+    } catch (e) {
+      last = e;
+      if (e.status !== 400 && e.status !== 404) throw e; // lỗi key/quyền: không thử model khác
+    }
+  }
+  throw last;
 }
 
-const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+
+function describe(r) {
+  if (r.s.kind === "gemini") return `Gemini · ${esc(r.s.voice)} <span class="tag gem">giọng trẻ em theo lời dặn</span>${r.label ? ` <small>${esc(r.label)}</small>` : ""}`;
+  return `${esc(r.s.voice)}${r.s.pitch ? ` <span class="tag">cao giọng +${r.s.pitch}</span>` : ""}`;
+}
 
 function writeIndex(results) {
   const sections = CHARACTERS.map((c) => {
@@ -116,32 +152,56 @@ function writeIndex(results) {
       .map(
         (r) => `      <tr>
         <td><b>${r.no}</b></td>
-        <td>${esc(r.s.voice)}${r.s.pitch ? ` <span class="tag">cao giọng +${r.s.pitch}</span>` : ""}</td>
+        <td>${describe(r)}</td>
         <td>${r.file ? `<audio controls preload="none" src="${r.file}"></audio>` : `<span class="err">${esc(r.error)}</span>`}</td>
       </tr>`,
       )
       .join("\n");
-    return `  <h2>${c.name} <small>${c.lang}</small></h2>
-  <p class="text">“${esc(c.text)}”</p>
-  <table>
+    return `  <section data-char="${c.id}">
+    <h2>${c.name} <small>${c.lang}</small></h2>
+    <p class="text">“${esc(c.text)}”</p>
+    <label class="young">Độ trẻ: <input type="range" min="1" max="1.4" step="0.05" value="1"> <b>1.00</b>
+      <small>(kéo sang phải: giọng cao và nhanh hơn; áp dụng cho mọi giọng của ${c.name})</small></label>
+    <table>
 ${rows}
-  </table>`;
+    </table>
+  </section>`;
   }).join("\n");
   fs.writeFileSync(
     path.join(OUT, "index.html"),
     `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>Nghe thử giọng Kevin, Mai, Umi</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1e293b; }
-  h2 { margin-top: 2rem; } small { color: #64748b; font-weight: normal; }
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1e293b; }
+  h2 { margin: 2.2rem 0 .4rem; } small { color: #64748b; font-weight: normal; }
   .text { background: #fef3c7; padding: .5rem .8rem; border-radius: .6rem; }
+  .young { display: block; background: #ecfdf5; padding: .5rem .8rem; border-radius: .6rem; margin: .5rem 0; }
+  .young input { width: 220px; vertical-align: middle; }
   table { border-collapse: collapse; width: 100%; } td { padding: .35rem .5rem; border-bottom: 1px solid #e2e8f0; }
   .tag { background: #e0f2fe; color: #0369a1; border-radius: 1rem; padding: 0 .5rem; font-size: .8rem; }
+  .tag.gem { background: #fce7f3; color: #be185d; }
   .err { color: #be123c; font-size: .85rem; }
 </style></head><body>
   <h1>Nghe thử giọng AI cho Kevin, Mai, Umi</h1>
-  <p>Ghi lại số thứ tự giọng bạn thích nhất cho từng bạn (ví dụ: Kevin 2, Mai 1, Umi 4) và gửi cho Claude.</p>
+  <p>Chọn giọng thích nhất cho từng bạn, chỉnh <b>độ trẻ</b> cho vừa tai, rồi gửi cho Claude số thứ tự và độ trẻ
+     (ví dụ: <i>Kevin 2 – 1.15, Mai 1 – 1.20, Umi 3 – 1.10</i>).</p>
 ${sections}
+<script>
+  // Độ trẻ = phát nhanh hơn và không giữ cao độ → giọng cao, "nhỏ" hơn (cách phim hoạt hình hay dùng)
+  for (const sec of document.querySelectorAll("section")) {
+    const range = sec.querySelector("input"), out = sec.querySelector(".young b");
+    const apply = () => {
+      out.textContent = Number(range.value).toFixed(2);
+      for (const a of sec.querySelectorAll("audio")) {
+        a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false;
+        a.playbackRate = Number(range.value);
+      }
+    };
+    range.addEventListener("input", apply);
+    for (const a of sec.querySelectorAll("audio")) a.addEventListener("play", apply);
+    apply();
+  }
+</script>
 </body></html>
 `,
   );
@@ -160,26 +220,30 @@ async function main() {
     const { voices = [] } = await call(`${API}/voices?languageCode=${c.lang}`);
     const picks = pickVoices(voices, c);
     console.log(`${c.name}: ${picks.length} giọng nghe thử`);
-    if (!picks.length) console.log(`  (Google chưa có giọng ${c.gender === "MALE" ? "nam" : "nữ"} phù hợp cho ${c.lang})`);
     let no = 0;
     for (const s of picks) {
       no++;
-      const file = `${c.id}-${String(no).padStart(2, "0")}-${s.voice}${s.pitch ? `-cao${s.pitch}` : ""}.mp3`;
+      const name = s.kind === "gemini" ? `gemini-${s.voice}` : s.voice;
+      const file = `${c.id}-${String(no).padStart(2, "0")}-${name}${s.pitch ? `-cao${s.pitch}` : ""}.mp3`;
+      const label = `${name}${s.pitch ? ` (cao giọng +${s.pitch})` : ""}`;
       try {
-        fs.writeFileSync(path.join(OUT, file), await synthesize(c, s));
-        results.push({ c, s, no, file });
-        console.log(`  ${no}. ${s.voice}${s.pitch ? ` (cao giọng +${s.pitch})` : ""}`);
+        const { audio, label: model } = await synthesize(c, s);
+        fs.writeFileSync(path.join(OUT, file), audio);
+        results.push({ c, s, no, file, label: model });
+        console.log(`  ${no}. ${label}`);
       } catch (e) {
-        results.push({ c, s, no, error: e.message.split("\n")[0] });
-        console.log(`  ${no}. ${s.voice}: lỗi (${e.message.split("\n")[0]})`);
+        if (e.status === 403 || (e.status === 400 && /API key/i.test(e.message))) throw e;
+        const msg = e.message.split("\n")[0];
+        results.push({ c, s, no, error: msg });
+        console.log(`  ${no}. ${label}: lỗi (${msg})`);
       }
     }
   }
   writeIndex(results);
-  console.log(`\nXong! Mở file này bằng trình duyệt để nghe:\n  ${path.join(OUT, "index.html")}`);
+  console.log(`\nXong! Mở trang nghe thử bằng lệnh:\n  start tts-samples/index.html`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("tts-samples.mjs")) {
+if (process.argv[1]?.endsWith("tts-samples.mjs")) {
   main().catch((e) => {
     console.error(e.message);
     process.exit(1);
