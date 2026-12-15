@@ -66,8 +66,14 @@ Trên Git Bash nếu lệnh tạo tài khoản báo `the input device is not a T
 
 ### Nghe thử giọng AI (Google Cloud Text-to-Speech)
 
-Thêm `GOOGLE_TTS_KEY=<API key>` vào `.env`, chạy `npm run tts:samples`, rồi mở `tts-samples/index.html`
-bằng trình duyệt để nghe và chọn giọng cho Kevin, Mai, Umi.
+Thêm vào `.env`:
+
+- `GOOGLE_TTS_KEY=<key>`: key chỉ cho **Cloud Text-to-Speech API** (giọng Chirp, Neural2, WaveNet).
+- `GOOGLE_GEMINI_KEY=<key>` (không bắt buộc): key chỉ cho **Agent Platform API**, gắn với một tài khoản dịch vụ
+  có vai trò *Vertex AI ユーザー*. Google không cho một key dùng chung hai API này.
+
+Chạy `npm run tts:samples`, rồi mở `tts-samples/index.html` bằng trình duyệt để nghe và chọn giọng cho Kevin, Mai, Umi.
+Giọng Gemini bị lỗi hoặc chưa có key thì script vẫn tạo các giọng còn lại.
 
 ### Giọng đọc
 

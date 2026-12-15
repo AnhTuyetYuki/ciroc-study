@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 // Tạo file nghe thử giọng AI (Google Cloud Text-to-Speech) cho Kevin, Mai, Umi.
 //
-//   1. Thêm vào file .env:   GOOGLE_TTS_KEY=<API key của Google Cloud>
+//   1. Thêm vào file .env:
+//        GOOGLE_TTS_KEY=<key chỉ cho Cloud Text-to-Speech API>
+//        GOOGLE_GEMINI_KEY=<key chỉ cho Agent Platform API, gắn với tài khoản dịch vụ>   (không bắt buộc)
 //   2. Chạy:                 npm run tts:samples
 //   3. Mở file tts-samples/index.html bằng trình duyệt để nghe và so sánh.
+//
+// Google không cho một key dùng chung hai API trên, nên giọng Gemini cần key riêng.
+// Không có GOOGLE_GEMINI_KEY, hoặc giọng Gemini bị lỗi: các giọng khác vẫn được tạo bình thường.
 //
 // Các kiểu giọng được tạo:
 //   - Gemini-TTS: giọng có lời dặn phong cách ("nói như bé 5 tuổi vui vẻ…"), tự nhiên và nhiều cảm xúc nhất
@@ -15,10 +20,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const API = "https://texttospeech.googleapis.com/v1";
+const AGENT_API = "https://aiplatform.googleapis.com/v1";
 const OUT = path.resolve("tts-samples");
 
-/** Model Gemini-TTS thử lần lượt (model sau dùng khi model trước không hỗ trợ ngôn ngữ) */
-const GEMINI_MODELS = ["gemini-2.5-flash-tts", "gemini-2.5-pro-tts"];
+/** Model Gemini-TTS thử lần lượt (model sau dùng khi model trước không có hoặc không hỗ trợ ngôn ngữ) */
+const GEMINI_MODELS = ["gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-tts", "gemini-2.5-flash-preview-tts"];
 
 /** Câu nghe thử: chào, tên đồ vật, tiếng kêu, câu hỏi trong trò chơi, câu khen */
 export const CHARACTERS = [
@@ -86,20 +92,23 @@ export function pickVoices(voices, c) {
   return out;
 }
 
-async function call(url, body) {
+async function call(url, body, keyName = "GOOGLE_TTS_KEY") {
   const res = await fetch(url, {
     method: body ? "POST" : "GET",
-    headers: { "X-Goog-Api-Key": process.env.GOOGLE_TTS_KEY, "Content-Type": "application/json" },
+    headers: { "X-Goog-Api-Key": process.env[keyName], "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg = json.error?.message ?? res.statusText;
+    const gem = keyName === "GOOGLE_GEMINI_KEY";
     const hint =
-      res.status === 403
-        ? "\n→ Kiểm tra: đã bật Cloud Text-to-Speech API chưa, và key có bị giới hạn sang API khác không."
-        : res.status === 400 && /API key/i.test(msg)
-          ? "\n→ Key không đúng: kiểm tra lại dòng GOOGLE_TTS_KEY trong .env (không có dấu cách, không có ngoặc kép)."
+      res.status === 400 && /API key/i.test(msg)
+        ? `\n→ Key không đúng: kiểm tra lại dòng ${keyName} trong .env (không có dấu cách, không có ngoặc kép).`
+        : res.status === 403
+          ? gem
+            ? "\n→ Kiểm tra: key Gemini đã gắn với tài khoản dịch vụ có vai trò Vertex AI ユーザー chưa, và đã chờ vài phút chưa."
+            : "\n→ Kiểm tra: đã bật Cloud Text-to-Speech API chưa, và key có bị giới hạn sang API khác không."
           : "";
     const err = new Error(`Google trả lỗi ${res.status}: ${msg}${hint}`);
     err.status = res.status;
@@ -108,34 +117,78 @@ async function call(url, body) {
   return json;
 }
 
-/** Tạo MP3. Trả về { audio, label } (label = model Gemini đã dùng) */
-async function synthesize(c, s) {
-  const audioConfig = { audioEncoding: "MP3" };
-  if (s.kind !== "gemini") {
-    audioConfig.speakingRate = 0.95;
-    if (s.pitch) audioConfig.pitch = s.pitch;
-    const r = await call(`${API}/text:synthesize`, {
-      input: { text: c.text },
-      voice: { languageCode: c.lang, name: s.voice },
-      audioConfig,
-    });
-    return { audio: Buffer.from(r.audioContent, "base64") };
+/** Bọc âm thanh PCM 16-bit (Gemini trả về) thành file WAV để trình duyệt phát được */
+export function pcmToWav(pcm, rate = 24000, channels = 1) {
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0);
+  h.writeUInt32LE(36 + pcm.length, 4);
+  h.write("WAVE", 8);
+  h.write("fmt ", 12);
+  h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(1, 20);
+  h.writeUInt16LE(channels, 22);
+  h.writeUInt32LE(rate, 24);
+  h.writeUInt32LE(rate * channels * 2, 28);
+  h.writeUInt16LE(channels * 2, 32);
+  h.writeUInt16LE(16, 34);
+  h.write("data", 36);
+  h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
+}
+
+/** Model Gemini đã chạy được lần trước: thử trước ở các lần sau */
+let geminiModel;
+
+/** Giọng Gemini qua Agent Platform (generateContent). Trả về { audio, ext: "wav", label } */
+async function synthesizeGemini(c, s) {
+  if (!process.env.GOOGLE_GEMINI_KEY) {
+    const err = new Error("chưa có GOOGLE_GEMINI_KEY trong .env");
+    err.skip = true;
+    throw err;
   }
+  const project = process.env.GOOGLE_CLOUD_PROJECT;
+  const models = geminiModel ? [geminiModel, ...GEMINI_MODELS.filter((m) => m !== geminiModel)] : GEMINI_MODELS;
+  const body = {
+    contents: [{ role: "user", parts: [{ text: `${c.style}\nRead aloud only this text, nothing else:\n${c.text}` }] }],
+    generationConfig: {
+      responseModalities: ["AUDIO"],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: s.voice } } },
+    },
+  };
   let last;
-  for (const model of GEMINI_MODELS) {
-    try {
-      const r = await call(`${API}/text:synthesize`, {
-        input: { prompt: c.style, text: c.text },
-        voice: { languageCode: c.lang, name: s.voice, modelName: model },
-        audioConfig,
-      });
-      return { audio: Buffer.from(r.audioContent, "base64"), label: model };
-    } catch (e) {
-      last = e;
-      if (e.status !== 400 && e.status !== 404) throw e; // lỗi key/quyền: không thử model khác
+  for (const model of models) {
+    const urls = [`${AGENT_API}/publishers/google/models/${model}:generateContent`];
+    if (project) urls.push(`${AGENT_API}/projects/${project}/locations/global/publishers/google/models/${model}:generateContent`);
+    for (const url of urls) {
+      try {
+        const r = await call(url, body, "GOOGLE_GEMINI_KEY");
+        const part = r.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+        if (!part) throw new Error("Gemini không trả về âm thanh");
+        const rate = Number(/rate=(\d+)/.exec(part.inlineData.mimeType ?? "")?.[1] ?? 24000);
+        const raw = Buffer.from(part.inlineData.data, "base64");
+        const audio = /wav/i.test(part.inlineData.mimeType ?? "") ? raw : pcmToWav(raw, rate);
+        geminiModel = model;
+        return { audio, ext: "wav", label: model };
+      } catch (e) {
+        last = e;
+        if (e.status === 400 && /API key/i.test(e.message)) throw e; // key sai: không thử tiếp
+      }
     }
   }
   throw last;
+}
+
+/** Tạo âm thanh. Trả về { audio, ext, label } (label = model Gemini đã dùng) */
+async function synthesize(c, s) {
+  if (s.kind === "gemini") return synthesizeGemini(c, s);
+  const audioConfig = { audioEncoding: "MP3", speakingRate: 0.95 };
+  if (s.pitch) audioConfig.pitch = s.pitch;
+  const r = await call(`${API}/text:synthesize`, {
+    input: { text: c.text },
+    voice: { languageCode: c.lang, name: s.voice },
+    audioConfig,
+  });
+  return { audio: Buffer.from(r.audioContent, "base64"), ext: "mp3" };
 }
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
@@ -224,22 +277,26 @@ async function main() {
     for (const s of picks) {
       no++;
       const name = s.kind === "gemini" ? `gemini-${s.voice}` : s.voice;
-      const file = `${c.id}-${String(no).padStart(2, "0")}-${name}${s.pitch ? `-cao${s.pitch}` : ""}.mp3`;
+      const base = `${c.id}-${String(no).padStart(2, "0")}-${name}${s.pitch ? `-cao${s.pitch}` : ""}`;
       const label = `${name}${s.pitch ? ` (cao giọng +${s.pitch})` : ""}`;
       try {
-        const { audio, label: model } = await synthesize(c, s);
+        const { audio, ext, label: model } = await synthesize(c, s);
+        const file = `${base}.${ext}`;
         fs.writeFileSync(path.join(OUT, file), audio);
         results.push({ c, s, no, file, label: model });
-        console.log(`  ${no}. ${label}`);
+        console.log(`  ${no}. ${label}${model ? ` [${model}]` : ""}`);
       } catch (e) {
-        if (e.status === 403 || (e.status === 400 && /API key/i.test(e.message))) throw e;
+        // Lỗi key/quyền của Text-to-Speech: dừng hẳn. Lỗi của Gemini: ghi lại rồi làm tiếp.
+        if (s.kind !== "gemini" && (e.status === 403 || (e.status === 400 && /API key/i.test(e.message)))) throw e;
         const msg = e.message.split("\n")[0];
-        results.push({ c, s, no, error: msg });
+        results.push({ c, s, no, error: msg, full: e.message });
         console.log(`  ${no}. ${label}: lỗi (${msg})`);
       }
     }
   }
   writeIndex(results);
+  const gemErrors = results.filter((r) => r.s.kind === "gemini" && r.error);
+  if (gemErrors.length) console.log(`\nGiọng Gemini lỗi ${gemErrors.length} dòng. Lỗi đầu tiên (gửi cho Claude nếu cần):\n  ${gemErrors[0].full}`);
   console.log(`\nXong! Mở trang nghe thử bằng lệnh:\n  start tts-samples/index.html`);
 }
 
