@@ -73,7 +73,7 @@ export async function exitKidMode(): Promise<boolean> {
 
 /** Trang chủ theo vai trò */
 export function homeFor(role: Role): string {
-  return role === "kid" ? "/kids" : "/home";
+  return role === "kid" ? "/kids/start" : "/home";
 }
 
 /** Bắt buộc đăng nhập; roles = các vai trò được vào (bỏ trống = mọi vai trò) */

@@ -72,5 +72,5 @@ export async function openKidMode(f: FormData) {
   const kid = getUser(Number(f.get("id")));
   if (!kid || kid.role !== "kid") redirect("/admin");
   await enterKidMode(me.id, kid.id);
-  redirect("/kids");
+  redirect("/kids/start");
 }

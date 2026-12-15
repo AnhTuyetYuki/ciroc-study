@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { leaveKidMode, logout, saveSettings } from "@/app/kids/actions";
 import { PHRASES } from "@/content/kids";
-import { BREAK_OPTIONS, CHARACTER_IDS, type KidSettings } from "@/lib/kid-settings";
+import { BREAK_OPTIONS, CHARACTER_IDS, toggleCharacter, type KidSettings } from "@/lib/kid-settings";
 import { CHARACTER_INFO, CharacterArt } from "./character-art";
 import { CharacterButton } from "./character";
 import { KidProvider, useKid } from "./kid-context";
 import { ParentGate } from "./parent-gate";
-import { hasVoice } from "./voice";
+import { hasVoice, voiceName } from "./voice";
 
 type Props = {
   settings: KidSettings;
@@ -55,9 +55,9 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
   const router = useRouter();
   const [s, setS] = useState(settings);
   const [pending, start] = useTransition();
-  const [voices, setVoices] = useState<Record<string, boolean>>({});
+  const [voices, setVoices] = useState<Record<string, string | false>>({});
   useEffect(() => {
-    const check = () => setVoices(Object.fromEntries(CHARACTER_IDS.map((c) => [c, hasVoice(c)])));
+    const check = () => setVoices(Object.fromEntries(CHARACTER_IDS.map((c) => [c, hasVoice(c) && (voiceName(c) ?? "")])));
     check();
     window.speechSynthesis?.addEventListener?.("voiceschanged", check);
     return () => window.speechSynthesis?.removeEventListener?.("voiceschanged", check);
@@ -80,20 +80,23 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
           <button onClick={onClose} className="text-2xl text-slate-400" aria-label="Đóng">✕</button>
         </div>
 
-        <h3 className="mt-5 font-bold">Nhân vật nói chuyện với bé</h3>
-        <div className="mt-2 grid grid-cols-4 gap-2">
-          <button type="button" onClick={() => setS({ ...s, characters: "all" })} className={choice(s.characters === "all")}>
-            <div className="flex h-16 items-end justify-center -space-x-5">
-              {CHARACTER_IDS.map((c) => <CharacterArt key={c} id={c} className="h-12 w-auto" />)}
-            </div>
-            <div className="mt-1 text-sm font-bold">Cả 3</div>
-          </button>
-          {CHARACTER_IDS.map((c) => (
-            <button key={c} type="button" onClick={() => setS({ ...s, characters: c })} className={choice(s.characters === c)}>
-              <div className="flex h-16 items-end justify-center"><CharacterArt id={c} className="h-16 w-auto" /></div>
-              <div className="mt-1 text-sm font-bold">Chỉ {CHARACTER_INFO[c].name}</div>
-            </button>
-          ))}
+        <h3 className="mt-5 font-bold">Bạn học cùng bé (chọn 1, 2 hoặc cả 3)</h3>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {CHARACTER_IDS.map((c) => {
+            const on = s.characters.includes(c);
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setS({ ...s, characters: toggleCharacter(s.characters, c) })}
+                className={choice(on)}
+              >
+                <div className="flex h-16 items-end justify-center"><CharacterArt id={c} className="h-16 w-auto" /></div>
+                <div className="mt-1 text-sm font-bold">{on ? "✅ " : ""}{CHARACTER_INFO[c].name}</div>
+              </button>
+            );
+          })}
         </div>
         <p className="mt-2 text-xs text-slate-500">Kevin nói tiếng Anh · Mai nói tiếng Việt · Umi nói tiếng Nhật</p>
 
@@ -117,8 +120,8 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
           <div className="font-bold">Giọng đọc trên máy này</div>
           {CHARACTER_IDS.map((c) => (
             <div key={c} className="mt-1">
-              {voices[c] ? "✅" : "⚠️"} {CHARACTER_INFO[c].label} ({CHARACTER_INFO[c].name}){" "}
-              {!voices[c] && <span className="text-slate-500">— chưa có giọng, xem hướng dẫn cài trong README</span>}
+              {voices[c] !== false && voices[c] !== undefined ? "✅" : "⚠️"} {CHARACTER_INFO[c].label} ({CHARACTER_INFO[c].name}){" "}
+              {voices[c] ? <span className="text-slate-500">— {voices[c]}</span> : voices[c] === false && <span className="text-slate-500">— chưa có giọng, xem hướng dẫn cài trong README</span>}
             </div>
           ))}
         </div>

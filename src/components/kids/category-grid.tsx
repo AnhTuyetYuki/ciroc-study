@@ -16,6 +16,13 @@ export function CategoryGrid({ name, avatar, stickers }: { name: string; avatar:
           {chars.map((c) => (
             <CharacterButton key={c} id={c} size="sm" onClick={() => { setMood(c, "happy"); say(c, PHRASES.hello); }} />
           ))}
+          <Link
+            href="/kids/start"
+            aria-label="Đổi bạn học"
+            className="mb-8 ml-1 rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90"
+          >
+            <Emoji e="🔄" className="h-8 w-8 sm:h-10 sm:w-10" />
+          </Link>
         </div>
         <Link
           href="/kids/stickers"

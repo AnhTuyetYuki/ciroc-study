@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getKidCategory, getKidObject } from "@/content/kids";
 import { endSession, exitKidMode, homeFor, requireUser } from "@/lib/auth";
-import { parseKidSettings, type KidSettings } from "@/lib/kid-settings";
+import { normalizeCharacters, parseKidSettings, type CharacterId, type KidSettings } from "@/lib/kid-settings";
 import { addSticker, KID_GAMES, setLevel, type KidGame } from "@/lib/kids-data";
 import { saveKidSettings } from "@/lib/users";
 
@@ -24,6 +24,12 @@ export async function saveLevel(game: KidGame, categoryId: string, level: number
 export async function saveSettings(settings: KidSettings) {
   const { user } = await requireUser();
   saveKidSettings(user.id, parseKidSettings({ kid: settings }));
+}
+
+/** Màn chọn bạn học: lưu các nhân vật bé chọn (không cần khóa bố mẹ) */
+export async function saveCharacters(characters: CharacterId[]) {
+  const { user } = await requireUser();
+  saveKidSettings(user.id, { ...user.kid, characters: normalizeCharacters(characters) });
 }
 
 export async function leaveKidMode() {

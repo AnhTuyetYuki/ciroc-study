@@ -4,8 +4,8 @@ export const CHARACTER_IDS = ["kevin", "mai", "umi"] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
 export type KidSettings = {
-  /** "all" = cả 3 nhân vật, hoặc chỉ 1 nhân vật */
-  characters: "all" | CharacterId;
+  /** Các bạn học cùng bé (1–3 nhân vật, theo thứ tự Kevin, Mai, Umi) */
+  characters: CharacterId[];
   /** Âm báo đúng/sai */
   sfx: boolean;
   /** Nhắc nghỉ sau bao nhiêu phút (0 = tắt) */
@@ -14,15 +14,12 @@ export type KidSettings = {
 
 export const BREAK_OPTIONS = [0, 10, 15, 20, 30] as const;
 
-export const DEFAULT_KID_SETTINGS: KidSettings = { characters: "all", sfx: true, breakMinutes: 15 };
+export const DEFAULT_KID_SETTINGS: KidSettings = { characters: [...CHARACTER_IDS], sfx: true, breakMinutes: 15 };
 
 export function parseKidSettings(raw: unknown): KidSettings {
   const obj = (typeof raw === "string" ? safeJson(raw) : raw) as Record<string, unknown> | null;
   const kid = (obj?.kid ?? {}) as Record<string, unknown>;
-  const characters =
-    kid.characters === "all" || CHARACTER_IDS.includes(kid.characters as CharacterId)
-      ? (kid.characters as KidSettings["characters"])
-      : DEFAULT_KID_SETTINGS.characters;
+  const characters = normalizeCharacters(kid.characters);
   const sfx = typeof kid.sfx === "boolean" ? kid.sfx : DEFAULT_KID_SETTINGS.sfx;
   const breakMinutes = BREAK_OPTIONS.includes(kid.breakMinutes as (typeof BREAK_OPTIONS)[number])
     ? (kid.breakMinutes as number)
@@ -30,8 +27,15 @@ export function parseKidSettings(raw: unknown): KidSettings {
   return { characters, sfx, breakMinutes };
 }
 
+/** Chuẩn hóa danh sách nhân vật; nhận cả dạng cũ ("all" hoặc một nhân vật) */
+export function normalizeCharacters(v: unknown): CharacterId[] {
+  const list = v === "all" ? CHARACTER_IDS : Array.isArray(v) ? v : [v];
+  const picked = CHARACTER_IDS.filter((c) => list.includes(c));
+  return picked.length ? picked : [...CHARACTER_IDS];
+}
+
 export function activeCharacters(s: KidSettings): CharacterId[] {
-  return s.characters === "all" ? [...CHARACTER_IDS] : [s.characters];
+  return s.characters;
 }
 
 function safeJson(s: string): unknown {
@@ -40,4 +44,10 @@ function safeJson(s: string): unknown {
   } catch {
     return null;
   }
+}
+
+/** Bật/tắt một nhân vật, luôn giữ ít nhất 1 */
+export function toggleCharacter(list: CharacterId[], c: CharacterId): CharacterId[] {
+  const next = list.includes(c) ? list.filter((x) => x !== c) : [...list, c];
+  return next.length ? CHARACTER_IDS.filter((x) => next.includes(x)) : list;
 }

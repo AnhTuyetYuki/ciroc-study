@@ -30,7 +30,7 @@ export default async function Home() {
           <div className="mt-2 text-lg font-bold">Từ vựng</div>
           <div className="text-sm text-slate-500">Thẻ học, trò chơi và ôn tập ngắt quãng</div>
         </Link>
-        <Link href="/kids" className="card transition hover:-translate-y-1">
+        <Link href="/kids/start" className="card transition hover:-translate-y-1">
           <div className="text-4xl">🧸</div>
           <div className="mt-2 text-lg font-bold">Khu bé</div>
           <div className="text-sm text-slate-500">Học và chơi cùng con (Kevin, Mai, Umi)</div>

@@ -58,6 +58,28 @@ function Blossom({ x, y, r, petal, center = "#fde047", notch = false }: {
   );
 }
 
+/** Cờ Mỹ nhỏ in trên áo Kevin (13 sọc đỏ trắng, góc xanh có sao) */
+function UsFlag({ x, y, w }: { x: number; y: number; w: number }) {
+  const h = w * 0.6;
+  const sh = h / 13;
+  const cw = w * 0.42;
+  const ch = sh * 7;
+  return (
+    <g>
+      <rect x={x - 2} y={y - 2} width={w + 4} height={h + 4} rx="3" fill="#fff" />
+      {Array.from({ length: 7 }, (_, i) => (
+        <rect key={i} x={x} y={y + i * 2 * sh} width={w} height={sh} fill="#dc2626" />
+      ))}
+      <rect x={x} y={y} width={cw} height={ch} fill="#1e3a8a" />
+      {[0, 1, 2].flatMap((r) =>
+        [0, 1, 2].map((k) => (
+          <circle key={`${r}${k}`} cx={x + cw * (0.2 + k * 0.3) + (r % 2) * cw * 0.1} cy={y + ch * (0.22 + r * 0.28)} r={0.8} fill="#fff" />
+        )),
+      )}
+    </g>
+  );
+}
+
 function Kevin() {
   return (
     <>
@@ -73,7 +95,7 @@ function Kevin() {
       <g className="char-arm-right"><rect x="138" y="152" width="18" height="46" rx="9" fill={SKIN} /></g>
       {/* áo phông */}
       <path d="M62 150 Q100 140 138 150 L146 172 L134 176 V202 H66 V176 L54 172Z" fill="#3b82f6" />
-      <path d="M100 160 l5 10 11 1.5 -8 7.5 2 11 -10 -5.5 -10 5.5 2 -11 -8 -7.5 11 -1.5z" fill="#fde047" />
+      <UsFlag x={83} y={162} w={34} />
       {/* đầu */}
       <g className="char-head">
         <circle cx="42" cy="104" r="11" fill={SKIN} />

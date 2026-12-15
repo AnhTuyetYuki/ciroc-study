@@ -3,16 +3,35 @@
 import type { CharacterId } from "@/lib/kid-settings";
 
 /**
- * Giọng của từng nhân vật = giọng đọc có sẵn của máy, chỉnh cao độ cho giống trẻ con.
- *   Kevin: tiếng Anh   Mai: tiếng Việt   Umi: tiếng Nhật
+ * Giọng của từng nhân vật = giọng đọc có sẵn của máy, nâng cao độ cho giống trẻ con.
+ *   Kevin: bé trai, tiếng Anh   Mai: bé gái, tiếng Việt   Umi: bé gái, tiếng Nhật
+ * Máy có nhiều giọng thì chọn theo thứ tự ưu tiên dưới đây (tên giọng trên iPhone/Mac, Windows, Chrome).
+ * Kevin ưu tiên giọng trẻ em (Junior trên Mac) rồi giọng nam; Mai, Umi ưu tiên giọng nữ.
  */
 const LANG: Record<CharacterId, string> = { kevin: "en-US", mai: "vi-VN", umi: "ja-JP" };
-const PITCH: Record<CharacterId, number> = { kevin: 1.3, mai: 1.35, umi: 1.4 };
-const PREFERRED: Record<CharacterId, RegExp> = {
-  kevin: /Samantha|Google US English|Aria|Jenny|Ana|Zira/i,
-  mai: /Linh|Google Tiếng Việt|HoaiMy|An\b/i,
-  umi: /Kyoko|O-ren|Google 日本語|Nanami|Haruka|Ayumi/i,
+const PITCH: Record<CharacterId, number> = { kevin: 1.5, mai: 1.6, umi: 1.45 };
+const RATE: Record<CharacterId, number> = { kevin: 0.95, mai: 0.95, umi: 0.95 };
+const PREFERRED: Record<CharacterId, RegExp[]> = {
+  kevin: [/Junior/i, /Aaron|Fred|Daniel|Alex\b|Rishi/i, /Google US English Male|Guy|Andrew|Brian|Christopher|Eric|Roger|Steffan|David|Mark/i, /Male/i],
+  mai: [/Linh/i, /HoaiMy/i, /Google Tiếng Việt|Google Vietnamese/i],
+  umi: [/Kyoko|O-ren/i, /Nanami|Aoi|Mayu|Shiori/i, /Haruka|Ayumi/i, /Google 日本語/i],
 };
+/** Giọng nam/người lớn không nên dùng cho bé gái (nếu máy còn giọng khác) */
+const AVOID: Partial<Record<CharacterId, RegExp>> = {
+  kevin: /Samantha|Zira|Aria|Jenny|Ana\b|Female|Karen|Moira|Tessa|Victoria/i,
+  mai: /\bAn\b|NamMinh|Male/i,
+  umi: /Otoya|Keita|Ichiro|Hattori|Male/i,
+};
+
+function pickVoice(c: CharacterId): SpeechSynthesisVoice | undefined {
+  const list = voicesFor(LANG[c]);
+  for (const re of PREFERRED[c]) {
+    const v = list.find((x) => re.test(x.name));
+    if (v) return v;
+  }
+  const ok = list.filter((x) => !AVOID[c]?.test(x.name));
+  return ok.find((v) => v.lang.replace("_", "-") === LANG[c]) ?? ok[0] ?? list[0];
+}
 
 function synth(): SpeechSynthesis | null {
   return typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
@@ -25,6 +44,11 @@ function voicesFor(lang: string): SpeechSynthesisVoice[] {
 
 export function hasVoice(c: CharacterId): boolean {
   return voicesFor(LANG[c]).length > 0;
+}
+
+/** Tên giọng đang dùng cho nhân vật (hiện trong cài đặt) */
+export function voiceName(c: CharacterId): string | undefined {
+  return pickVoice(c)?.name;
 }
 
 let current: { cancel: () => void } | null = null;
@@ -48,9 +72,8 @@ export function speakAs(c: CharacterId, text: string, onEnd?: () => void): void 
   const u = new SpeechSynthesisUtterance(text);
   u.lang = LANG[c];
   u.pitch = PITCH[c];
-  u.rate = c === "kevin" ? 0.85 : 0.9;
-  const list = voicesFor(LANG[c]);
-  const voice = list.find((v) => PREFERRED[c].test(v.name)) ?? list.find((v) => v.lang.replace("_", "-") === LANG[c]) ?? list[0];
+  u.rate = RATE[c];
+  const voice = pickVoice(c);
   if (voice) u.voice = voice;
   u.onend = finish;
   u.onerror = finish;

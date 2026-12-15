@@ -8,7 +8,7 @@ export default async function AdultLayout({ children }: { children: React.ReactN
   const links = [
     { href: "/home", label: "🏠 Trang chủ" },
     { href: "/learn", label: "📖 Từ vựng" },
-    { href: "/kids", label: "🧸 Khu bé" },
+    { href: "/kids/start", label: "🧸 Khu bé" },
     ...(user.role === "admin" ? [{ href: "/admin", label: "⚙️ Quản lý" }] : []),
   ];
   return (
