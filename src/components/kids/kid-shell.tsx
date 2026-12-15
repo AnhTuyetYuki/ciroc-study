@@ -9,7 +9,7 @@ import { CHARACTER_INFO, CharacterArt } from "./character-art";
 import { CharacterButton } from "./character";
 import { KidProvider, useKid } from "./kid-context";
 import { ParentGate } from "./parent-gate";
-import { hasVoice, voiceName } from "./voice";
+import { aiVoiceCount, aiVoiceName, hasVoice, voiceName } from "./voice";
 
 type Props = {
   settings: KidSettings;
@@ -117,13 +117,25 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
         </label>
 
         <div className="mt-5 rounded-2xl bg-slate-50 p-3 text-sm">
-          <div className="font-bold">Giọng đọc trên máy này</div>
-          {CHARACTER_IDS.map((c) => (
-            <div key={c} className="mt-1">
-              {voices[c] !== false && voices[c] !== undefined ? "✅" : "⚠️"} {CHARACTER_INFO[c].label} ({CHARACTER_INFO[c].name}){" "}
-              {voices[c] ? <span className="text-slate-500">— {voices[c]}</span> : voices[c] === false && <span className="text-slate-500">— chưa có giọng, xem hướng dẫn cài trong README</span>}
-            </div>
-          ))}
+          <div className="font-bold">Giọng đọc</div>
+          {CHARACTER_IDS.map((c) => {
+            const ai = aiVoiceCount(c);
+            return (
+              <div key={c} className="mt-1">
+                {ai > 0 ? (
+                  <>
+                    🎙️ {CHARACTER_INFO[c].label} ({CHARACTER_INFO[c].name}) <span className="text-slate-500">— giọng AI ({aiVoiceName(c)}, {ai} câu)</span>
+                  </>
+                ) : (
+                  <>
+                    {voices[c] !== false && voices[c] !== undefined ? "✅" : "⚠️"} {CHARACTER_INFO[c].label} ({CHARACTER_INFO[c].name}){" "}
+                    {voices[c] ? <span className="text-slate-500">— giọng của máy: {voices[c]}</span> : voices[c] === false && <span className="text-slate-500">— chưa có giọng, xem hướng dẫn cài trong README</span>}
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <div className="mt-1 text-xs text-slate-500">Câu chưa có giọng AI sẽ dùng giọng của máy.</div>
         </div>
 
         <button disabled={pending} onClick={save} className="btn mt-5 w-full bg-emerald-500 text-white disabled:opacity-50">Lưu cài đặt</button>

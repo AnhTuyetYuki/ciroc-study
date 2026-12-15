@@ -1,6 +1,6 @@
 "use client";
 
-import { KID_CATEGORIES } from "@/content/kids";
+import { KID_CATEGORIES, PHRASES } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { CharacterButton } from "./character";
 import { useKid } from "./kid-context";
@@ -14,7 +14,7 @@ export function StickerBook({ earned }: { earned: string[] }) {
     <div className="pb-24">
       <KidTopBar back="/kids" emoji="🧺">
         {chars.map((c) => (
-          <CharacterButton key={c} id={c} size="sm" onClick={() => say(c, { en: "Collect them all!", vi: "Sưu tầm thật nhiều nhé!", ja: "いっぱい あつめよう！" })} />
+          <CharacterButton key={c} id={c} size="sm" onClick={() => say(c, PHRASES.collectAll)} />
         ))}
         <span className="rounded-full bg-white/80 px-4 py-1.5 text-2xl font-extrabold text-amber-600 shadow-sm ring-1 ring-black/5">
           {have.size} ⭐

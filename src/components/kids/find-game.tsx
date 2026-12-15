@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveLevel, recordFind } from "@/app/kids/actions";
-import { getKidCategory, PHRASES, questionFor, type KidObject } from "@/content/kids";
+import { getKidCategory, greatFor, PHRASES, questionFor, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
@@ -106,7 +106,7 @@ export function FindGame({ categoryId, initialLevel }: { categoryId: string; ini
       void saveLevel("find", cat.id, lvl);
     }
 
-    say(c, { en: `${PHRASES.great.en} ${o.name.en}!`, vi: `${PHRASES.great.vi} ${o.name.vi}!`, ja: `${PHRASES.great.ja} ${o.name.ja}！` }, () => {
+    say(c, greatFor(o), () => {
       setBasket((b) => [...b, o]);
       const count = n + 1;
       setN(count);

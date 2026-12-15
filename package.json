@@ -12,7 +12,8 @@
     "test": "vitest run",
     "admin:create": "node --env-file-if-exists=.env scripts/create-admin.mjs",
     "sync:emoji": "node scripts/sync-twemoji.mjs",
-    "tts:samples": "node --env-file-if-exists=.env scripts/tts-samples.mjs"
+    "tts:samples": "node --env-file-if-exists=.env scripts/tts-samples.mjs",
+    "tts:build": "node --env-file-if-exists=.env scripts/tts-build.mjs"
   },
   "dependencies": {
     "next": "^16.4.6",

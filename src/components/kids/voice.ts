@@ -1,9 +1,13 @@
 "use client";
 
+import AUDIO from "@/content/kids-audio.json";
+import { AUDIO_DIR, audioKey, VOICES } from "@/lib/kid-voices.mjs";
 import type { CharacterId } from "@/lib/kid-settings";
 
 /**
- * Giọng của từng nhân vật = giọng đọc có sẵn của máy, nâng cao độ cho giống trẻ con.
+ * Giọng của từng nhân vật:
+ *  1. Giọng AI tạo sẵn (file MP3 trong public/audio/kids, tạo bằng `npm run tts:build`), nếu câu đó đã có file.
+ *  2. Nếu chưa có file hoặc phát lỗi: giọng đọc có sẵn của máy, nâng cao độ cho giống trẻ con.
  *   Kevin: bé trai, tiếng Anh   Mai: bé gái, tiếng Việt   Umi: bé gái, tiếng Nhật
  * Máy có nhiều giọng thì chọn theo thứ tự ưu tiên dưới đây (tên giọng trên iPhone/Mac, Windows, Chrome).
  * Kevin ưu tiên giọng trẻ em (Junior trên Mac) rồi giọng nam; Mai, Umi ưu tiên giọng nữ.
@@ -51,12 +55,88 @@ export function voiceName(c: CharacterId): string | undefined {
   return pickVoice(c)?.name;
 }
 
+const AI_FILES: Record<CharacterId, Set<string>> = {
+  kevin: new Set(AUDIO.kevin),
+  mai: new Set(AUDIO.mai),
+  umi: new Set(AUDIO.umi),
+};
+
+/** Số câu có giọng AI của nhân vật (hiện trong cài đặt) */
+export function aiVoiceCount(c: CharacterId): number {
+  return AI_FILES[c].size;
+}
+
+/** Tên giọng AI của nhân vật */
+export function aiVoiceName(c: CharacterId): string {
+  return VOICES[c].voice;
+}
+
+function aiUrl(c: CharacterId, text: string): string | null {
+  const key = audioKey(c, text);
+  return AI_FILES[c].has(key) ? `/${AUDIO_DIR}/${c}/${key}.mp3` : null;
+}
+
+/**
+ * Dùng chung một thẻ audio: trên iPhone/iPad, thẻ đã phát một lần sau khi bé chạm
+ * thì các lần sau (kể cả câu tự nói sau vài trăm ms) vẫn phát được.
+ */
+let player: HTMLAudioElement | null = null;
+function getPlayer(): HTMLAudioElement | null {
+  if (typeof Audio === "undefined") return null;
+  player ??= new Audio();
+  return player;
+}
+
 let current: { cancel: () => void } | null = null;
 
 /** Nhân vật nói một câu. onEnd luôn được gọi (kể cả khi máy không có giọng hoặc trình duyệt không báo kết thúc). */
 export function speakAs(c: CharacterId, text: string, onEnd?: () => void): void {
-  const s = synth();
   current?.cancel();
+  const url = aiUrl(c, text);
+  const a = url ? getPlayer() : null;
+  if (url && a) {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      a.onended = a.onerror = null;
+      onEnd?.();
+    };
+    // Phòng khi trình duyệt không báo kết thúc
+    const timer = setTimeout(finish, 3000 + text.length * 150);
+    current = {
+      cancel: () => {
+        a.pause();
+        finish();
+      },
+    };
+    synth()?.cancel();
+    a.onended = finish;
+    a.onerror = () => {
+      // File lỗi: dùng giọng của máy
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      a.onended = a.onerror = null;
+      speakWithDevice(c, text, onEnd);
+    };
+    a.src = url;
+    a.preservesPitch = false;
+    (a as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false;
+    a.playbackRate = VOICES[c].playbackRate;
+    a.play().then(
+      // Một số trình duyệt đặt lại tốc độ khi đổi file
+      () => { a.playbackRate = VOICES[c].playbackRate; },
+      () => a.onerror?.(new Event("error")),
+    );
+    return;
+  }
+  speakWithDevice(c, text, onEnd);
+}
+
+function speakWithDevice(c: CharacterId, text: string, onEnd?: () => void): void {
+  const s = synth();
   let done = false;
   const finish = () => {
     if (done) return;
@@ -82,6 +162,7 @@ export function speakAs(c: CharacterId, text: string, onEnd?: () => void): void 
 
 export function stopSpeaking() {
   current?.cancel();
+  player?.pause();
   synth()?.cancel();
 }
 

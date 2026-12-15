@@ -26,7 +26,7 @@ export function CategoryGrid({ name, avatar, stickers }: { name: string; avatar:
         </div>
         <Link
           href="/kids/stickers"
-          onClick={() => say(speaker, { en: "My stickers!", vi: "Giỏ của bé!", ja: "シール！" })}
+          onClick={() => say(speaker, PHRASES.myStickers)}
           className="flex items-center gap-2 rounded-3xl bg-white/80 px-4 py-2 shadow-sm ring-1 ring-black/5 active:scale-95"
           aria-label={`Giỏ nhãn dán của ${name}: ${stickers}`}
         >

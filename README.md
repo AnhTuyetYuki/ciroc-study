@@ -75,6 +75,21 @@ Thêm vào `.env`:
 Chạy `npm run tts:samples`, rồi mở `tts-samples/index.html` bằng trình duyệt để nghe và chọn giọng cho Kevin, Mai, Umi.
 Giọng Gemini bị lỗi hoặc chưa có key thì script vẫn tạo các giọng còn lại.
 
+### Giọng AI cho khu bé
+
+Giọng của Kevin, Mai, Umi là file MP3 tạo sẵn bằng Google Cloud Text-to-Speech (giọng chọn trong `src/lib/kid-voices.mjs`).
+Sau khi thêm hoặc sửa nội dung khu bé, hoặc đổi giọng:
+
+```bash
+npm run tts:build
+git add public/audio src/content/kids-audio.json
+git commit -m "Giọng AI cho khu bé"
+git push
+```
+
+Script chỉ tạo câu còn thiếu và xóa file không còn dùng. Câu nào chưa có file thì trang dùng giọng của máy.
+Mọi câu nhân vật nói phải có trong `kidLines()` (`src/content/kids.ts`), nếu không sẽ không được tạo giọng AI.
+
 ### Giọng đọc
 
 Trang dùng giọng đọc có sẵn của máy (miễn phí). iPhone/iPad có sẵn cả 3 thứ tiếng.

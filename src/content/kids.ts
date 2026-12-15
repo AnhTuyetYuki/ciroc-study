@@ -216,4 +216,28 @@ export const PHRASES = {
   hello: s("Hello! I'm Kevin!", "Xin chào! Mình là Mai!", "こんにちは！ うみだよ！"),
   rest: s("Time for a break!", "Nghỉ ngơi một chút nhé!", "ちょっと やすもうね！"),
   letsPlay: s("Let's play!", "Mình chơi nhé!", "あそぼう！"),
+  letsGo: s("Let's go!", "Đi thôi!", "いこう！"),
+  myStickers: s("My stickers!", "Giỏ của bé!", "シール！"),
+  collectAll: s("Collect them all!", "Sưu tầm thật nhiều nhé!", "いっぱい あつめよう！"),
 } satisfies Record<string, Tri>;
+
+/** Câu khen khi bé chọn đúng trong trò chơi tìm hình */
+export function greatFor(o: KidObject): Tri {
+  return { en: `${PHRASES.great.en} ${o.name.en}!`, vi: `${PHRASES.great.vi} ${o.name.vi}!`, ja: `${PHRASES.great.ja} ${o.name.ja}！` };
+}
+
+/**
+ * Mọi câu nhân vật có thể nói trong khu bé (dùng để tạo sẵn file giọng AI: npm run tts:build).
+ * Thêm câu nói mới ở chỗ khác thì phải thêm vào đây, nếu không câu đó sẽ dùng giọng của máy.
+ */
+export function kidLines(): Tri[] {
+  const out: Tri[] = [...Object.values(PHRASES)];
+  for (const c of KID_CATEGORIES) {
+    out.push(c.name);
+    for (const o of c.objects) {
+      out.push(o.name, questionFor(c, o), greatFor(o));
+      if (o.sound) out.push(o.sound);
+    }
+  }
+  return out;
+}

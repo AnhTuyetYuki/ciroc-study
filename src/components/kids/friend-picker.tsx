@@ -9,8 +9,6 @@ import { Emoji } from "../emoji";
 import { CHARACTER_INFO, CharacterArt } from "./character-art";
 import { useKid } from "./kid-context";
 
-const LETS_GO = { en: "Let's go!", vi: "Đi thôi!", ja: "いこう！" };
-
 /** Chọn bạn học: chạm vào bạn nào thì bạn đó chào và được chọn / bỏ chọn. Luôn giữ ít nhất 1 bạn. */
 export function FriendPicker() {
   const router = useRouter();
@@ -30,7 +28,7 @@ export function FriendPicker() {
   function go() {
     const first = picked[0];
     setMood(first, "happy");
-    say(first, LETS_GO);
+    say(first, PHRASES.letsGo);
     start(async () => {
       await saveCharacters(picked);
       router.replace("/kids");
