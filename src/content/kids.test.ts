@@ -41,3 +41,16 @@ describe("nội dung khu bé", () => {
     }
   });
 });
+
+describe("cách đọc riêng", () => {
+  it("số 2, 5 tiếng Nhật đọc kéo dài, chữ hiển thị giữ nguyên", async () => {
+    const { getKidObject, spokenName, kidLines } = await import("./kids");
+    const two = getKidObject("numbers.2")!;
+    expect(two.name.ja).toBe("に");
+    expect(spokenName(two)).toEqual({ en: "two", vi: "hai", ja: "にー" });
+    const ja = kidLines().map((t) => t.ja);
+    expect(ja).toContain("にーは どこ？");
+    expect(ja).not.toContain("に");
+    expect(ja).not.toContain("ご");
+  });
+});

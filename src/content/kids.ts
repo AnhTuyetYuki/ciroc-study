@@ -6,6 +6,7 @@
  * - emoji: hình minh họa (bộ Twemoji, đi kèm trong trang).
  * - sound: tiếng kêu đọc bằng từ tượng thanh của từng ngôn ngữ (con vật, xe cộ…).
  * - q: câu hỏi riêng cho trò chơi "… ở đâu?" (bỏ trống thì dùng câu hỏi chung của danh mục).
+ * - say: cách ĐỌC khác với chữ hiển thị (khi giọng AI đọc sai), ví dụ số 2 tiếng Nhật 「に」 đọc 「にー」.
  * - Tiếng Nhật viết bằng hiragana (từ mượn: katakana), không dùng kanji khó, để giọng đọc đọc đúng.
  */
 
@@ -18,6 +19,8 @@ export type KidObject = {
   emoji: string;
   sound?: Tri;
   q?: Tri;
+  /** cách đọc khác với chữ hiển thị (chỉ cần ngôn ngữ bị đọc sai) */
+  say?: Partial<Tri>;
 };
 
 export type KidCategory = {
@@ -31,7 +34,7 @@ export type KidCategory = {
   objects: KidObject[];
 };
 
-type Raw = [id: string, en: string, vi: string, ja: string, emoji: string, extra?: { sound?: Tri; q?: Tri }];
+type Raw = [id: string, en: string, vi: string, ja: string, emoji: string, extra?: { sound?: Tri; q?: Tri; say?: Partial<Tri> }];
 
 function cat(
   id: string,
@@ -58,9 +61,20 @@ function cat(
 
 const s = (en: string, vi: string, ja: string): Tri => ({ en, vi, ja });
 
+/** Tên đồ vật để ĐỌC (dùng cách đọc riêng nếu có) */
+export function spokenName(o: KidObject): Tri {
+  return { ...o.name, ...o.say };
+}
+
 // Câu hỏi chung
-const whereThe = (o: KidObject): Tri => ({ en: `Where is the ${o.name.en}?`, vi: `${cap(o.name.vi)} ở đâu?`, ja: `${o.name.ja}は どこ？` });
-const whereName = (o: KidObject): Tri => ({ en: `Where is ${o.name.en}?`, vi: `${cap(o.name.vi)} ở đâu?`, ja: `${o.name.ja}は どこ？` });
+const whereThe = (o: KidObject): Tri => {
+  const n = spokenName(o);
+  return { en: `Where is the ${n.en}?`, vi: `${cap(n.vi)} ở đâu?`, ja: `${n.ja}は どこ？` };
+};
+const whereName = (o: KidObject): Tri => {
+  const n = spokenName(o);
+  return { en: `Where is ${n.en}?`, vi: `${cap(n.vi)} ở đâu?`, ja: `${n.ja}は どこ？` };
+};
 
 function cap(x: string) {
   return x.charAt(0).toUpperCase() + x.slice(1);
@@ -103,7 +117,10 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["icecream", "ice cream", "kem", "アイス", "🍦", { q: s("Where is the ice cream?", "Kem ở đâu?", "アイスは どこ？") }],
     ["cookie", "cookie", "bánh quy", "クッキー", "🍪"],
   ]),
-  cat("colors", s("Colors", "Màu sắc", "いろ"), "🎨", "#ddd6fe", (o) => ({ en: `Where is ${o.name.en}?`, vi: `Màu ${o.name.vi} ở đâu?`, ja: `${o.name.ja}は どこ？` }), [
+  cat("colors", s("Colors", "Màu sắc", "いろ"), "🎨", "#ddd6fe", (o) => {
+    const n = spokenName(o);
+    return { en: `Where is ${n.en}?`, vi: `Màu ${n.vi} ở đâu?`, ja: `${n.ja}は どこ？` };
+  }, [
     ["red", "red", "đỏ", "あか", "❤️"],
     ["orange", "orange", "cam", "オレンジ", "🧡"],
     ["yellow", "yellow", "vàng", "きいろ", "💛"],
@@ -115,12 +132,15 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["black", "black", "đen", "くろ", "🖤"],
     ["white", "white", "trắng", "しろ", "🤍"],
   ]),
-  cat("numbers", s("Numbers", "Số đếm", "かず"), "🔢", "#bae6fd", (o) => ({ en: `Where is ${o.name.en}?`, vi: `Số ${o.name.vi} ở đâu?`, ja: `${o.name.ja}は どこ？` }), [
+  cat("numbers", s("Numbers", "Số đếm", "かず"), "🔢", "#bae6fd", (o) => {
+    const n = spokenName(o);
+    return { en: `Where is ${n.en}?`, vi: `Số ${n.vi} ở đâu?`, ja: `${n.ja}は どこ？` };
+  }, [
     ["1", "one", "một", "いち", "1️⃣"],
-    ["2", "two", "hai", "に", "2️⃣"],
+    ["2", "two", "hai", "に", "2️⃣", { say: { ja: "にー" } }],
     ["3", "three", "ba", "さん", "3️⃣"],
     ["4", "four", "bốn", "よん", "4️⃣"],
-    ["5", "five", "năm", "ご", "5️⃣"],
+    ["5", "five", "năm", "ご", "5️⃣", { say: { ja: "ごー" } }],
     ["6", "six", "sáu", "ろく", "6️⃣"],
     ["7", "seven", "bảy", "なな", "7️⃣"],
     ["8", "eight", "tám", "はち", "8️⃣"],
@@ -223,7 +243,8 @@ export const PHRASES = {
 
 /** Câu khen khi bé chọn đúng trong trò chơi tìm hình */
 export function greatFor(o: KidObject): Tri {
-  return { en: `${PHRASES.great.en} ${o.name.en}!`, vi: `${PHRASES.great.vi} ${o.name.vi}!`, ja: `${PHRASES.great.ja} ${o.name.ja}！` };
+  const n = spokenName(o);
+  return { en: `${PHRASES.great.en} ${n.en}!`, vi: `${PHRASES.great.vi} ${n.vi}!`, ja: `${PHRASES.great.ja} ${n.ja}！` };
 }
 
 /**
@@ -235,7 +256,7 @@ export function kidLines(): Tri[] {
   for (const c of KID_CATEGORIES) {
     out.push(c.name);
     for (const o of c.objects) {
-      out.push(o.name, questionFor(c, o), greatFor(o));
+      out.push(spokenName(o), questionFor(c, o), greatFor(o));
       if (o.sound) out.push(o.sound);
     }
   }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getKidCategory } from "@/content/kids";
+import { getKidCategory, spokenName } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { CharacterButton } from "./character";
 import { useKid } from "./kid-context";
@@ -41,7 +41,7 @@ export function LearnView({ categoryId }: { categoryId: string }) {
     setBump((b) => b + 1);
     const c = chars[i % chars.length];
     setMood(c, "happy");
-    say(c, o.sound ?? o.name);
+    say(c, o.sound ?? spokenName(o));
   }
 
   return (
@@ -97,7 +97,7 @@ export function LearnView({ categoryId }: { categoryId: string }) {
             size={chars.length === 1 ? "lg" : "md"}
             onClick={() => {
               setMood(c, "happy");
-              say(c, o.name);
+              say(c, spokenName(o));
             }}
           />
         ))}

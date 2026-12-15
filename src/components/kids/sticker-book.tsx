@@ -1,6 +1,6 @@
 "use client";
 
-import { KID_CATEGORIES, PHRASES } from "@/content/kids";
+import { KID_CATEGORIES, PHRASES, spokenName } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { CharacterButton } from "./character";
 import { useKid } from "./kid-context";
@@ -37,7 +37,7 @@ export function StickerBook({ earned }: { earned: string[] }) {
                     onClick={() => {
                       const who = chars[ci % chars.length];
                       setMood(who, "happy");
-                      say(who, o.name);
+                      say(who, spokenName(o));
                     }}
                     aria-label={ok ? o.name.vi : "Chưa có"}
                     className={`flex aspect-square items-center justify-center rounded-2xl ${ok ? "bg-white shadow active:scale-90" : "bg-white/40"}`}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveLevel } from "@/app/kids/actions";
-import { getKidCategory, PHRASES, type KidObject } from "@/content/kids";
+import { getKidCategory, PHRASES, spokenName, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
@@ -49,7 +49,7 @@ export function MatchGame({ categoryId, initialLevel }: { categoryId: string; in
     const now = [...open, k];
     setOpen(now);
     if (now.length < 2) {
-      say(c, cards[k].obj.name);
+      say(c, spokenName(cards[k].obj));
       return;
     }
     const [a, b] = now.map((x) => cards[x].obj);
@@ -73,11 +73,11 @@ export function MatchGame({ categoryId, initialLevel }: { categoryId: string; in
             void saveLevel("match", cat.id, lvl);
           }
         } else {
-          say(c, a.name);
+          say(c, spokenName(a));
         }
       }, 450);
     } else {
-      say(c, b.name);
+      say(c, spokenName(b));
       setTimeout(() => {
         setOpen([]);
         busy.current = false;
