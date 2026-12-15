@@ -64,6 +64,11 @@ Trên Git Bash nếu lệnh tạo tài khoản báo `the input device is not a T
 | Tắt (giữ dữ liệu) | `down` |
 | Tắt và xóa hết dữ liệu | `down -v` |
 
+### Nghe thử giọng AI (Google Cloud Text-to-Speech)
+
+Thêm `GOOGLE_TTS_KEY=<API key>` vào `.env`, chạy `npm run tts:samples`, rồi mở `tts-samples/index.html`
+bằng trình duyệt để nghe và chọn giọng cho Kevin, Mai, Umi.
+
 ### Giọng đọc
 
 Trang dùng giọng đọc có sẵn của máy (miễn phí). iPhone/iPad có sẵn cả 3 thứ tiếng.

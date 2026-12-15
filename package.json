@@ -11,7 +11,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "admin:create": "node --env-file-if-exists=.env scripts/create-admin.mjs",
-    "sync:emoji": "node scripts/sync-twemoji.mjs"
+    "sync:emoji": "node scripts/sync-twemoji.mjs",
+    "tts:samples": "node --env-file-if-exists=.env scripts/tts-samples.mjs"
   },
   "dependencies": {
     "next": "^16.4.6",
