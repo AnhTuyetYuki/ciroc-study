@@ -1,67 +1,43 @@
 import "server-only";
-import { db } from "./db";
+import { db, tx } from "./db";
 import { isDue, isMastered, jstDay, nextState, streak, type CardState } from "./srs";
 import { getWord, TOPICS, type Topic } from "./words";
 
-export type Profile = { id: number; name: string; avatar: string };
 export type WordProgress = CardState & { correct: number; wrong: number };
 
-export const AVATARS = ["🐻", "🐰", "🦊", "🐼", "🐯", "🐸", "🦄", "🐧", "🐨", "🦁", "🐙", "🦖"];
-
-export function listProfiles(): Profile[] {
-  return db().prepare("SELECT id, name, avatar FROM profiles ORDER BY id").all() as Profile[];
-}
-
-export function getProfile(id: number): Profile | undefined {
-  return db().prepare("SELECT id, name, avatar FROM profiles WHERE id = ?").get(id) as
-    | Profile
-    | undefined;
-}
-
-export function createProfile(name: string, avatar: string): number {
-  const r = db()
-    .prepare("INSERT INTO profiles (name, avatar, created_at) VALUES (?, ?, ?)")
-    .run(name, avatar, Date.now());
-  return Number(r.lastInsertRowid);
-}
-
-export function deleteProfile(id: number): void {
-  db().prepare("DELETE FROM profiles WHERE id = ?").run(id);
-}
-
-export function getProgress(profileId: number): Map<string, WordProgress> {
+export function getProgress(userId: number): Map<string, WordProgress> {
   const rows = db()
     .prepare(
-      "SELECT word_id, box, due_at AS dueAt, correct, wrong FROM progress WHERE profile_id = ?",
+      "SELECT word_id, box, due_at AS dueAt, correct, wrong FROM progress WHERE user_id = ?",
     )
-    .all(profileId) as ({ word_id: string } & WordProgress)[];
+    .all(userId) as ({ word_id: string } & WordProgress)[];
   return new Map(rows.map(({ word_id, ...p }) => [word_id, p]));
 }
 
-export function recordAnswer(profileId: number, wordId: string, correct: boolean, now = Date.now()) {
+export function recordAnswer(userId: number, wordId: string, correct: boolean, now = Date.now()) {
   const d = db();
-  d.transaction(() => {
+  tx(() => {
     const prev = d
-      .prepare("SELECT box, due_at AS dueAt FROM progress WHERE profile_id = ? AND word_id = ?")
-      .get(profileId, wordId) as CardState | undefined;
+      .prepare("SELECT box, due_at AS dueAt FROM progress WHERE user_id = ? AND word_id = ?")
+      .get(userId, wordId) as CardState | undefined;
     const next = nextState(prev, correct, now);
     d.prepare(
-      `INSERT INTO progress (profile_id, word_id, box, due_at, correct, wrong, updated_at)
+      `INSERT INTO progress (user_id, word_id, box, due_at, correct, wrong, updated_at)
        VALUES (@p, @w, @box, @due, @c, @x, @now)
-       ON CONFLICT (profile_id, word_id) DO UPDATE SET
+       ON CONFLICT (user_id, word_id) DO UPDATE SET
          box = @box, due_at = @due, correct = correct + @c, wrong = wrong + @x, updated_at = @now`,
-    ).run({ p: profileId, w: wordId, box: next.box, due: next.dueAt, c: correct ? 1 : 0, x: correct ? 0 : 1, now });
+    ).run({ p: userId, w: wordId, box: next.box, due: next.dueAt, c: correct ? 1 : 0, x: correct ? 0 : 1, now });
     d.prepare(
-      `INSERT INTO activity (profile_id, day, answers) VALUES (?, ?, 1)
-       ON CONFLICT (profile_id, day) DO UPDATE SET answers = answers + 1`,
-    ).run(profileId, jstDay(now));
-  })();
+      `INSERT INTO activity (user_id, day, answers) VALUES (?, ?, 1)
+       ON CONFLICT (user_id, day) DO UPDATE SET answers = answers + 1`,
+    ).run(userId, jstDay(now));
+  });
 }
 
 export type TopicStats = { topic: Topic; seen: number; mastered: number; due: number };
 
-export function getStats(profileId: number, now = Date.now()) {
-  const progress = getProgress(profileId);
+export function getStats(userId: number, now = Date.now()) {
+  const progress = getProgress(userId);
   const topics: TopicStats[] = TOPICS.map((topic) => {
     let seen = 0, mastered = 0, due = 0;
     for (const w of topic.words) {
@@ -73,13 +49,13 @@ export function getStats(profileId: number, now = Date.now()) {
     return { topic, seen, mastered, due };
   });
   const days = (
-    db().prepare("SELECT day FROM activity WHERE profile_id = ?").all(profileId) as { day: string }[]
+    db().prepare("SELECT day FROM activity WHERE user_id = ?").all(userId) as { day: string }[]
   ).map((r) => r.day);
   const today =
     (
       db()
-        .prepare("SELECT answers FROM activity WHERE profile_id = ? AND day = ?")
-        .get(profileId, jstDay(now)) as { answers: number } | undefined
+        .prepare("SELECT answers FROM activity WHERE user_id = ? AND day = ?")
+        .get(userId, jstDay(now)) as { answers: number } | undefined
     )?.answers ?? 0;
   return {
     topics,
@@ -95,12 +71,12 @@ export function getStats(profileId: number, now = Date.now()) {
  * topic = undefined: ôn tập tổng hợp (chỉ các từ đến hạn của mọi chủ đề).
  */
 export function pickSession(
-  profileId: number,
+  userId: number,
   topic: Topic | undefined,
   size: number,
   now = Date.now(),
 ): string[] {
-  const progress = getProgress(profileId);
+  const progress = getProgress(userId);
   const pool = topic ? topic.words : TOPICS.flatMap((t) => t.words);
   const due = pool
     .filter((w) => isDue(progress.get(w.id), now))

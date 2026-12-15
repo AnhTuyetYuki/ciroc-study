@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionValue } from "@/lib/session";
 
-/** Chưa đăng nhập thì chuyển tới /login. (Các trang/server action vẫn tự kiểm tra lại.) */
+/**
+ * Chưa có cookie đăng nhập thì chuyển tới /login (kiểm tra nhanh).
+ * Phiên có hợp lệ không, quyền gì: mỗi trang / server action kiểm tra lại với DB.
+ */
 export function proxy(request: NextRequest) {
-  if (verifySessionValue(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
+  if (request.cookies.has("study_session")) return NextResponse.next();
   const url = new URL("/login", request.url);
   const next = request.nextUrl.pathname;
   if (next !== "/") url.searchParams.set("next", next);
@@ -11,5 +13,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/health|_next/|favicon.ico|icon.svg|manifest.webmanifest).*)"],
+  matcher: ["/((?!login|api/health|_next/|twemoji/|favicon.ico|icon.svg|apple-icon|manifest.webmanifest).*)"],
 };

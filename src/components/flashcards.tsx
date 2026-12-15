@@ -13,8 +13,7 @@ import { speak } from "./speech";
  * Thẻ học: xem hình + nghe từ, chạm để lật xem nghĩa, rồi tự đánh giá "Nhớ rồi" / "Chưa nhớ".
  * Thẻ "Chưa nhớ" sẽ quay lại cuối lượt một lần nữa.
  */
-export function Flashcards({ profileId, wordIds, backHref, againHref }: {
-  profileId: number;
+export function Flashcards({ wordIds, backHref, againHref }: {
   wordIds: string[];
   backHref: string;
   againHref: string;
@@ -35,7 +34,7 @@ export function Flashcards({ profileId, wordIds, backHref, againHref }: {
   if (!word) return <Finish correct={firstTry} total={initial.length} backHref={backHref} againHref={againHref} />;
 
   function answer(known: boolean) {
-    void saveAnswer(profileId, word.id, known);
+    void saveAnswer(word.id, known);
     if (known && !retried.has(word.id)) setFirstTry((n) => n + 1);
     if (!known && !retried.has(word.id)) {
       retried.add(word.id);

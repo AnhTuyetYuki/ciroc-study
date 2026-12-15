@@ -1,0 +1,41 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { getKidCategory, getKidObject } from "@/content/kids";
+import { endSession, exitKidMode, homeFor, requireUser } from "@/lib/auth";
+import { parseKidSettings, type KidSettings } from "@/lib/kid-settings";
+import { addSticker, KID_GAMES, setLevel, type KidGame } from "@/lib/kids-data";
+import { saveKidSettings } from "@/lib/users";
+
+/** Bé tìm đúng: tìm đúng ngay lần đầu thì được nhãn dán. Trả về true nếu là nhãn dán mới. */
+export async function recordFind(objectId: string, firstTry: boolean): Promise<boolean> {
+  const { user } = await requireUser();
+  if (typeof objectId !== "string" || !getKidObject(objectId) || firstTry !== true) return false;
+  return addSticker(user.id, objectId);
+}
+
+export async function saveLevel(game: KidGame, categoryId: string, level: number) {
+  const { user } = await requireUser();
+  if (!KID_GAMES.includes(game) || !getKidCategory(categoryId) || typeof level !== "number") return;
+  setLevel(user.id, game, categoryId, level);
+}
+
+/** Lưu cài đặt khu bé của tài khoản đang dùng (bảng cài đặt đã có khóa bố mẹ) */
+export async function saveSettings(settings: KidSettings) {
+  const { user } = await requireUser();
+  saveKidSettings(user.id, parseKidSettings({ kid: settings }));
+}
+
+export async function leaveKidMode() {
+  const ok = await exitKidMode();
+  if (!ok) {
+    const { user } = await requireUser();
+    redirect(homeFor(user.role));
+  }
+  redirect("/admin");
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/login");
+}

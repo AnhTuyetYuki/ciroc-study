@@ -37,8 +37,7 @@ function makeQuestion(word: Word): Question {
  * - picture: nhìn hình → chọn chữ tiếng Anh đúng
  * Câu sai sẽ được hỏi lại ở cuối lượt.
  */
-export function Quiz({ profileId, wordIds, backHref, againHref }: {
-  profileId: number;
+export function Quiz({ wordIds, backHref, againHref }: {
   wordIds: string[];
   backHref: string;
   againHref?: string;
@@ -70,7 +69,7 @@ export function Quiz({ profileId, wordIds, backHref, againHref }: {
     if (answered || !q) return;
     setPicked(w.id);
     const correct = w.id === q.word.id;
-    void saveAnswer(profileId, q.word.id, correct);
+    void saveAnswer(q.word.id, correct);
     speak(q.word.en);
     if (correct && !retried.has(q.word.id)) setFirstTry((n) => n + 1);
     if (!correct && !retried.has(q.word.id)) {

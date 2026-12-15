@@ -12,10 +12,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p backups
 name="study-$(date '+%Y%m%d-%H%M%S').db"
-docker compose exec -T app node -e "
-  const D = require('better-sqlite3');
-  new D('/app/data/study.db', { readonly: true }).backup('/app/data/.backup.db')
-    .then(() => console.log('OK'), (e) => { console.error(e); process.exit(1); });
+docker compose exec -T app rm -f /app/data/.backup.db
+docker compose exec -T app node --no-warnings -e "
+  const { DatabaseSync } = require('node:sqlite');
+  new DatabaseSync('/app/data/study.db', { readOnly: true }).exec(\"VACUUM INTO '/app/data/.backup.db'\");
+  console.log('OK');
 "
 docker compose cp app:/app/data/.backup.db "backups/$name"
 docker compose exec -T app rm -f /app/data/.backup.db

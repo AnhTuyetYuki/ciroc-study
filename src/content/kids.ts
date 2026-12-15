@@ -1,0 +1,219 @@
+/**
+ * Nội dung khu bé (dưới 6 tuổi): danh mục và đối tượng, đủ 3 ngôn ngữ Anh - Việt - Nhật.
+ *
+ * Thêm/sửa nội dung: sửa file này, rồi chạy `npm run sync:emoji` để chép hình mới vào public/twemoji/.
+ * - id của đối tượng = "<danh mục>.<id>", KHÔNG đổi sau khi đã dùng (nhãn dán của bé lưu theo id).
+ * - emoji: hình minh họa (bộ Twemoji, đi kèm trong trang).
+ * - sound: tiếng kêu đọc bằng từ tượng thanh của từng ngôn ngữ (con vật, xe cộ…).
+ * - q: câu hỏi riêng cho trò chơi "… ở đâu?" (bỏ trống thì dùng câu hỏi chung của danh mục).
+ * - Tiếng Nhật viết bằng hiragana (từ mượn: katakana), không dùng kanji khó, để giọng đọc đọc đúng.
+ */
+
+export type Lang = "en" | "vi" | "ja";
+export type Tri = Record<Lang, string>;
+
+export type KidObject = {
+  id: string;
+  name: Tri;
+  emoji: string;
+  sound?: Tri;
+  q?: Tri;
+};
+
+export type KidCategory = {
+  id: string;
+  name: Tri;
+  emoji: string;
+  /** màu nền thẻ danh mục */
+  color: string;
+  /** câu hỏi chung cho trò chơi tìm hình */
+  ask: (o: KidObject) => Tri;
+  objects: KidObject[];
+};
+
+type Raw = [id: string, en: string, vi: string, ja: string, emoji: string, extra?: { sound?: Tri; q?: Tri }];
+
+function cat(
+  id: string,
+  name: Tri,
+  emoji: string,
+  color: string,
+  ask: KidCategory["ask"],
+  raws: Raw[],
+): KidCategory {
+  return {
+    id,
+    name,
+    emoji,
+    color,
+    ask,
+    objects: raws.map(([oid, en, vi, ja, e, extra]) => ({
+      id: `${id}.${oid}`,
+      name: { en, vi, ja },
+      emoji: e,
+      ...extra,
+    })),
+  };
+}
+
+const s = (en: string, vi: string, ja: string): Tri => ({ en, vi, ja });
+
+// Câu hỏi chung
+const whereThe = (o: KidObject): Tri => ({ en: `Where is the ${o.name.en}?`, vi: `${cap(o.name.vi)} ở đâu?`, ja: `${o.name.ja}は どこ？` });
+const whereName = (o: KidObject): Tri => ({ en: `Where is ${o.name.en}?`, vi: `${cap(o.name.vi)} ở đâu?`, ja: `${o.name.ja}は どこ？` });
+
+function cap(x: string) {
+  return x.charAt(0).toUpperCase() + x.slice(1);
+}
+
+export const KID_CATEGORIES: KidCategory[] = [
+  cat("animals", s("Animals", "Con vật", "どうぶつ"), "🐶", "#fde68a", whereThe, [
+    ["dog", "dog", "con chó", "いぬ", "🐶", { sound: s("Woof woof!", "Gâu gâu!", "わんわん！") }],
+    ["cat", "cat", "con mèo", "ねこ", "🐱", { sound: s("Meow!", "Meo meo!", "にゃーにゃー！") }],
+    ["cow", "cow", "con bò", "うし", "🐮", { sound: s("Moo!", "Ụm bò!", "もーもー！") }],
+    ["pig", "pig", "con lợn", "ぶた", "🐷", { sound: s("Oink oink!", "Ụt ịt!", "ぶーぶー！") }],
+    ["duck", "duck", "con vịt", "あひる", "🦆", { sound: s("Quack quack!", "Cạp cạp!", "があがあ！") }],
+    ["chicken", "chicken", "con gà", "にわとり", "🐔", { sound: s("Cock-a-doodle-doo!", "Ò ó o!", "こけこっこー！") }],
+    ["frog", "frog", "con ếch", "かえる", "🐸", { sound: s("Ribbit!", "Ộp ộp!", "けろけろ！") }],
+    ["sheep", "sheep", "con cừu", "ひつじ", "🐑", { sound: s("Baa!", "Be be!", "めえめえ！") }],
+    ["bird", "bird", "con chim", "とり", "🐦", { sound: s("Tweet tweet!", "Chíp chíp!", "ぴよぴよ！") }],
+    ["lion", "lion", "con sư tử", "ライオン", "🦁", { sound: s("Roar!", "Gừm!", "がおー！") }],
+    ["horse", "horse", "con ngựa", "うま", "🐴", { sound: s("Neigh!", "Hí hí!", "ひひーん！") }],
+    ["mouse", "mouse", "con chuột", "ねずみ", "🐭", { sound: s("Squeak!", "Chít chít!", "ちゅーちゅー！") }],
+  ]),
+  cat("family", s("Family", "Gia đình", "かぞく"), "👨‍👩‍👧", "#fbcfe8", whereName, [
+    ["daddy", "Daddy", "bố", "おとうさん", "👨"],
+    ["mommy", "Mommy", "mẹ", "おかあさん", "👩"],
+    ["baby", "baby", "em bé", "あかちゃん", "👶", { q: s("Where is the baby?", "Em bé ở đâu?", "あかちゃんは どこ？") }],
+    ["brother", "big brother", "anh trai", "おにいちゃん", "👦", { q: s("Where is big brother?", "Anh trai ở đâu?", "おにいちゃんは どこ？") }],
+    ["sister", "big sister", "chị gái", "おねえちゃん", "👧", { q: s("Where is big sister?", "Chị gái ở đâu?", "おねえちゃんは どこ？") }],
+    ["grandpa", "Grandpa", "ông", "おじいちゃん", "👴"],
+    ["grandma", "Grandma", "bà", "おばあちゃん", "👵"],
+    ["family", "family", "gia đình", "かぞく", "👨‍👩‍👧", { q: s("Where is the family?", "Gia đình ở đâu?", "かぞくは どこ？") }],
+  ]),
+  cat("food", s("Food", "Đồ ăn", "たべもの"), "🍙", "#fed7aa", whereThe, [
+    ["rice", "rice", "cơm", "ごはん", "🍚", { q: s("Where is the rice?", "Cơm ở đâu?", "ごはんは どこ？") }],
+    ["onigiri", "rice ball", "cơm nắm", "おにぎり", "🍙"],
+    ["sushi", "sushi", "sushi", "おすし", "🍣", { q: s("Where is the sushi?", "Sushi ở đâu?", "おすしは どこ？") }],
+    ["noodles", "noodles", "mì", "めん", "🍜", { q: s("Where are the noodles?", "Mì ở đâu?", "めんは どこ？") }],
+    ["bread", "bread", "bánh mì", "パン", "🍞", { q: s("Where is the bread?", "Bánh mì ở đâu?", "パンは どこ？") }],
+    ["egg", "egg", "quả trứng", "たまご", "🥚"],
+    ["milk", "milk", "sữa", "ミルク", "🥛", { q: s("Where is the milk?", "Sữa ở đâu?", "ミルクは どこ？") }],
+    ["cake", "cake", "bánh kem", "ケーキ", "🍰"],
+    ["icecream", "ice cream", "kem", "アイス", "🍦", { q: s("Where is the ice cream?", "Kem ở đâu?", "アイスは どこ？") }],
+    ["cookie", "cookie", "bánh quy", "クッキー", "🍪"],
+  ]),
+  cat("colors", s("Colors", "Màu sắc", "いろ"), "🎨", "#ddd6fe", (o) => ({ en: `Where is ${o.name.en}?`, vi: `Màu ${o.name.vi} ở đâu?`, ja: `${o.name.ja}は どこ？` }), [
+    ["red", "red", "đỏ", "あか", "❤️"],
+    ["orange", "orange", "cam", "オレンジ", "🧡"],
+    ["yellow", "yellow", "vàng", "きいろ", "💛"],
+    ["green", "green", "xanh lá", "みどり", "💚"],
+    ["blue", "blue", "xanh dương", "あお", "💙"],
+    ["purple", "purple", "tím", "むらさき", "💜"],
+    ["pink", "pink", "hồng", "ピンク", "🩷"],
+    ["brown", "brown", "nâu", "ちゃいろ", "🤎"],
+    ["black", "black", "đen", "くろ", "🖤"],
+    ["white", "white", "trắng", "しろ", "🤍"],
+  ]),
+  cat("numbers", s("Numbers", "Số đếm", "かず"), "🔢", "#bae6fd", (o) => ({ en: `Where is ${o.name.en}?`, vi: `Số ${o.name.vi} ở đâu?`, ja: `${o.name.ja}は どこ？` }), [
+    ["1", "one", "một", "いち", "1️⃣"],
+    ["2", "two", "hai", "に", "2️⃣"],
+    ["3", "three", "ba", "さん", "3️⃣"],
+    ["4", "four", "bốn", "よん", "4️⃣"],
+    ["5", "five", "năm", "ご", "5️⃣"],
+    ["6", "six", "sáu", "ろく", "6️⃣"],
+    ["7", "seven", "bảy", "なな", "7️⃣"],
+    ["8", "eight", "tám", "はち", "8️⃣"],
+    ["9", "nine", "chín", "きゅう", "9️⃣"],
+    ["10", "ten", "mười", "じゅう", "🔟"],
+  ]),
+  cat("toys", s("Toys", "Đồ chơi", "おもちゃ"), "🧸", "#fecaca", whereThe, [
+    ["ball", "ball", "quả bóng", "ボール", "⚽"],
+    ["teddy", "teddy bear", "gấu bông", "くまさん", "🧸"],
+    ["balloon", "balloon", "bóng bay", "ふうせん", "🎈"],
+    ["kite", "kite", "con diều", "たこ", "🪁"],
+    ["puzzle", "puzzle", "xếp hình", "パズル", "🧩"],
+    ["drum", "drum", "cái trống", "たいこ", "🥁", { sound: s("Boom boom!", "Tùng tùng!", "どんどん！") }],
+    ["robot", "robot", "rô-bốt", "ロボット", "🤖"],
+    ["slide", "slide", "cầu trượt", "すべりだい", "🛝"],
+    ["yoyo", "yo-yo", "yo-yo", "ヨーヨー", "🪀"],
+  ]),
+  cat("vehicles", s("Vehicles", "Xe cộ", "のりもの"), "🚗", "#bbf7d0", whereThe, [
+    ["car", "car", "ô tô", "くるま", "🚗", { sound: s("Beep beep!", "Bíp bíp!", "ぶっぶー！") }],
+    ["bus", "bus", "xe buýt", "バス", "🚌", { sound: s("Beep beep!", "Bim bim!", "ぷっぷー！") }],
+    ["train", "train", "tàu hỏa", "でんしゃ", "🚃", { sound: s("Choo choo!", "Xình xịch!", "がたんごとん！") }],
+    ["shinkansen", "bullet train", "tàu cao tốc", "しんかんせん", "🚄", { sound: s("Whoosh!", "Vù vù!", "びゅーん！") }],
+    ["airplane", "airplane", "máy bay", "ひこうき", "✈️", { sound: s("Zoom!", "Ù ù!", "ぶーん！") }],
+    ["ship", "ship", "tàu thủy", "ふね", "🚢", { sound: s("Toot toot!", "Tu tu!", "ぼーっ！") }],
+    ["bicycle", "bicycle", "xe đạp", "じてんしゃ", "🚲", { sound: s("Ring ring!", "Kính coong!", "ちりんちりん！") }],
+    ["motorbike", "motorbike", "xe máy", "バイク", "🛵", { sound: s("Vroom vroom!", "Brừm brừm!", "ぶるるん！") }],
+    ["firetruck", "fire truck", "xe cứu hỏa", "しょうぼうしゃ", "🚒", { sound: s("Nee-naw!", "I u i u!", "うーうー かんかん！") }],
+    ["ambulance", "ambulance", "xe cứu thương", "きゅうきゅうしゃ", "🚑", { sound: s("Nee-naw!", "I u i u!", "ぴーぽー ぴーぽー！") }],
+  ]),
+  cat("fruits", s("Fruits & vegetables", "Rau củ trái cây", "やさいと くだもの"), "🍎", "#d9f99d", whereThe, [
+    ["apple", "apple", "quả táo", "りんご", "🍎"],
+    ["banana", "banana", "quả chuối", "バナナ", "🍌"],
+    ["orange", "orange", "quả cam", "みかん", "🍊"],
+    ["grapes", "grapes", "quả nho", "ぶどう", "🍇", { q: s("Where are the grapes?", "Quả nho ở đâu?", "ぶどうは どこ？") }],
+    ["strawberry", "strawberry", "quả dâu", "いちご", "🍓"],
+    ["watermelon", "watermelon", "dưa hấu", "すいか", "🍉"],
+    ["mango", "mango", "quả xoài", "マンゴー", "🥭"],
+    ["carrot", "carrot", "cà rốt", "にんじん", "🥕"],
+    ["tomato", "tomato", "cà chua", "トマト", "🍅"],
+    ["corn", "corn", "bắp ngô", "とうもろこし", "🌽", { q: s("Where is the corn?", "Bắp ngô ở đâu?", "とうもろこしは どこ？") }],
+    ["broccoli", "broccoli", "bông cải xanh", "ブロッコリー", "🥦", { q: s("Where is the broccoli?", "Bông cải xanh ở đâu?", "ブロッコリーは どこ？") }],
+    ["cucumber", "cucumber", "dưa leo", "きゅうり", "🥒"],
+  ]),
+  cat("feelings", s("Feelings", "Cảm xúc", "きもち"), "😊", "#fef08a", whereName, [
+    ["happy", "happy", "vui", "うれしい", "😄", { q: s("Who is happy?", "Ai đang vui?", "うれしい かおは どれ？") }],
+    ["sad", "sad", "buồn", "かなしい", "😢", { q: s("Who is sad?", "Ai đang buồn?", "かなしい かおは どれ？") }],
+    ["angry", "angry", "giận", "おこってる", "😠", { q: s("Who is angry?", "Ai đang giận?", "おこってる かおは どれ？") }],
+    ["scared", "scared", "sợ", "こわい", "😨", { q: s("Who is scared?", "Ai đang sợ?", "こわがってる かおは どれ？") }],
+    ["surprised", "surprised", "ngạc nhiên", "びっくり", "😲", { q: s("Who is surprised?", "Ai đang ngạc nhiên?", "びっくりした かおは どれ？") }],
+    ["sleepy", "sleepy", "buồn ngủ", "ねむい", "😴", { q: s("Who is sleepy?", "Ai đang buồn ngủ?", "ねむい かおは どれ？") }],
+    ["love", "love", "thương yêu", "だいすき", "🥰", { q: s("Who is full of love?", "Ai đang thương yêu?", "だいすきの かおは どれ？") }],
+    ["shy", "shy", "xấu hổ", "はずかしい", "😳", { q: s("Who is shy?", "Ai đang xấu hổ?", "はずかしい かおは どれ？") }],
+  ]),
+  cat("actions", s("Actions", "Hành động", "うごき"), "🏃", "#c7d2fe", whereName, [
+    ["run", "run", "chạy", "はしる", "🏃", { q: s("Who is running?", "Ai đang chạy?", "はしってるのは どれ？") }],
+    ["swim", "swim", "bơi", "およぐ", "🏊", { q: s("Who is swimming?", "Ai đang bơi?", "およいでるのは どれ？") }],
+    ["bike", "ride a bike", "đạp xe", "じてんしゃに のる", "🚴", { q: s("Who is riding a bike?", "Ai đang đạp xe?", "じてんしゃに のってるのは どれ？") }],
+    ["dance", "dance", "nhảy múa", "おどる", "💃", { q: s("Who is dancing?", "Ai đang nhảy múa?", "おどってるのは どれ？") }],
+    ["clap", "clap", "vỗ tay", "てを たたく", "👏", { q: s("Where is clapping?", "Vỗ tay ở đâu?", "ぱちぱちは どれ？") }],
+    ["wave", "wave", "vẫy tay", "てを ふる", "👋", { q: s("Where is waving?", "Vẫy tay ở đâu?", "ばいばいは どれ？") }],
+    ["bath", "take a bath", "tắm", "おふろに はいる", "🛀", { q: s("Who is taking a bath?", "Ai đang tắm?", "おふろに はいってるのは どれ？") }],
+    ["brush", "brush teeth", "đánh răng", "はを みがく", "🪥", { q: s("Where is brushing teeth?", "Đánh răng ở đâu?", "はみがきは どれ？") }],
+    ["sing", "sing", "hát", "うたう", "🎤", { q: s("Where is singing?", "Hát ở đâu?", "うたうのは どれ？") }],
+    ["read", "read", "đọc sách", "ほんを よむ", "📖", { q: s("Where is reading?", "Đọc sách ở đâu?", "ほんは どれ？") }],
+  ]),
+];
+
+export function getKidCategory(id: string): KidCategory | undefined {
+  return KID_CATEGORIES.find((c) => c.id === id);
+}
+
+const OBJECT_INDEX = new Map(KID_CATEGORIES.flatMap((c) => c.objects.map((o) => [o.id, o] as const)));
+
+export function getKidObject(id: string): KidObject | undefined {
+  return OBJECT_INDEX.get(id);
+}
+
+export function questionFor(c: KidCategory, o: KidObject): Tri {
+  return o.q ?? c.ask(o);
+}
+
+/** Tên file Twemoji của một emoji (giống quy tắc của Twemoji: bỏ FE0F nếu không có ZWJ) */
+export function twemojiFile(emoji: string): string {
+  const text = emoji.includes("‍") ? emoji : emoji.replace(/️/g, "");
+  return [...text].map((ch) => ch.codePointAt(0)!.toString(16)).join("-") + ".svg";
+}
+
+/** Câu nói chung của nhân vật */
+export const PHRASES = {
+  tryAgain: s("Try again!", "Thử lại nhé!", "もう いっかい！"),
+  great: s("Great job!", "Giỏi quá!", "すごいね！"),
+  finished: s("You did it!", "Bé làm được rồi!", "できたね！"),
+  hello: s("Hello! I'm Kevin!", "Xin chào! Mình là Mai!", "こんにちは！ うみだよ！"),
+  rest: s("Time for a break!", "Nghỉ ngơi một chút nhé!", "ちょっと やすもうね！"),
+  letsPlay: s("Let's play!", "Mình chơi nhé!", "あそぼう！"),
+} satisfies Record<string, Tri>;

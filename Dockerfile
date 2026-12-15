@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Image production (Next.js standalone + SQLite)
+# Image production (Next.js standalone + SQLite có sẵn trong Node: node:sqlite)
 #   docker build -t ciroc-study .
 
 ARG NODE_IMAGE=node:22-bookworm-slim
@@ -8,8 +8,6 @@ ARG NODE_IMAGE=node:22-bookworm-slim
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-# Công cụ biên dịch cho better-sqlite3 khi không tải được bản dựng sẵn (chỉ có trong bước build)
-RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 # (Môi trường cần CA riêng cho proxy: truyền --secret id=extra_ca,src=<pem>. Bình thường không cần)
 RUN --mount=type=cache,target=/root/.npm \
@@ -34,6 +32,9 @@ ENV NODE_ENV=production \
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
+# Lệnh tạo tài khoản quản lý: docker compose exec app node scripts/create-admin.mjs
+COPY --from=builder --chown=node:node /app/scripts/create-admin.mjs ./scripts/
+COPY --from=builder --chown=node:node /app/src/lib/migrations.mjs /app/src/lib/password.mjs ./src/lib/
 # Thư mục dữ liệu (SQLite). Volume Docker gắn vào đây sẽ thừa hưởng quyền của user node
 RUN mkdir -p /app/data && chown node:node /app/data
 

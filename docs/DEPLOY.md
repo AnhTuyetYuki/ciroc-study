@@ -45,11 +45,9 @@ nano .env           # nội dung theo deploy/env.example
 chmod 600 .env
 ```
 
-`.env` cần:
+`.env` chỉ cần:
 
 ```
-FAMILY_PASSWORD=<mật khẩu gia đình>
-SESSION_SECRET=<kết quả của: openssl rand -base64 32>
 IMAGE_TAG=latest
 ```
 
@@ -77,9 +75,16 @@ Giống website chính (có thể dùng lại **cùng SSH key deploy**):
 
 **Actions → Deploy → Run workflow** (nhánh `main`). Sau đó:
 
-1. Mở `https://study.ciroc-home.co.jp` → nhập mật khẩu gia đình.
-2. Tạo hồ sơ cho từng người học.
+1. Tạo tài khoản quản lý đầu tiên trên VPS:
+   ```bash
+   cd /opt/ciroc-study
+   docker compose exec app node scripts/create-admin.mjs
+   ```
+   (Quên mật khẩu: chạy lại lệnh này với cùng ID để đặt mật khẩu mới.)
+2. Mở `https://study.ciroc-home.co.jp`, đăng nhập, vào **Quản lý** để tạo tài khoản cho bé và người khác.
 3. Trên iPhone/iPad: Safari → nút Chia sẻ → **Thêm vào MH chính** để mở như một app.
+4. iPad cho bé: đăng nhập bằng tài khoản bố mẹ → Quản lý → **🧸 Mở cho bé**.
+   Nên bật Cài đặt → Trợ năng → **Truy cập được hướng dẫn** để bé không thoát ra app khác.
 
 Từ đó, mỗi lần push lên `main` sẽ tự động deploy.
 
@@ -100,6 +105,6 @@ Giữ 30 bản gần nhất trong `/opt/ciroc-study/backups`. Cách khôi phục
 | 502 Bad Gateway                       | `cd /opt/ciroc-study && docker compose ps` / `docker compose logs --tail 50 app`          |
 | Deploy báo "Chưa có mạng ciroc-web"   | Website chính chưa được cập nhật (bước 2)                                                  |
 | Lỗi SSL / 526 trên Cloudflare         | Origin certificate chưa có `*.ciroc-home.co.jp` (bước 1)                                   |
-| Quên mật khẩu gia đình                | Sửa `FAMILY_PASSWORD` trong `.env` rồi `docker compose up -d`                              |
-| Muốn đăng xuất mọi thiết bị           | Đổi `SESSION_SECRET` rồi `docker compose up -d`                                            |
-| Không có tiếng                        | Tắt chế độ im lặng trên iPhone; kiểm tra máy có giọng đọc tiếng Anh (Cài đặt → Trợ năng)   |
+| Quên mật khẩu                         | Quản lý khác đổi giúp trong trang Quản lý, hoặc `docker compose exec app node scripts/create-admin.mjs` |
+| Muốn đăng xuất một tài khoản khỏi mọi máy | Đổi mật khẩu của tài khoản đó (trang Quản lý)                                          |
+| Không có tiếng                        | Tắt chế độ im lặng trên iPhone; khu bé → ⚙️ xem "Giọng đọc trên máy này"                  |

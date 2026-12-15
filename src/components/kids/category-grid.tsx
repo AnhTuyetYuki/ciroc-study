@@ -1,0 +1,47 @@
+"use client";
+
+import Link from "next/link";
+import { KID_CATEGORIES, PHRASES } from "@/content/kids";
+import { Emoji } from "../emoji";
+import { CharacterButton } from "./character";
+import { useKid } from "./kid-context";
+
+export function CategoryGrid({ name, avatar, stickers }: { name: string; avatar: string; stickers: number }) {
+  const { chars, say, setMood } = useKid();
+  const speaker = chars[0];
+  return (
+    <div className="mx-auto max-w-5xl px-3 pt-3 pb-24">
+      <div className="flex items-end justify-between gap-2">
+        <div className="flex items-end">
+          {chars.map((c) => (
+            <CharacterButton key={c} id={c} size="sm" onClick={() => { setMood(c, "happy"); say(c, PHRASES.hello); }} />
+          ))}
+        </div>
+        <Link
+          href="/kids/stickers"
+          onClick={() => say(speaker, { en: "My stickers!", vi: "Giỏ của bé!", ja: "シール！" })}
+          className="flex items-center gap-2 rounded-3xl bg-white/80 px-4 py-2 shadow-sm ring-1 ring-black/5 active:scale-95"
+          aria-label={`Giỏ nhãn dán của ${name}: ${stickers}`}
+        >
+          <span className="text-3xl sm:text-4xl">{avatar}</span>
+          <Emoji e="🧺" className="h-10 w-10 sm:h-12 sm:w-12" />
+          <span className="text-2xl font-extrabold text-amber-600">{stickers}</span>
+        </Link>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        {KID_CATEGORIES.map((c, i) => (
+          <Link
+            key={c.id}
+            href={`/kids/${c.id}`}
+            onClick={() => say(chars[i % chars.length], c.name)}
+            className="float-in flex aspect-square flex-col items-center justify-center rounded-[2rem] shadow-md ring-4 ring-white transition active:scale-95"
+            style={{ background: c.color, animationDelay: `${i * 40}ms` }}
+            aria-label={c.name.vi}
+          >
+            <Emoji e={c.emoji} className="wiggle h-3/5 w-3/5" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

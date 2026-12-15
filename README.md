@@ -6,35 +6,56 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
 
 ## Tính năng
 
-- **Đăng nhập bằng mật khẩu chung** của gia đình (nhớ đăng nhập 180 ngày trên mỗi thiết bị). Không cho Google lập chỉ mục.
-- **Nhiều người học** (bố, mẹ, các con…), mỗi người có tiến độ riêng.
-- **11 chủ đề, ~110 từ** có hình (emoji), nghĩa tiếng Việt + tiếng Nhật, câu ví dụ.
-- **Phát âm** bằng giọng đọc có sẵn của điện thoại/máy tính (miễn phí, không cần API).
-- **Thẻ học (flashcard)**: nghe + xem hình → lật xem nghĩa → tự đánh giá "Nhớ rồi / Chưa nhớ".
-- **Trò chơi**: nghe rồi chọn hình, hoặc nhìn hình rồi chọn chữ. Câu sai được hỏi lại.
-- **Ôn tập ngắt quãng** (hộp Leitner): từ nhớ tốt thì lâu mới ôn lại, từ hay quên thì ôn sớm. ⭐ = mức độ nhớ.
-- **Chuỗi ngày học liên tục** 🔥 và số từ đã thuộc.
+**Tài khoản** (ID + mật khẩu, nhớ đăng nhập 180 ngày; không cho Google lập chỉ mục)
 
-## Thêm từ / chủ đề
+| Vai trò | Vào được |
+| --- | --- |
+| Quản lý (bố/mẹ) | Mọi khu + trang Quản lý (tạo/sửa/xóa tài khoản, mở khu bé trên máy) |
+| Người học (từ 6 tuổi) | Khu người lớn (từ vựng) + khu bé |
+| Bé (dưới 6 tuổi) | Chỉ khu bé |
 
-Sửa `src/lib/words.ts` rồi push lên `main` (tự động deploy). Mỗi dòng là
-`[tiếng Anh, tiếng Việt, tiếng Nhật, emoji, câu ví dụ]`.
-Không đổi chữ tiếng Anh của từ đã có (id của từ tạo từ chữ này, đổi sẽ mất tiến độ của từ đó).
+**Khu bé** (`/kids`, cho bé chưa biết đọc)
+
+- 10 danh mục (con vật, gia đình, đồ ăn, màu sắc, số đếm, đồ chơi, xe cộ, trái cây, cảm xúc, hành động), hình Twemoji to rõ.
+- 3 nhân vật: **Kevin** nói tiếng Anh, **Mai** nói tiếng Việt, **Umi** nói tiếng Nhật. Chạm nhân vật để nghe tên đồ vật.
+- Màn học: mỗi lần một hình gần kín màn hình, vuốt để đổi, chạm hình để nghe tiếng kêu.
+- Trò chơi **"… ở đâu?"** (bắt đầu 2 hình, giỏi dần lên 3 → 4 → 6 hình) và **lật thẻ tìm đôi** (2 → 6 cặp).
+- Tìm đúng ngay lần đầu được **nhãn dán** vào giỏ của bé.
+- Nút ⚙️ ở mọi màn (có khóa bố mẹ): chọn 1 hoặc cả 3 nhân vật, bật/tắt âm báo, nhắc bé nghỉ sau 10–30 phút.
+- **Chế độ bé**: bố mẹ đăng nhập trên iPad, vào Quản lý → "🧸 Mở cho bé". Thoát ra phải qua khóa bố mẹ.
+
+**Khu người lớn** (`/learn`): 11 chủ đề ~110 từ, thẻ học, trò chơi, ôn tập ngắt quãng (Leitner), 🔥 ngày học liên tục.
+
+## Thêm / sửa nội dung
+
+- Khu bé: `src/content/kids.ts`. Từ vựng người lớn: `src/lib/words.ts`.
+- Thêm emoji mới thì chạy `npm run sync:emoji` để chép hình vào `public/twemoji/`.
+- Không đổi id đã dùng (tiến độ và nhãn dán lưu theo id). `npm test` kiểm tra nội dung (đủ 3 thứ tiếng, có hình…).
 
 ## Chạy trên máy
 
+Cần **Node.js 22** (22.13 trở lên).
+
 ```bash
 npm install
-cp .env.example .env   # điền FAMILY_PASSWORD, SESSION_SECRET
+cp .env.example .env
+npm run admin:create   # tạo tài khoản quản lý đầu tiên (hỏi ID, tên, mật khẩu)
 npm run dev            # http://localhost:3000
 ```
 
 Kiểm tra: `npm run lint && npm run typecheck && npm test`
 
+### Giọng đọc
+
+Trang dùng giọng đọc có sẵn của máy (miễn phí). iPhone/iPad có sẵn cả 3 thứ tiếng.
+Trên **Windows**, nếu ⚙️ → "Giọng đọc trên máy này" báo thiếu tiếng Việt/Nhật:
+Settings → Time & language → **Speech** → Add voices → chọn Vietnamese / Japanese, rồi mở lại trình duyệt.
+
 ## Kỹ thuật
 
 - Next.js 16 (App Router), React 19, Tailwind CSS 4
-- SQLite (`better-sqlite3`), một file `DATA_DIR/study.db` — không cần server DB riêng
+- SQLite có sẵn trong Node (`node:sqlite`), một file `DATA_DIR/study.db`: không cần server DB, không cần biên dịch module
+- Hình minh họa: [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0), nhân vật vẽ bằng SVG
 - Docker image trên GHCR, deploy bằng GitHub Actions qua SSH (giống website chính)
 
 Triển khai: xem [docs/DEPLOY.md](docs/DEPLOY.md).

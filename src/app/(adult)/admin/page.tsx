@@ -1,0 +1,67 @@
+import { requireUser } from "@/lib/auth";
+import { stickerCounts } from "@/lib/kids-data";
+import { AVATARS, listUsers, ROLE_LABEL } from "@/lib/users";
+import { openKidMode, removeUser } from "./actions";
+import { ConfirmButton, UserForm } from "./forms";
+
+export default async function AdminPage() {
+  const { user: me } = await requireUser(["admin"]);
+  const users = listUsers();
+  const stickers = stickerCounts();
+  return (
+    <div className="space-y-6">
+      <h1 className="text-3xl font-extrabold">⚙️ Quản lý</h1>
+
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">Tài khoản gia đình</h2>
+        {users.map((u) => (
+          <details key={u.id} className="card">
+            <summary className="flex cursor-pointer list-none items-center gap-3">
+              <span className="text-4xl">{u.avatar}</span>
+              <div className="flex-1">
+                <div className="font-bold">
+                  {u.name} {u.id === me.id && <span className="text-xs font-normal text-slate-400">(bạn)</span>}
+                </div>
+                <div className="text-sm text-slate-500">
+                  ID: {u.loginId} · {ROLE_LABEL[u.role]}
+                  {u.role === "kid" && ` · 🧺 ${stickers.get(u.id) ?? 0} nhãn dán`}
+                </div>
+              </div>
+              {u.role === "kid" && (
+                <form action={openKidMode}>
+                  <input type="hidden" name="id" value={u.id} />
+                  <button className="btn bg-emerald-400 px-3 py-2 text-base text-white hover:bg-emerald-500">🧸 Mở cho bé</button>
+                </form>
+              )}
+              <span className="text-slate-400">✎</span>
+            </summary>
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <UserForm user={u} avatars={AVATARS} />
+              {u.id !== me.id && (
+                <form action={removeUser} className="mt-3 text-right">
+                  <input type="hidden" name="id" value={u.id} />
+                  <ConfirmButton message={`Xóa tài khoản ${u.name}? Toàn bộ tiến độ học sẽ mất.`}>Xóa tài khoản</ConfirmButton>
+                </form>
+              )}
+            </div>
+          </details>
+        ))}
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="text-xl font-bold">Thêm tài khoản</h2>
+        <UserForm avatars={AVATARS} />
+      </section>
+
+      <section className="card space-y-2 text-sm text-slate-600">
+        <h2 className="text-base font-bold text-slate-800">Cách dùng khu bé trên iPad</h2>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>Đăng nhập bằng tài khoản của bạn trên iPad.</li>
+          <li>Bấm <b>🧸 Mở cho bé</b> ở tài khoản của bé. iPad sẽ ở khu bé cho tới khi bạn thoát.</li>
+          <li>Muốn thoát hoặc đổi cài đặt: bấm nút ⚙️ ở góc dưới bên phải và giải phép tính.</li>
+          <li>Nên thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) và bật <b>Truy cập được hướng dẫn</b> của iPad để bé không thoát ra ứng dụng khác.</li>
+        </ol>
+      </section>
+    </div>
+  );
+}
