@@ -4,25 +4,49 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getKidCategory, spokenName } from "@/content/kids";
 import { Emoji } from "../emoji";
+import { NameCaptions } from "./captions";
 import { CharacterButton } from "./character";
 import { useKid } from "./kid-context";
 import { KidTopBar } from "./top-bar";
 
-/** Màn học: mỗi lần một đối tượng gần kín màn hình. Vuốt/mũi tên để đổi, chạm hình nghe tiếng, chạm nhân vật nghe tên. */
+/**
+ * Màn học: mỗi lần một đối tượng gần kín màn hình.
+ * Vuốt (ngón tay hoặc kéo chuột) hay phím ← → để đổi hình, nút 🔊 nghe tiếng, chạm nhân vật nghe tên.
+ */
 export function LearnView({ categoryId }: { categoryId: string }) {
   const cat = getKidCategory(categoryId)!;
   const objects = cat.objects;
   const { chars, say, setMood, stop } = useKid();
   const [i, setI] = useState(0);
   const [bump, setBump] = useState(0);
-  const touch = useRef<number | null>(null);
+  // Vị trí thẻ khi kéo (px) và có chạy hiệu ứng trượt hay không
+  const [dx, setDx] = useState(0);
+  const [animate, setAnimate] = useState(false);
+  const drag = useRef<{ id: number; x: number; t: number } | null>(null);
+  const busy = useRef(false);
   const o = objects[i];
 
+  /** Trượt thẻ ra một bên, đổi hình, rồi trượt hình mới vào từ bên kia */
   const go = useCallback(
     (d: number) => {
+      if (busy.current) return;
+      busy.current = true;
       stop();
-      setI((x) => (x + d + objects.length) % objects.length);
-      setBump((b) => b + 1);
+      const w = window.innerWidth;
+      setAnimate(true);
+      setDx(-d * w);
+      setTimeout(() => {
+        setI((x) => (x + d + objects.length) % objects.length);
+        setAnimate(false);
+        setDx(d * w * 0.6);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            setAnimate(true);
+            setDx(0);
+            setTimeout(() => (busy.current = false), 220);
+          }),
+        );
+      }, 180);
     },
     [objects.length, stop],
   );
@@ -36,10 +60,34 @@ export function LearnView({ categoryId }: { categoryId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  // Chạm hình: con vật/xe kêu tiếng của nó, các đối tượng khác thì nhân vật đầu tiên đọc tên
-  function tapImage() {
-    setBump((b) => b + 1);
+  function onPointerDown(e: React.PointerEvent) {
+    if (busy.current || (e.target as HTMLElement).closest("[data-no-drag]")) return;
+    drag.current = { id: e.pointerId, x: e.clientX, t: performance.now() };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setAnimate(false);
+  }
+  function onPointerMove(e: React.PointerEvent) {
+    if (drag.current?.id === e.pointerId) setDx(e.clientX - drag.current.x);
+  }
+  function onPointerUp(e: React.PointerEvent) {
+    const d = drag.current;
+    if (d?.id !== e.pointerId) return;
+    drag.current = null;
+    const moved = e.clientX - d.x;
+    const speed = Math.abs(moved) / Math.max(1, performance.now() - d.t);
+    if (Math.abs(moved) > Math.min(90, window.innerWidth * 0.18) || (Math.abs(moved) > 30 && speed > 0.5)) {
+      go(moved < 0 ? 1 : -1);
+      return;
+    }
+    setAnimate(true);
+    setDx(0);
+    if (Math.abs(moved) < 8) setBump((b) => b + 1); // chạm hình: chỉ nảy nhẹ
+  }
+
+  // Nút loa: con vật/xe kêu tiếng của nó, các đối tượng khác thì đọc tên
+  function playSound() {
     const c = chars[i % chars.length];
+    setBump((b) => b + 1);
     setMood(c, "happy");
     say(c, o.sound ?? spokenName(o));
   }
@@ -56,31 +104,40 @@ export function LearnView({ categoryId }: { categoryId: string }) {
       </KidTopBar>
 
       <div
-        className="relative flex flex-1 items-center justify-center px-2"
-        onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touch.current === null) return;
-          const dx = e.changedTouches[0].clientX - touch.current;
-          touch.current = null;
-          if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-        }}
+        className="relative flex flex-1 cursor-grab touch-pan-y items-center justify-center overflow-hidden px-2 select-none active:cursor-grabbing"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        aria-roledescription="Vuốt sang trái hoặc phải để đổi hình"
       >
-        <button type="button" onClick={() => go(-1)} aria-label="Hình trước" className="absolute left-1 z-10 rounded-full bg-white/70 p-2 shadow active:scale-90 sm:left-4">
-          <Emoji e="◀️" className="h-10 w-10 sm:h-14 sm:w-14" />
-        </button>
-        <button
-          key={bump}
-          type="button"
-          onClick={tapImage}
-          aria-label={o.name.vi}
-          className="float-in flex aspect-square w-[min(80vw,58dvh)] items-center justify-center rounded-[3rem] bg-white/70 shadow-xl ring-8 ring-white active:scale-95"
-          style={{ background: `radial-gradient(circle, white 40%, ${cat.color})` }}
+        <div
+          className="relative"
+          style={{
+            transform: `translateX(${dx}px) rotate(${dx * 0.02}deg)`,
+            transition: animate ? "transform 200ms ease-out" : "none",
+          }}
         >
-          <Emoji e={o.emoji} className="h-4/5 w-4/5 drop-shadow-lg" />
-        </button>
-        <button type="button" onClick={() => go(1)} aria-label="Hình sau" className="absolute right-1 z-10 rounded-full bg-white/70 p-2 shadow active:scale-90 sm:right-4">
-          <Emoji e="▶️" className="h-10 w-10 sm:h-14 sm:w-14" />
-        </button>
+          <div
+            role="img"
+            aria-label={o.name.vi}
+            className="flex aspect-square w-[min(80vw,50dvh)] items-center justify-center rounded-[3rem] shadow-xl ring-8 ring-white"
+            style={{ background: `radial-gradient(circle, white 40%, ${cat.color})` }}
+          >
+            <span key={bump} className={`flex h-4/5 w-4/5 items-center justify-center ${bump ? "pop" : ""}`}>
+              <Emoji e={o.emoji} className="pointer-events-none h-full w-full drop-shadow-lg" />
+            </span>
+          </div>
+          <button
+            type="button"
+            data-no-drag
+            onClick={playSound}
+            aria-label={o.sound ? "Nghe tiếng kêu" : "Nghe tên"}
+            className="absolute -right-3 -bottom-3 flex h-20 w-20 items-center justify-center rounded-full bg-amber-400 shadow-lg ring-4 ring-white active:scale-90 sm:h-24 sm:w-24"
+          >
+            <Emoji e="🔊" className="pointer-events-none h-11 w-11 sm:h-14 sm:w-14" />
+          </button>
+        </div>
       </div>
 
       <div className="flex justify-center gap-1.5 py-2" aria-hidden>
@@ -89,7 +146,9 @@ export function LearnView({ categoryId }: { categoryId: string }) {
         ))}
       </div>
 
-      <div className="flex items-end justify-center gap-2 sm:gap-6">
+      <NameCaptions name={o.name} />
+
+      <div className="flex items-end justify-center gap-2 pt-1 sm:gap-6">
         {chars.map((c) => (
           <CharacterButton
             key={c}

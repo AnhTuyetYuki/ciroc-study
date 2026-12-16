@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { saveLevel, recordFind } from "@/app/kids/actions";
 import { getKidCategory, greatFor, PHRASES, questionFor, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
+import { Subtitle } from "./captions";
 import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
 import { useKid } from "./kid-context";
@@ -178,7 +179,8 @@ export function FindGame({ categoryId, initialLevel }: { categoryId: string; ini
                 </button>
               ))}
             </div>
-            <div className="flex justify-center pt-2">
+            <Subtitle />
+            <div className="flex justify-center pt-1">
               <CharacterButton id={c} size="md" highlight onClick={() => ask(round)} />
             </div>
           </>

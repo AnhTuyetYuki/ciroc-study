@@ -13,6 +13,8 @@ type Ctx = {
   settings: KidSettings;
   chars: CharacterId[];
   talking: CharacterId | null;
+  /** Câu nhân vật đang (vừa) nói, để hiện phụ đề */
+  caption: { c: CharacterId; text: string } | null;
   mood: Partial<Record<CharacterId, Mood>>;
   /** Nhân vật nói câu theo ngôn ngữ của mình */
   say: (c: CharacterId, text: Tri, onEnd?: () => void) => void;
@@ -25,14 +27,22 @@ const KidCtx = createContext<Ctx | null>(null);
 
 export function KidProvider({ settings, children }: { settings: KidSettings; children: React.ReactNode }) {
   const [talking, setTalking] = useState<CharacterId | null>(null);
+  const [caption, setCaption] = useState<{ c: CharacterId; text: string } | null>(null);
+  const captionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [mood, setMoodState] = useState<Partial<Record<CharacterId, Mood>>>({});
   const timers = useRef<Partial<Record<CharacterId, ReturnType<typeof setTimeout>>>>({});
   const chars = useMemo(() => activeCharacters(settings), [settings]);
 
   const say = useCallback((c: CharacterId, text: Tri, onEnd?: () => void) => {
+    const line = text[CHARACTER_INFO[c].lang];
     setTalking(c);
-    speakAs(c, text[CHARACTER_INFO[c].lang], () => {
+    clearTimeout(captionTimer.current);
+    const mine = { c, text: line };
+    setCaption(mine);
+    speakAs(c, line, () => {
       setTalking((t) => (t === c ? null : t));
+      // Giữ phụ đề thêm một chút cho bố mẹ kịp đọc
+      captionTimer.current = setTimeout(() => setCaption((x) => (x === mine ? null : x)), 1800);
       onEnd?.();
     });
   }, []);
@@ -52,7 +62,10 @@ export function KidProvider({ settings, children }: { settings: KidSettings; chi
     setTalking(null);
   }, []);
 
-  const value = useMemo(() => ({ settings, chars, talking, mood, say, setMood, play, stop }), [settings, chars, talking, mood, say, setMood, play, stop]);
+  const value = useMemo(
+    () => ({ settings, chars, talking, caption, mood, say, setMood, play, stop }),
+    [settings, chars, talking, caption, mood, say, setMood, play, stop],
+  );
   return <KidCtx.Provider value={value}>{children}</KidCtx.Provider>;
 }
 

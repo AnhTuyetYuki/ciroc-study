@@ -10,11 +10,13 @@ export type KidSettings = {
   sfx: boolean;
   /** Nhắc nghỉ sau bao nhiêu phút (0 = tắt) */
   breakMinutes: number;
+  /** Hiện chữ dưới hình và phụ đề câu nhân vật nói (cho bố mẹ theo dõi) */
+  showText: boolean;
 };
 
 export const BREAK_OPTIONS = [0, 10, 15, 20, 30] as const;
 
-export const DEFAULT_KID_SETTINGS: KidSettings = { characters: [...CHARACTER_IDS], sfx: true, breakMinutes: 15 };
+export const DEFAULT_KID_SETTINGS: KidSettings = { characters: [...CHARACTER_IDS], sfx: true, breakMinutes: 15, showText: true };
 
 export function parseKidSettings(raw: unknown): KidSettings {
   const obj = (typeof raw === "string" ? safeJson(raw) : raw) as Record<string, unknown> | null;
@@ -24,7 +26,8 @@ export function parseKidSettings(raw: unknown): KidSettings {
   const breakMinutes = BREAK_OPTIONS.includes(kid.breakMinutes as (typeof BREAK_OPTIONS)[number])
     ? (kid.breakMinutes as number)
     : DEFAULT_KID_SETTINGS.breakMinutes;
-  return { characters, sfx, breakMinutes };
+  const showText = typeof kid.showText === "boolean" ? kid.showText : DEFAULT_KID_SETTINGS.showText;
+  return { characters, sfx, breakMinutes, showText };
 }
 
 /** Chuẩn hóa danh sách nhân vật; nhận cả dạng cũ ("all" hoặc một nhân vật) */

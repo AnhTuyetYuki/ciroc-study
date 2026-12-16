@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { saveLevel } from "@/app/kids/actions";
 import { getKidCategory, PHRASES, spokenName, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
+import { Subtitle } from "./captions";
 import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
 import { useKid } from "./kid-context";
@@ -137,7 +138,8 @@ export function MatchGame({ categoryId, initialLevel }: { categoryId: string; in
               );
             })}
           </div>
-          <div className="flex justify-center pt-2">
+          <Subtitle />
+          <div className="flex justify-center pt-1">
             <CharacterButton id={chars[turn % chars.length]} size="sm" />
           </div>
         </>

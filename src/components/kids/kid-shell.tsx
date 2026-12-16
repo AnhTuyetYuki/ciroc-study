@@ -101,6 +101,11 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
         <p className="mt-2 text-xs text-slate-500">Kevin nói tiếng Anh · Mai nói tiếng Việt · Umi nói tiếng Nhật</p>
 
         <label className="mt-5 flex items-center justify-between font-bold">
+          Hiện chữ (tên và câu nhân vật nói)
+          <input type="checkbox" checked={s.showText} onChange={(e) => setS({ ...s, showText: e.target.checked })} className="h-6 w-6 accent-amber-500" />
+        </label>
+
+        <label className="mt-4 flex items-center justify-between font-bold">
           Âm báo đúng / sai
           <input type="checkbox" checked={s.sfx} onChange={(e) => setS({ ...s, sfx: e.target.checked })} className="h-6 w-6 accent-amber-500" />
         </label>
