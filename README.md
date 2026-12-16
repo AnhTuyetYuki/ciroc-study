@@ -81,6 +81,11 @@ Thêm vào `.env`:
 Chạy `npm run tts:samples`, rồi mở `tts-samples/index.html` bằng trình duyệt để nghe và chọn giọng cho Kevin, Mai, Umi.
 Giọng Gemini bị lỗi hoặc chưa có key thì script vẫn tạo các giọng còn lại.
 
+### Xem thử hình cho khu bé
+
+`npm run images:samples` tạo trang `image-samples/index.html` so sánh 3 hướng hình (icon 3D, tranh AI kiểu sách
+thiếu nhi, ảnh AI giống ảnh chụp) cho 6 đồ vật. Cần `GOOGLE_GEMINI_KEY` trong `.env` cho hai hướng ảnh AI.
+
 ### Giọng AI cho khu bé
 
 Giọng của Kevin, Mai, Umi là file MP3 tạo sẵn bằng Google Cloud Text-to-Speech (giọng chọn trong `src/lib/kid-voices.mjs`).

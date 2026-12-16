@@ -10,3 +10,4 @@ data/
 
 # file nghe thử giọng AI (npm run tts:samples)
 /tts-samples/
+/image-samples/
