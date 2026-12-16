@@ -13,7 +13,8 @@
     "admin:create": "node --env-file-if-exists=.env scripts/create-admin.mjs",
     "sync:emoji": "node scripts/sync-twemoji.mjs",
     "tts:samples": "node --env-file-if-exists=.env scripts/tts-samples.mjs",
-    "tts:build": "node --env-file-if-exists=.env scripts/tts-build.mjs"
+    "tts:build": "node --env-file-if-exists=.env scripts/tts-build.mjs",
+    "docker:update": "git pull --no-edit && docker compose -f deploy/compose.yml -f deploy/compose.local.yml up -d --build"
   },
   "dependencies": {
     "next": "^16.4.6",

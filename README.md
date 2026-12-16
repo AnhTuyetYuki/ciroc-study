@@ -57,6 +57,12 @@ docker compose -f deploy/compose.yml -f deploy/compose.local.yml exec app node s
 Mở http://localhost:8081 (website công ty chạy local ở cổng 8080, trang học dùng 8081).
 Trên Git Bash nếu lệnh tạo tài khoản báo `the input device is not a TTY`, thêm `winpty` vào đầu lệnh.
 
+**Cập nhật lên code mới nhất** (lấy code từ GitHub rồi build lại, dữ liệu giữ nguyên):
+
+```bash
+npm run docker:update
+```
+
 | Việc | Lệnh (thêm sau `docker compose -f deploy/compose.yml -f deploy/compose.local.yml`) |
 | --- | --- |
 | Cập nhật sau khi `git pull` | `up -d --build` |
