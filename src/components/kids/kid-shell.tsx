@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { leaveKidMode, logout, saveSettings } from "@/app/kids/actions";
 import { PHRASES } from "@/content/kids";
-import { BREAK_OPTIONS, CHARACTER_IDS, toggleCharacter, type KidSettings } from "@/lib/kid-settings";
+import { BREAK_OPTIONS, CHARACTER_IDS, toggleCharacter, type CharacterId, type KidSettings } from "@/lib/kid-settings";
 import { CHARACTER_INFO, CharacterArt } from "./character-art";
 import { CharacterButton } from "./character";
 import { KidProvider, useKid } from "./kid-context";
@@ -13,6 +13,8 @@ import { aiVoiceCount, aiVoiceName, hasVoice, voiceName } from "./voice";
 
 type Props = {
   settings: KidSettings;
+  /** các câu đã có giọng AI */
+  audio: Record<CharacterId, string[]>;
   /** đang ở chế độ bé (bố mẹ mở cho bé trên máy này) */
   kidMode: boolean;
   /** tài khoản đang dùng có trang người lớn không */
@@ -21,9 +23,9 @@ type Props = {
 };
 
 /** Khung chung của khu bé: nút cài đặt (có khóa bố mẹ) ở mọi trang + nhắc nghỉ */
-export function KidShell({ settings, kidMode, hasAdultHome, children }: Props) {
+export function KidShell({ settings, audio, kidMode, hasAdultHome, children }: Props) {
   return (
-    <KidProvider settings={settings}>
+    <KidProvider settings={settings} audio={audio}>
       <div className="kids-bg min-h-dvh select-none">
         {children}
         <SettingsButton settings={settings} kidMode={kidMode} hasAdultHome={hasAdultHome} />
@@ -33,7 +35,7 @@ export function KidShell({ settings, kidMode, hasAdultHome, children }: Props) {
   );
 }
 
-function SettingsButton({ settings, kidMode, hasAdultHome }: Omit<Props, "children">) {
+function SettingsButton({ settings, kidMode, hasAdultHome }: Omit<Props, "children" | "audio">) {
   const [stage, setStage] = useState<"closed" | "gate" | "open">("closed");
   return (
     <>
@@ -51,7 +53,7 @@ function SettingsButton({ settings, kidMode, hasAdultHome }: Omit<Props, "childr
   );
 }
 
-function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props, "children"> & { onClose: () => void }) {
+function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props, "children" | "audio"> & { onClose: () => void }) {
   const router = useRouter();
   const [s, setS] = useState(settings);
   const [pending, start] = useTransition();

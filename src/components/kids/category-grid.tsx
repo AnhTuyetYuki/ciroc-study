@@ -1,12 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { KID_CATEGORIES, PHRASES } from "@/content/kids";
+import { PHRASES, type KidCategory } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { CharacterButton } from "./character";
+import { KidPicture } from "./kid-picture";
 import { useKid } from "./kid-context";
 
-export function CategoryGrid({ name, avatar, stickers }: { name: string; avatar: string; stickers: number }) {
+export function CategoryGrid({
+  categories,
+  name,
+  avatar,
+  stickers,
+}: {
+  categories: KidCategory[];
+  name: string;
+  avatar: string;
+  stickers: number;
+}) {
   const { chars, say, setMood } = useKid();
   const speaker = chars[0];
   return (
@@ -36,7 +47,7 @@ export function CategoryGrid({ name, avatar, stickers }: { name: string; avatar:
         </Link>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-        {KID_CATEGORIES.map((c, i) => (
+        {categories.map((c, i) => (
           <Link
             key={c.id}
             href={`/kids/${c.id}`}
@@ -45,7 +56,7 @@ export function CategoryGrid({ name, avatar, stickers }: { name: string; avatar:
             style={{ background: c.color, animationDelay: `${i * 40}ms` }}
             aria-label={c.name.vi}
           >
-            <Emoji e={c.emoji} className="wiggle h-3/5 w-3/5" />
+            <KidPicture item={c} className="wiggle h-3/5 w-3/5" />
           </Link>
         ))}
       </div>

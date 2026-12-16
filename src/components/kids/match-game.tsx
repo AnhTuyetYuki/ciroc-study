@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveLevel } from "@/app/kids/actions";
-import { getKidCategory, PHRASES, spokenName, type KidObject } from "@/content/kids";
+import { PHRASES, spokenName, type KidCategory, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { Subtitle } from "./captions";
+import { KidPicture } from "./kid-picture";
 import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
 import { useKid } from "./kid-context";
@@ -23,8 +24,7 @@ function deal(all: KidObject[], pairs: number): Card[] {
 }
 
 /** Trò chơi 2: lật thẻ tìm đôi. Bắt đầu 2 cặp, xong một ván thì thêm cặp. */
-export function MatchGame({ categoryId, initialLevel }: { categoryId: string; initialLevel: number }) {
-  const cat = getKidCategory(categoryId)!;
+export function MatchGame({ cat, initialLevel }: { cat: KidCategory; initialLevel: number }) {
   const { chars, say, setMood, play, stop } = useKid();
   const [level, setLevel] = useState(Math.min(initialLevel, PAIRS.length - 1));
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -131,7 +131,7 @@ export function MatchGame({ categoryId, initialLevel }: { categoryId: string; in
                       <Emoji e="❓" className="h-1/2 w-1/2 opacity-90" />
                     </span>
                     <span className="flip-face flip-front">
-                      <Emoji e={card.obj.emoji} className="h-3/4 w-3/4" />
+                      <KidPicture item={card.obj} className="h-3/4 w-3/4" />
                     </span>
                   </span>
                 </button>

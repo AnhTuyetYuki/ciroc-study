@@ -5,7 +5,7 @@ import type { Tri } from "@/content/kids";
 import { activeCharacters, type CharacterId, type KidSettings } from "@/lib/kid-settings";
 import { CHARACTER_INFO } from "./character-art";
 import { sfx as sounds } from "./sfx";
-import { speakAs, stopSpeaking } from "./voice";
+import { setAiAudio, speakAs, stopSpeaking } from "./voice";
 
 export type Mood = "idle" | "happy" | "sad";
 
@@ -25,7 +25,9 @@ type Ctx = {
 
 const KidCtx = createContext<Ctx | null>(null);
 
-export function KidProvider({ settings, children }: { settings: KidSettings; children: React.ReactNode }) {
+export function KidProvider({ settings, audio, children }: { settings: KidSettings; audio: Record<CharacterId, string[]>; children: React.ReactNode }) {
+  // Danh sách câu có giọng AI: cập nhật ngay khi server gửi bản mới (trước khi nhân vật nói)
+  setAiAudio(audio);
   const [talking, setTalking] = useState<CharacterId | null>(null);
   const [caption, setCaption] = useState<{ c: CharacterId; text: string } | null>(null);
   const captionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

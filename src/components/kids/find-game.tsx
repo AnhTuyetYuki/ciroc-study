@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveLevel, recordFind } from "@/app/kids/actions";
-import { getKidCategory, greatFor, PHRASES, questionFor, type KidObject } from "@/content/kids";
+import { greatFor, PHRASES, questionFor, type KidCategory, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { Subtitle } from "./captions";
+import { KidPicture } from "./kid-picture";
 import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
 import { useKid } from "./kid-context";
@@ -32,8 +33,7 @@ function makeRound(all: KidObject[], size: number, avoid?: string): Round {
 }
 
 /** Trò chơi 1 "… ở đâu?": nhân vật hỏi, bé chạm đúng hình. Bắt đầu 2 hình to, giỏi dần thì nhiều hình hơn. */
-export function FindGame({ categoryId, initialLevel }: { categoryId: string; initialLevel: number }) {
-  const cat = getKidCategory(categoryId)!;
+export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel: number }) {
   const { chars, say, setMood, play, stop } = useKid();
   const [started, setStarted] = useState(false);
   const [level, setLevel] = useState(Math.min(initialLevel, SIZES.length - 1));
@@ -136,7 +136,7 @@ export function FindGame({ categoryId, initialLevel }: { categoryId: string; ini
         <div className="flex items-center gap-1 rounded-full bg-white/80 px-3 py-1.5 shadow-sm ring-1 ring-black/5">
           <Emoji e="🧺" className="h-8 w-8 sm:h-10 sm:w-10" />
           {basket.map((b, k) => (
-            <Emoji key={k} e={b.emoji} className="fly-to-basket h-7 w-7 sm:h-9 sm:w-9" />
+            <KidPicture key={k} item={b} className="fly-to-basket h-7 w-7 sm:h-9 sm:w-9" />
           ))}
           {Array.from({ length: Math.max(0, ROUNDS - basket.length) }, (_, k) => (
             <span key={`e${k}`} className="mx-1 h-3 w-3 rounded-full bg-black/10" />
@@ -175,7 +175,7 @@ export function FindGame({ categoryId, initialLevel }: { categoryId: string; ini
                     found === o.id ? "scale-110 ring-emerald-400" : found ? "opacity-30 ring-white" : "ring-white"
                   } ${wrong === o.id ? "wiggle-fast ring-rose-300" : ""}`}
                 >
-                  <Emoji e={o.emoji} className="h-4/5 w-4/5" />
+                  <KidPicture item={o} className="h-4/5 w-4/5" />
                 </button>
               ))}
             </div>

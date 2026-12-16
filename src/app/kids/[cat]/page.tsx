@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { LearnView } from "@/components/kids/learn-view";
-import { getKidCategory } from "@/content/kids";
+import { getKidCategory } from "@/lib/kid-content";
 
 export default async function KidCategoryPage({ params }: PageProps<"/kids/[cat]">) {
   const { cat } = await params;
-  if (!getKidCategory(cat)) notFound();
-  return <LearnView categoryId={cat} />;
+  const category = getKidCategory(cat);
+  if (!category) notFound();
+  return <LearnView cat={category} />;
 }

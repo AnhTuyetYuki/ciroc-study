@@ -28,8 +28,14 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
 
 ## Thêm / sửa nội dung
 
-- Khu bé: `src/content/kids.ts`. Từ vựng người lớn: `src/lib/words.ts`.
-- Thêm emoji mới thì chạy `npm run sync:emoji` để chép hình vào `public/twemoji/`.
+- **Khu bé: sửa ngay trên trang**, Quản lý → 📚 Nội dung khu bé: sửa tên 3 thứ tiếng, tiếng kêu, câu hỏi, cách đọc;
+  thêm, ẩn, xóa, sắp xếp danh mục và đồ vật; đổi hình bằng cách tìm ảnh Pixabay hoặc tải ảnh từ máy lên.
+  Nội dung nằm trong cơ sở dữ liệu; `src/content/kids.ts` chỉ là nội dung mặc định chép vào lần chạy đầu.
+  Cần trong `.env` (Docker trên máy đọc file `.env` ở thư mục gốc; sửa xong chạy lại `npm run docker:update`):
+  - `PIXABAY_KEY`: đăng ký miễn phí ở pixabay.com, key nằm ở trang https://pixabay.com/api/docs/ (mục Parameters → key).
+  - `GOOGLE_TTS_KEY`: để bấm Lưu là tự tạo giọng AI cho câu mới. Không có thì câu mới dùng giọng của máy.
+- Từ vựng người lớn: `src/lib/words.ts`.
+- Thêm emoji mới vào nội dung mặc định thì chạy `npm run sync:emoji` để chép hình vào `public/twemoji/`.
 - Không đổi id đã dùng (tiến độ và nhãn dán lưu theo id). `npm test` kiểm tra nội dung (đủ 3 thứ tiếng, có hình…).
 
 ## Chạy trên máy

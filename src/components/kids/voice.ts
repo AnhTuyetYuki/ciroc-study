@@ -1,12 +1,11 @@
 "use client";
 
-import AUDIO from "@/content/kids-audio.json";
-import { AUDIO_DIR, audioKey, VOICES } from "@/lib/kid-voices.mjs";
+import { audioKey, VOICES } from "@/lib/kid-voices.mjs";
 import type { CharacterId } from "@/lib/kid-settings";
 
 /**
  * Giọng của từng nhân vật:
- *  1. Giọng AI tạo sẵn (file MP3 trong public/audio/kids, tạo bằng `npm run tts:build`), nếu câu đó đã có file.
+ *  1. Giọng AI tạo sẵn (file MP3: đi kèm code qua `npm run tts:build`, hoặc tạo khi lưu ở trang quản lý), nếu câu đó đã có file.
  *  2. Nếu chưa có file hoặc phát lỗi: giọng đọc có sẵn của máy, nâng cao độ cho giống trẻ con.
  *   Kevin: bé trai, tiếng Anh   Mai: bé gái, tiếng Việt   Umi: bé gái, tiếng Nhật
  * Máy có nhiều giọng thì chọn theo thứ tự ưu tiên dưới đây (tên giọng trên iPhone/Mac, Windows, Chrome).
@@ -55,11 +54,12 @@ export function voiceName(c: CharacterId): string | undefined {
   return pickVoice(c)?.name;
 }
 
-const AI_FILES: Record<CharacterId, Set<string>> = {
-  kevin: new Set(AUDIO.kevin),
-  mai: new Set(AUDIO.mai),
-  umi: new Set(AUDIO.umi),
-};
+let AI_FILES: Record<CharacterId, Set<string>> = { kevin: new Set(), mai: new Set(), umi: new Set() };
+
+/** Danh sách câu có giọng AI (server gửi xuống, xem KidProvider) */
+export function setAiAudio(list: Record<CharacterId, string[]>) {
+  AI_FILES = { kevin: new Set(list.kevin), mai: new Set(list.mai), umi: new Set(list.umi) };
+}
 
 /** Số câu có giọng AI của nhân vật (hiện trong cài đặt) */
 export function aiVoiceCount(c: CharacterId): number {
@@ -73,7 +73,7 @@ export function aiVoiceName(c: CharacterId): string {
 
 function aiUrl(c: CharacterId, text: string): string | null {
   const key = audioKey(c, text);
-  return AI_FILES[c].has(key) ? `/${AUDIO_DIR}/${c}/${key}.mp3` : null;
+  return AI_FILES[c].has(key) ? `/media/audio/${c}/${key}.mp3` : null;
 }
 
 /**

@@ -46,6 +46,18 @@ export const MIGRATIONS = [
    CREATE TABLE kid_levels (
      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL,
      category_id TEXT NOT NULL, level INTEGER NOT NULL, PRIMARY KEY (user_id, game, category_id));`,
+
+  // 3: nội dung khu bé sửa được ở trang Quản lý (nội dung mặc định được chép vào khi app chạy lần đầu).
+  //    Các cột name/ask/sound/q/say là JSON {"en","vi","ja"}.
+  `CREATE TABLE kid_categories (
+     id TEXT PRIMARY KEY, sort INTEGER NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL, image TEXT,
+     color TEXT NOT NULL, ask TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE TABLE kid_objects (
+     id TEXT PRIMARY KEY, category_id TEXT NOT NULL REFERENCES kid_categories(id) ON DELETE CASCADE,
+     sort INTEGER NOT NULL, name TEXT NOT NULL, emoji TEXT NOT NULL, image TEXT,
+     sound TEXT, q TEXT, say TEXT, hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX kid_objects_category ON kid_objects(category_id, sort);
+   CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
 ];
 
 /**

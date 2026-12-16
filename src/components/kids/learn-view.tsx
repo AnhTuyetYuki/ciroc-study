@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getKidCategory, spokenName } from "@/content/kids";
+import { spokenName, type KidCategory } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { NameCaptions } from "./captions";
+import { KidPicture } from "./kid-picture";
 import { CharacterButton } from "./character";
 import { useKid } from "./kid-context";
 import { KidTopBar } from "./top-bar";
@@ -13,8 +14,7 @@ import { KidTopBar } from "./top-bar";
  * Màn học: mỗi lần một đối tượng gần kín màn hình.
  * Vuốt (ngón tay hoặc kéo chuột) hay phím ← → để đổi hình, nút 🔊 nghe tiếng, chạm nhân vật nghe tên.
  */
-export function LearnView({ categoryId }: { categoryId: string }) {
-  const cat = getKidCategory(categoryId)!;
+export function LearnView({ cat }: { cat: KidCategory }) {
   const objects = cat.objects;
   const { chars, say, setMood, stop } = useKid();
   const [i, setI] = useState(0);
@@ -125,7 +125,7 @@ export function LearnView({ categoryId }: { categoryId: string }) {
             style={{ background: `radial-gradient(circle, white 40%, ${cat.color})` }}
           >
             <span key={bump} className={`flex h-4/5 w-4/5 items-center justify-center ${bump ? "pop" : ""}`}>
-              <Emoji e={o.emoji} className="pointer-events-none h-full w-full drop-shadow-lg" />
+              <KidPicture item={o} className="pointer-events-none h-full w-full drop-shadow-lg" />
             </span>
           </div>
           <button

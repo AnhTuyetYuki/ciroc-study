@@ -1,13 +1,13 @@
 "use client";
 
-import { KID_CATEGORIES, PHRASES, spokenName } from "@/content/kids";
-import { Emoji } from "../emoji";
+import { PHRASES, spokenName, type KidCategory } from "@/content/kids";
 import { CharacterButton } from "./character";
+import { KidPicture } from "./kid-picture";
 import { useKid } from "./kid-context";
 import { KidTopBar } from "./top-bar";
 
 /** Sổ nhãn dán: hình bé đã tìm đúng ngay lần đầu trong trò chơi "… ở đâu?". Chưa có thì hiện bóng mờ. */
-export function StickerBook({ earned }: { earned: string[] }) {
+export function StickerBook({ categories, earned }: { categories: KidCategory[]; earned: string[] }) {
   const { chars, say, setMood } = useKid();
   const have = new Set(earned);
   return (
@@ -21,11 +21,11 @@ export function StickerBook({ earned }: { earned: string[] }) {
         </span>
       </KidTopBar>
       <div className="mx-auto max-w-5xl space-y-4 px-3 pt-3">
-        {KID_CATEGORIES.map((c, ci) => (
+        {categories.map((c, ci) => (
           <section key={c.id} className="rounded-[2rem] p-3 shadow-sm ring-4 ring-white" style={{ background: c.color }}>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
               <div className="flex items-center justify-center">
-                <Emoji e={c.emoji} className="h-12 w-12 sm:h-14 sm:w-14" />
+                <KidPicture item={c} className="h-12 w-12 sm:h-14 sm:w-14" />
               </div>
               {c.objects.map((o) => {
                 const ok = have.has(o.id);
@@ -42,7 +42,7 @@ export function StickerBook({ earned }: { earned: string[] }) {
                     aria-label={ok ? o.name.vi : "Chưa có"}
                     className={`flex aspect-square items-center justify-center rounded-2xl ${ok ? "bg-white shadow active:scale-90" : "bg-white/40"}`}
                   >
-                    <Emoji e={o.emoji} className={`h-3/4 w-3/4 ${ok ? "" : "opacity-15 grayscale"}`} />
+                    <KidPicture item={o} className={`h-3/4 w-3/4 ${ok ? "" : "opacity-15 grayscale"}`} />
                   </button>
                 );
               })}

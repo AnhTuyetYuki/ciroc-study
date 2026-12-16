@@ -51,6 +51,16 @@ chmod 600 .env
 IMAGE_TAG=latest
 ```
 
+Muốn sửa nội dung khu bé có tạo giọng AI và tìm ảnh Pixabay (trang Quản lý → 📚 Nội dung khu bé), thêm:
+
+```
+GOOGLE_TTS_KEY=...
+PIXABAY_KEY=...
+```
+
+Sau khi sửa `.env`: `docker compose up -d` để app nhận key mới. Ảnh và giọng AI tạo ở trang quản lý nằm trong
+volume dữ liệu (`/app/data/media`, `/app/data/audio`) và được `backup.sh` sao lưu cùng cơ sở dữ liệu.
+
 ## 4. GitHub — repo ciroc-study
 
 Giống website chính (có thể dùng lại **cùng SSH key deploy**):

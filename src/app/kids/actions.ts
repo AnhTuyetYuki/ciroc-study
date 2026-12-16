@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getKidCategory, getKidObject } from "@/content/kids";
+import { getKidCategory, getKidObject } from "@/lib/kid-content";
 import { endSession, exitKidMode, homeFor, requireUser } from "@/lib/auth";
 import { normalizeCharacters, parseKidSettings, type CharacterId, type KidSettings } from "@/lib/kid-settings";
 import { addSticker, KID_GAMES, setLevel, type KidGame } from "@/lib/kids-data";

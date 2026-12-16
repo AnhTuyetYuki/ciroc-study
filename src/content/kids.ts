@@ -1,7 +1,9 @@
 /**
  * Nội dung khu bé (dưới 6 tuổi): danh mục và đối tượng, đủ 3 ngôn ngữ Anh - Việt - Nhật.
  *
- * Thêm/sửa nội dung: sửa file này, rồi chạy `npm run sync:emoji` để chép hình mới vào public/twemoji/.
+ * Nội dung thật nằm trong cơ sở dữ liệu và sửa được ở trang Quản lý → Nội dung khu bé.
+ * KID_CATEGORIES dưới đây là nội dung MẶC ĐỊNH, được chép vào cơ sở dữ liệu ở lần chạy đầu tiên.
+ * Đổi emoji mặc định: sửa file này, rồi chạy `npm run sync:emoji` để chép hình mới vào public/twemoji/.
  * - id của đối tượng = "<danh mục>.<id>", KHÔNG đổi sau khi đã dùng (nhãn dán của bé lưu theo id).
  * - emoji: hình minh họa (bộ Twemoji, đi kèm trong trang).
  * - sound: tiếng kêu đọc bằng từ tượng thanh của từng ngôn ngữ (con vật, xe cộ…).
@@ -11,6 +13,7 @@
  */
 
 export type Lang = "en" | "vi" | "ja";
+export const LANGS: Lang[] = ["en", "vi", "ja"];
 export type Tri = Record<Lang, string>;
 
 export type KidObject = {
@@ -21,6 +24,9 @@ export type KidObject = {
   q?: Tri;
   /** cách đọc khác với chữ hiển thị (chỉ cần ngôn ngữ bị đọc sai) */
   say?: Partial<Tri>;
+  /** ảnh thay cho emoji (tên file trong thư mục dữ liệu, phục vụ qua /media/img/…) */
+  image?: string | null;
+  hidden?: boolean;
 };
 
 export type KidCategory = {
@@ -29,8 +35,10 @@ export type KidCategory = {
   emoji: string;
   /** màu nền thẻ danh mục */
   color: string;
-  /** câu hỏi chung cho trò chơi tìm hình */
-  ask: (o: KidObject) => Tri;
+  /** mẫu câu hỏi cho trò chơi tìm hình: {name} = tên đồ vật, {Name} = tên viết hoa chữ đầu */
+  ask: Tri;
+  image?: string | null;
+  hidden?: boolean;
   objects: KidObject[];
 };
 
@@ -66,20 +74,25 @@ export function spokenName(o: KidObject): Tri {
   return { ...o.name, ...o.say };
 }
 
-// Câu hỏi chung
-const whereThe = (o: KidObject): Tri => {
-  const n = spokenName(o);
-  return { en: `Where is the ${n.en}?`, vi: `${cap(n.vi)} ở đâu?`, ja: `${n.ja}は どこ？` };
-};
-const whereName = (o: KidObject): Tri => {
-  const n = spokenName(o);
-  return { en: `Where is ${n.en}?`, vi: `${cap(n.vi)} ở đâu?`, ja: `${n.ja}は どこ？` };
-};
+// Mẫu câu hỏi chung
+export const ASK_THE: Tri = { en: "Where is the {name}?", vi: "{Name} ở đâu?", ja: "{name}は どこ？" };
+export const ASK_NAME: Tri = { en: "Where is {name}?", vi: "{Name} ở đâu?", ja: "{name}は どこ？" };
+const ASK_COLOR: Tri = { en: "Where is {name}?", vi: "Màu {name} ở đâu?", ja: "{name}は どこ？" };
+const ASK_NUMBER: Tri = { en: "Where is {name}?", vi: "Số {name} ở đâu?", ja: "{name}は どこ？" };
+const whereThe = ASK_THE;
+const whereName = ASK_NAME;
 
 function cap(x: string) {
   return x.charAt(0).toUpperCase() + x.slice(1);
 }
 
+/** Điền tên đồ vật vào mẫu câu hỏi */
+export function fillAsk(template: Tri, name: Tri): Tri {
+  const f = (t: string, n: string) => t.replaceAll("{Name}", cap(n)).replaceAll("{name}", n);
+  return { en: f(template.en, name.en), vi: f(template.vi, name.vi), ja: f(template.ja, name.ja) };
+}
+
+/** Nội dung mặc định (chép vào cơ sở dữ liệu ở lần chạy đầu tiên) */
 export const KID_CATEGORIES: KidCategory[] = [
   cat("animals", s("Animals", "Con vật", "どうぶつ"), "🐶", "#fde68a", whereThe, [
     ["dog", "dog", "con chó", "いぬ", "🐶", { sound: s("Woof woof!", "Gâu gâu!", "わんわん！") }],
@@ -117,10 +130,7 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["icecream", "ice cream", "kem", "アイス", "🍦", { q: s("Where is the ice cream?", "Kem ở đâu?", "アイスは どこ？") }],
     ["cookie", "cookie", "bánh quy", "クッキー", "🍪"],
   ]),
-  cat("colors", s("Colors", "Màu sắc", "いろ"), "🎨", "#ddd6fe", (o) => {
-    const n = spokenName(o);
-    return { en: `Where is ${n.en}?`, vi: `Màu ${n.vi} ở đâu?`, ja: `${n.ja}は どこ？` };
-  }, [
+  cat("colors", s("Colors", "Màu sắc", "いろ"), "🎨", "#ddd6fe", ASK_COLOR, [
     ["red", "red", "đỏ", "あか", "❤️"],
     ["orange", "orange", "cam", "オレンジ", "🧡"],
     ["yellow", "yellow", "vàng", "きいろ", "💛"],
@@ -132,10 +142,7 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["black", "black", "đen", "くろ", "🖤"],
     ["white", "white", "trắng", "しろ", "🤍"],
   ]),
-  cat("numbers", s("Numbers", "Số đếm", "かず"), "🔢", "#bae6fd", (o) => {
-    const n = spokenName(o);
-    return { en: `Where is ${n.en}?`, vi: `Số ${n.vi} ở đâu?`, ja: `${n.ja}は どこ？` };
-  }, [
+  cat("numbers", s("Numbers", "Số đếm", "かず"), "🔢", "#bae6fd", ASK_NUMBER, [
     ["1", "one", "một", "いち", "1️⃣"],
     ["2", "two", "hai", "に", "2️⃣", { say: { ja: "にー" } }],
     ["3", "three", "ba", "さん", "3️⃣"],
@@ -208,18 +215,8 @@ export const KID_CATEGORIES: KidCategory[] = [
   ]),
 ];
 
-export function getKidCategory(id: string): KidCategory | undefined {
-  return KID_CATEGORIES.find((c) => c.id === id);
-}
-
-const OBJECT_INDEX = new Map(KID_CATEGORIES.flatMap((c) => c.objects.map((o) => [o.id, o] as const)));
-
-export function getKidObject(id: string): KidObject | undefined {
-  return OBJECT_INDEX.get(id);
-}
-
 export function questionFor(c: KidCategory, o: KidObject): Tri {
-  return o.q ?? c.ask(o);
+  return o.q ?? fillAsk(c.ask, spokenName(o));
 }
 
 /** Tên file Twemoji của một emoji (giống quy tắc của Twemoji: bỏ FE0F nếu không có ZWJ) */
@@ -251,14 +248,21 @@ export function greatFor(o: KidObject): Tri {
  * Mọi câu nhân vật có thể nói trong khu bé (dùng để tạo sẵn file giọng AI: npm run tts:build).
  * Thêm câu nói mới ở chỗ khác thì phải thêm vào đây, nếu không câu đó sẽ dùng giọng của máy.
  */
-export function kidLines(): Tri[] {
+export function kidLines(categories: KidCategory[] = KID_CATEGORIES): Tri[] {
   const out: Tri[] = [...Object.values(PHRASES)];
-  for (const c of KID_CATEGORIES) {
-    out.push(c.name);
-    for (const o of c.objects) {
-      out.push(spokenName(o), questionFor(c, o), greatFor(o));
-      if (o.sound) out.push(o.sound);
-    }
+  for (const c of categories) {
+    out.push(...categoryLines(c));
   }
   return out;
+}
+
+/** Các câu của một danh mục (tên danh mục + câu của từng đồ vật) */
+export function categoryLines(c: KidCategory): Tri[] {
+  return [c.name, ...c.objects.flatMap(objectLines)];
+
+  function objectLines(o: KidObject): Tri[] {
+    const out = [spokenName(o), questionFor(c, o), greatFor(o)];
+    if (o.sound) out.push(o.sound);
+    return out;
+  }
 }

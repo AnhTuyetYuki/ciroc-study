@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { stickerCounts } from "@/lib/kids-data";
 import { AVATARS, listUsers, ROLE_LABEL } from "@/lib/users";
@@ -11,6 +12,15 @@ export default async function AdminPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-extrabold">⚙️ Quản lý</h1>
+
+      <Link href="/admin/kids" className="card flex items-center gap-3 hover:bg-amber-50">
+        <span className="text-4xl">📚</span>
+        <span className="flex-1">
+          <span className="block text-lg font-bold">Nội dung khu bé</span>
+          <span className="block text-sm text-slate-500">Sửa tên, đổi hình (tìm ảnh Pixabay hoặc tải ảnh lên), thêm hoặc ẩn đồ vật</span>
+        </span>
+        <span className="text-slate-400">›</span>
+      </Link>
 
       <section className="space-y-3">
         <h2 className="text-xl font-bold">Tài khoản gia đình</h2>
