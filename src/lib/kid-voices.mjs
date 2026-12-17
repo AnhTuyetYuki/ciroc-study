@@ -36,6 +36,18 @@ function fnv(str, seed) {
  * @param {Pick<VoiceConfig, "voice" | "pitch" | "speakingRate">} [v] giọng đang dùng (mặc định: VOICES)
  */
 export function audioKey(c, text, v = VOICES[c]) {
+  return voiceKey(text, v);
+}
+
+/**
+ * Tên file cho một câu với một giọng bất kỳ (khu người lớn dùng trực tiếp).
+ * @param {string} text
+ * @param {Pick<VoiceConfig, "voice" | "pitch" | "speakingRate">} v
+ */
+export function voiceKey(text, v) {
   const s = `${v.voice}|${v.pitch}|${v.speakingRate}|${text.trim()}`;
   return fnv(s, 0x811c9dc5) + fnv(s, 0x9747b28c);
 }
+
+/** Giọng đọc mặc định của khu người lớn (Anh-Mỹ, người lớn; đổi ở Quản lý → Từ vựng). @type {VoiceConfig} */
+export const ADULT_VOICE = { lang: "en", languageCode: "en-US", voice: "en-US-Chirp3-HD-Leda", pitch: 0, speakingRate: 0.9, playbackRate: 1 };

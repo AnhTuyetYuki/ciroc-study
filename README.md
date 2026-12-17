@@ -24,7 +24,13 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
 - Nút ⚙️ ở mọi màn (có khóa bố mẹ): chọn 1 hoặc cả 3 nhân vật, bật/tắt âm báo, nhắc bé nghỉ sau 10–30 phút.
 - **Chế độ bé**: bố mẹ đăng nhập trên iPad, vào Quản lý → "🧸 Mở cho bé". Thoát ra phải qua khóa bố mẹ.
 
-**Khu người lớn** (`/learn`): 11 chủ đề ~110 từ, thẻ học, trò chơi, ôn tập ngắt quãng (Leitner), 🔥 ngày học liên tục.
+**Khu người lớn** (`/learn`)
+
+- Từ vựng theo cấp độ (A1, A2, B1, B2, C1) và chủ đề: phiên âm IPA (Anh-Mỹ), loại từ, nghĩa Việt/Nhật, câu ví dụ có dịch, giọng AI.
+- Nghĩa hiện **cả tiếng Việt và tiếng Nhật** (mặc định), hoặc chỉ một thứ tiếng: chọn ở 🌐 đầu trang, quản lý đổi được cho từng người.
+- Thẻ học, trắc nghiệm 4 đáp án (nghe → chọn từ, nghĩa → từ, từ → nghĩa, chọn phiên âm, nghe rồi gõ lại), ôn tập ngắt quãng (Leitner), 🔥 ngày học liên tục.
+- 🔤 Phát âm: 44 âm IPA (cách đặt miệng lưỡi, lưu ý cho người Việt và người Nhật) và luyện cặp từ dễ nhầm (ship/sheep…).
+- 📊 Thống kê: từ đã thuộc theo cấp độ, tỷ lệ đúng, từ hay sai, lịch sử làm bài.
 
 ## Thêm / sửa nội dung
 
@@ -37,7 +43,9 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
   Cần trong `.env` (Docker trên máy đọc file `.env` ở thư mục gốc; sửa xong chạy lại `npm run docker:update`):
   - `PIXABAY_KEY`: đăng ký miễn phí ở pixabay.com, key nằm ở trang https://pixabay.com/api/docs/ (mục Parameters → key).
   - `GOOGLE_TTS_KEY`: để bấm Lưu là tự tạo giọng AI cho câu mới. Không có thì câu mới dùng giọng của máy.
-- Từ vựng người lớn: `src/lib/words.ts`.
+- **Từ vựng người lớn: sửa ngay trên trang**, Quản lý → 📗 Từ vựng: thêm, sửa, ẩn, xóa, sắp xếp cấp độ, chủ đề, từ;
+  sửa 44 âm IPA và danh sách cặp từ; đổi giọng đọc (có nút nghe thử). Lưu một từ là trang tự tạo giọng AI cho từ và câu ví dụ.
+  Nội dung mặc định nằm ở `src/content/vocab.ts` và `src/content/vocab-basic.ts`, chép vào cơ sở dữ liệu một lần (theo "gói" nội dung).
 - Thêm emoji mới vào nội dung mặc định thì chạy `npm run sync:emoji` để chép hình vào `public/twemoji/`.
 - Không đổi id đã dùng (tiến độ và nhãn dán lưu theo id). `npm test` kiểm tra nội dung (đủ 3 thứ tiếng, có hình…).
 

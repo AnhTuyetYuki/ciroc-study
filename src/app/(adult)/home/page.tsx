@@ -36,7 +36,19 @@ export default async function Home() {
           <div className="text-sm text-slate-500">Học và chơi cùng con (Kevin, Mai, Umi)</div>
         </Link>
       </div>
-      <p className="text-sm text-slate-500">Sắp có: phát âm IPA, ngữ pháp, đọc hiểu, bài kiểm tra.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/learn/ipa" className="card transition hover:-translate-y-1">
+          <div className="text-4xl">🔤</div>
+          <div className="mt-2 text-lg font-bold">Phát âm (IPA)</div>
+          <div className="text-sm text-slate-500">44 âm, cách đặt miệng, luyện nghe cặp từ dễ nhầm</div>
+        </Link>
+        <Link href="/learn/stats" className="card transition hover:-translate-y-1">
+          <div className="text-4xl">📊</div>
+          <div className="mt-2 text-lg font-bold">Thống kê</div>
+          <div className="text-sm text-slate-500">Từ đã thuộc, từ hay sai, lịch sử làm bài</div>
+        </Link>
+      </div>
+      <p className="text-sm text-slate-500">Sắp có: ngữ pháp, đọc hiểu, bài kiểm tra.</p>
     </div>
   );
 }

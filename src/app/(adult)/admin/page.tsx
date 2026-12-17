@@ -22,6 +22,15 @@ export default async function AdminPage() {
         <span className="text-slate-400">›</span>
       </Link>
 
+      <Link href="/admin/vocab" className="card flex items-center gap-3 hover:bg-amber-50">
+        <span className="text-4xl">📗</span>
+        <span className="flex-1">
+          <span className="block text-lg font-bold">Từ vựng</span>
+          <span className="block text-sm text-slate-500">Cấp độ, chủ đề, từ, phát âm IPA, cặp từ và giọng đọc của khu người lớn</span>
+        </span>
+        <span className="text-slate-400">›</span>
+      </Link>
+
       <Link href="/admin/characters" className="card flex items-center gap-3 hover:bg-amber-50">
         <span className="text-4xl">🧸</span>
         <span className="flex-1">

@@ -9,6 +9,8 @@ export function dataDir(): string {
 }
 export const imagesDir = () => path.join(dataDir(), "media", "images");
 export const audioDataDir = () => path.join(dataDir(), "audio", "kids");
+/** Giọng AI của khu người lớn (từ vựng, câu ví dụ, IPA) */
+export const wordsAudioDir = () => path.join(dataDir(), "audio", "words");
 export const videosDir = () => path.join(dataDir(), "media", "videos");
 /** Giọng AI tạo sẵn đi kèm code (npm run tts:build) */
 export const audioPublicDir = () => path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "audio", "kids");

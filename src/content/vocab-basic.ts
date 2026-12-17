@@ -1,33 +1,30 @@
 /**
- * Kho từ vựng. Muốn thêm từ/chủ đề: chỉ cần sửa file này rồi deploy lại.
- * - id của từ phải duy nhất và KHÔNG đổi sau khi đã dùng (tiến độ học lưu theo id).
- * - emoji dùng làm hình minh họa (không cần tải ảnh).
+ * Gói nội dung đầu tiên (A1): 110 từ của bản trước. Id của từ giữ nguyên để không mất tiến độ đã học.
+ * Nội dung này chỉ được chép vào cơ sở dữ liệu một lần; sau đó sửa ở Quản lý → Từ vựng.
  */
-
-export type Word = {
-  id: string;
-  en: string;
-  vi: string;
-  ja: string;
-  emoji: string;
-  example?: string;
-};
-
-export type Topic = {
-  id: string;
-  title: string; // tiếng Việt
-  titleEn: string;
-  emoji: string;
-  words: Word[];
-};
+import type { VocabTopic } from "./vocab";
 
 type Raw = [en: string, vi: string, ja: string, emoji: string, example?: string];
 
-function topic(id: string, title: string, titleEn: string, emoji: string, raws: Raw[]): Topic {
+const JA_TITLE: Record<string, string> = {
+  animals: "どうぶつ",
+  fruits: "くだもの",
+  colors: "いろ",
+  numbers: "かず",
+  family: "かぞく",
+  body: "からだ",
+  food: "たべもの",
+  school: "がっこう",
+  weather: "てんき",
+  transport: "のりもの",
+  actions: "どうさ",
+};
+
+function topic(id: string, vi: string, en: string, emoji: string, raws: Raw[]): VocabTopic {
   return {
     id,
-    title,
-    titleEn,
+    levelId: "a1",
+    title: { en, vi, ja: JA_TITLE[id] ?? "" },
     emoji,
     words: raws.map(([en, vi, ja, e, example]) => ({
       id: `${id}.${en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
@@ -35,12 +32,12 @@ function topic(id: string, title: string, titleEn: string, emoji: string, raws: 
       vi,
       ja,
       emoji: e,
-      example,
+      example: example ?? "",
     })),
   };
 }
 
-export const TOPICS: Topic[] = [
+export const BASIC_TOPICS: VocabTopic[] = [
   topic("animals", "Con vật", "Animals", "🐶", [
     ["dog", "con chó", "いぬ", "🐶", "The dog is running."],
     ["cat", "con mèo", "ねこ", "🐱", "I have a cat."],
@@ -170,25 +167,3 @@ export const TOPICS: Topic[] = [
     ["dance", "nhảy múa", "おどる", "💃", "She likes to dance."],
   ]),
 ];
-
-const WORD_INDEX = new Map<string, Word>();
-const WORD_TOPIC = new Map<string, Topic>();
-for (const t of TOPICS) {
-  for (const w of t.words) {
-    WORD_INDEX.set(w.id, w);
-    WORD_TOPIC.set(w.id, t);
-  }
-}
-
-export function getTopic(id: string): Topic | undefined {
-  return TOPICS.find((t) => t.id === id);
-}
-
-export function getWord(id: string): Word | undefined {
-  return WORD_INDEX.get(id);
-}
-
-export function topicOfWord(id: string): Topic | undefined {
-  return WORD_TOPIC.get(id);
-}
-

@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import type { Explain } from "@/content/vocab";
 import { DEFAULT_KID_SETTINGS, parseKidSettings, type KidSettings } from "./kid-settings";
 import { hashPassword } from "./password.mjs";
 
@@ -20,12 +21,14 @@ export type User = {
   avatar: string;
   role: Role;
   kid: KidSettings;
+  /** ngôn ngữ giải thích ở khu người lớn */
+  explain: Explain;
 };
 
 type Row = { id: number; login_id: string; name: string; avatar: string; role: Role; settings: string };
 
 function toUser(r: Row): User {
-  return { id: r.id, loginId: r.login_id, name: r.name, avatar: r.avatar, role: r.role, kid: parseKidSettings(r.settings) };
+  return { id: r.id, loginId: r.login_id, name: r.name, avatar: r.avatar, role: r.role, kid: parseKidSettings(r.settings), explain: parseExplain(r.settings) };
 }
 
 const COLS = "id, login_id, name, avatar, role, settings";
@@ -81,13 +84,30 @@ export function deleteUser(id: number) {
   db().prepare("DELETE FROM users WHERE id = ?").run(id);
 }
 
-export function saveKidSettings(id: number, kid: KidSettings) {
+function saveSetting(id: number, key: string, value: unknown) {
   const r = db().prepare("SELECT settings FROM users WHERE id = ?").get(id) as { settings: string } | undefined;
   if (!r) return;
   let obj: Record<string, unknown> = {};
   try {
     obj = JSON.parse(r.settings);
   } catch {}
-  obj.kid = kid;
+  obj[key] = value;
   db().prepare("UPDATE users SET settings = ? WHERE id = ?").run(JSON.stringify(obj), id);
+}
+
+export function saveKidSettings(id: number, kid: KidSettings) {
+  saveSetting(id, "kid", kid);
+}
+
+export function parseExplain(raw: string): Explain {
+  try {
+    const v = JSON.parse(raw)?.explain;
+    return v === "vi" || v === "ja" ? v : "both";
+  } catch {
+    return "both";
+  }
+}
+
+export function saveExplain(id: number, explain: Explain) {
+  saveSetting(id, "explain", explain);
 }

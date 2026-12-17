@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { enterKidMode, requireUser } from "@/lib/auth";
 import { LOGIN_ID_PATTERN, MIN_PASSWORD_LENGTH } from "@/lib/password.mjs";
-import { AVATARS, countAdmins, createUser, deleteUser, getUser, loginIdTaken, ROLES, setPassword, updateUser, type Role } from "@/lib/users";
+import type { Explain } from "@/content/vocab";
+import { AVATARS, countAdmins, createUser, deleteUser, getUser, loginIdTaken, ROLES, saveExplain, setPassword, updateUser, type Role } from "@/lib/users";
 
 export type FormState = { error?: string; ok?: string; values?: Record<string, string> } | null;
 
@@ -17,6 +18,7 @@ function readFields(f: FormData) {
     name: String(f.get("name") ?? "").trim(),
     avatar: String(f.get("avatar") ?? ""),
     role: String(f.get("role") ?? "") as Role,
+    explain: (["vi", "ja"].includes(String(f.get("explain"))) ? String(f.get("explain")) : "both") as Explain,
   };
 }
 
@@ -34,7 +36,7 @@ export async function addUser(_p: FormState, f: FormData): Promise<FormState> {
   const password = String(f.get("password") ?? "");
   const err = check(u) ?? (password.length < MIN_PASSWORD_LENGTH ? `Mật khẩu cần ít nhất ${MIN_PASSWORD_LENGTH} ký tự.` : undefined);
   if (err) return { error: err, values: u };
-  createUser({ ...u, password });
+  saveExplain(createUser({ ...u, password }), u.explain);
   redirect("/admin");
 }
 
@@ -50,6 +52,7 @@ export async function editUser(_p: FormState, f: FormData): Promise<FormState> {
     return { error: "Không thể bỏ quyền quản lý của chính mình hoặc của người quản lý cuối cùng.", values: u };
   }
   updateUser(id, u);
+  saveExplain(id, u.explain);
   const password = String(f.get("password") ?? "");
   if (password) {
     if (password.length < MIN_PASSWORD_LENGTH) return { error: `Đã lưu thông tin, nhưng mật khẩu mới cần ít nhất ${MIN_PASSWORD_LENGTH} ký tự.` };

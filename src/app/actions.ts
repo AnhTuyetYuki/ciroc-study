@@ -3,9 +3,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { endSession, homeFor, requireUser, startSession } from "@/lib/auth";
-import { isKnownWord, recordAnswer } from "@/lib/data";
+import { EXPLAIN_OPTIONS, type Explain } from "@/content/vocab";
+import { isKnownWord, QUIZ_KINDS, recordAnswer, recordPractice, saveQuizResult, type QuizKind } from "@/lib/data";
 import { verifyPassword } from "@/lib/password.mjs";
-import { getUserForLogin } from "@/lib/users";
+import { getUserForLogin, saveExplain } from "@/lib/users";
 
 // Giới hạn số lần nhập sai theo IP (lưu trong bộ nhớ, đủ cho trang gia đình)
 const failures = new Map<string, { count: number; until: number }>();
@@ -42,4 +43,24 @@ export async function saveAnswer(wordId: string, correct: boolean) {
   const { user } = await requireUser(["admin", "learner"]);
   if (typeof wordId !== "string" || !isKnownWord(wordId) || typeof correct !== "boolean") return;
   recordAnswer(user.id, wordId, correct);
+}
+
+/** Kết quả một lượt học (thẻ học, trắc nghiệm, ôn tập, cặp từ) */
+export async function saveResult(kind: QuizKind, scope: string, total: number, correct: number) {
+  const { user } = await requireUser(["admin", "learner"]);
+  if (!QUIZ_KINDS.includes(kind) || typeof scope !== "string" || scope.length > 100) return;
+  if (!Number.isInteger(total) || !Number.isInteger(correct) || total < 1 || total > 500 || correct < 0 || correct > total) return;
+  saveQuizResult(user.id, kind, scope, total, correct);
+}
+
+/** Một câu luyện cặp từ (tính vào số câu hôm nay) */
+export async function savePractice() {
+  const { user } = await requireUser(["admin", "learner"]);
+  recordPractice(user.id);
+}
+
+export async function saveMyExplain(v: Explain) {
+  const { user } = await requireUser(["admin", "learner"]);
+  if (!EXPLAIN_OPTIONS.some((o) => o.v === v)) return;
+  saveExplain(user.id, v);
 }

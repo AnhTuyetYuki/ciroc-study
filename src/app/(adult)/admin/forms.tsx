@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { EXPLAIN_OPTIONS } from "@/content/vocab";
 import type { User } from "@/lib/users";
 import { addUser, editUser } from "./actions";
 
@@ -16,7 +17,7 @@ export function UserForm({ user, avatars }: { user?: User; avatars: string[] }) 
   const [state, action, pending] = useActionState(user ? editUser : addUser, null);
   const [avatar, setAvatar] = useState(user?.avatar ?? avatars[0]);
   // Báo lỗi thì giữ lại những gì đã nhập (form tự xóa sau mỗi lần gửi)
-  const v = { ...(user && { name: user.name, loginId: user.loginId, role: user.role }), ...state?.values };
+  const v = { ...(user && { name: user.name, loginId: user.loginId, role: user.role, explain: user.explain }), ...state?.values };
   return (
     <form action={action} key={JSON.stringify(state)} className="space-y-3">
       {user && <input type="hidden" name="id" value={user.id} />}
@@ -35,6 +36,16 @@ export function UserForm({ user, avatars }: { user?: User; avatars: string[] }) 
           <select name="role" defaultValue={v.role ?? "kid"} className={input}>
             {ROLE_OPTIONS.map(([v, l]) => (
               <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          Ngôn ngữ giải thích (khu người lớn)
+          <select name="explain" defaultValue={v.explain ?? "both"} className={input}>
+            {EXPLAIN_OPTIONS.map((o) => (
+              <option key={o.v} value={o.v}>
+                {o.label}
+              </option>
             ))}
           </select>
         </label>

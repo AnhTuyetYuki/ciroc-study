@@ -66,6 +66,33 @@ export const MIGRATIONS = [
   `ALTER TABLE kid_objects ADD COLUMN video TEXT;
    ALTER TABLE kid_objects ADD COLUMN youtube TEXT;
    ALTER TABLE kid_objects ADD COLUMN display TEXT NOT NULL DEFAULT 'image';`,
+
+  // 6: khu người lớn: từ vựng theo cấp độ và chủ đề, 44 âm IPA, cặp từ dễ nhầm, kết quả bài làm.
+  //    Nội dung mặc định nằm trong src/content/vocab*.ts, chép vào theo từng "gói" (app_meta vocab_pack:<id>).
+  //    progress.word_id trỏ tới vocab_words.id (giữ nguyên id cũ, ví dụ "animals.dog").
+  `CREATE TABLE vocab_levels (
+     id TEXT PRIMARY KEY, sort INTEGER NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE TABLE vocab_topics (
+     id TEXT PRIMARY KEY, level_id TEXT NOT NULL REFERENCES vocab_levels(id) ON DELETE CASCADE, sort INTEGER NOT NULL,
+     title TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX vocab_topics_level ON vocab_topics(level_id, sort);
+   CREATE TABLE vocab_words (
+     id TEXT PRIMARY KEY, topic_id TEXT NOT NULL REFERENCES vocab_topics(id) ON DELETE CASCADE, sort INTEGER NOT NULL,
+     en TEXT NOT NULL, ipa TEXT NOT NULL DEFAULT '', pos TEXT NOT NULL DEFAULT '', vi TEXT NOT NULL, ja TEXT NOT NULL,
+     emoji TEXT NOT NULL DEFAULT '', example TEXT NOT NULL DEFAULT '', example_vi TEXT NOT NULL DEFAULT '',
+     example_ja TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX vocab_words_topic ON vocab_words(topic_id, sort);
+   CREATE TABLE ipa_sounds (
+     id TEXT PRIMARY KEY, sort INTEGER NOT NULL, symbol TEXT NOT NULL, kind TEXT NOT NULL,
+     howto_vi TEXT NOT NULL DEFAULT '', howto_ja TEXT NOT NULL DEFAULT '', note_vi TEXT NOT NULL DEFAULT '',
+     note_ja TEXT NOT NULL DEFAULT '', examples TEXT NOT NULL DEFAULT '[]', hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE TABLE ipa_pairs (
+     id TEXT PRIMARY KEY, sort INTEGER NOT NULL, a TEXT NOT NULL, a_ipa TEXT NOT NULL DEFAULT '', b TEXT NOT NULL,
+     b_ipa TEXT NOT NULL DEFAULT '', sounds TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE TABLE quiz_results (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL, scope TEXT NOT NULL, total INTEGER NOT NULL, correct INTEGER NOT NULL, at INTEGER NOT NULL);
+   CREATE INDEX quiz_results_user ON quiz_results(user_id, at);`,
 ];
 
 /**

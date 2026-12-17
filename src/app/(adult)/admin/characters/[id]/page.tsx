@@ -7,6 +7,7 @@ import { getCharacters } from "@/lib/kid-characters";
 import { CHARACTER_IDS, type CharacterId } from "@/lib/kid-settings";
 import { VOICES } from "@/lib/kid-voices.mjs";
 import { listGoogleVoices, missingAudio, ttsConfigured } from "@/lib/tts-server";
+import { previewVoice, saveVoice } from "../actions";
 import { CharacterAudioButton, PhrasesForm, ResetButton, VoiceForm } from "../forms";
 
 const LANG_NAME = { en: "tiếng Anh", vi: "tiếng Việt", ja: "tiếng Nhật" } as const;
@@ -40,7 +41,7 @@ export default async function CharacterPage({ params }: PageProps<"/admin/charac
           <h2 className="text-xl font-bold">🎙️ Giọng</h2>
           <ResetButton id={c} part="voice" label="Dùng lại giọng mặc định" />
         </div>
-        <VoiceForm id={c} lang={ch.voice.languageCode} current={pick(ch.voice)} defaults={pick(def)} voices={voices} sample={ch.phrases.hello || ch.phrases.great.replace(/\{name\}/gi, "") || ""} />
+        <VoiceForm id={c} lang={ch.voice.languageCode} current={pick(ch.voice)} defaults={pick(def)} save={saveVoice} preview={previewVoice} voices={voices} sample={ch.phrases.hello || ch.phrases.great.replace(/\{name\}/gi, "") || ""} />
         <p className="text-sm">
           {missing ? <b className="text-amber-700">Còn {missing} câu chưa có giọng AI (đang dùng giọng của máy).</b> : <b className="text-emerald-700">Mọi câu đã có giọng AI.</b>}
         </p>
