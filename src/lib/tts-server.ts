@@ -1,13 +1,15 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import type { Tri } from "@/content/kids";
+import { characterLines } from "@/content/kids";
+import { getCharacters } from "./kid-characters";
+import { listKidCategories } from "./kid-content";
 import { CHARACTER_IDS, type CharacterId } from "./kid-settings";
-import { audioKey, VOICES } from "./kid-voices.mjs";
+import { audioKey, type VoiceConfig } from "./kid-voices.mjs";
 import { audioDataDir, audioPublicDir } from "./media";
 
 /**
- * Giọng AI phía server: tạo file cho câu mới khi lưu nội dung ở trang quản lý.
+ * Giọng AI phía server: tạo file cho câu mới khi lưu ở trang quản lý (nội dung, nhân vật).
  * Cần GOOGLE_TTS_KEY (key chỉ cho Cloud Text-to-Speech API) trong môi trường của server.
  */
 
@@ -30,28 +32,31 @@ export function availableAudio(): Record<CharacterId, string[]> {
   ) as Record<CharacterId, string[]>;
 }
 
-type Job = { c: CharacterId; text: string; key: string };
+type Job = { c: CharacterId; text: string; key: string; voice: VoiceConfig };
 
-/** Câu còn thiếu giọng AI */
-export function missingAudio(lines: Tri[]): Job[] {
+/** Câu còn thiếu giọng AI (mọi câu của khu bé, theo giọng và câu nói đang dùng) */
+export function missingAudio(only?: CharacterId): Job[] {
+  const chars = getCharacters();
+  const lines = characterLines(listKidCategories({ includeHidden: true }), {
+    kevin: chars.kevin.phrases,
+    mai: chars.mai.phrases,
+    umi: chars.umi.phrases,
+  });
   const have = availableAudio();
-  const sets = Object.fromEntries(CHARACTER_IDS.map((c) => [c, new Set(have[c])])) as Record<CharacterId, Set<string>>;
   const out: Job[] = [];
   for (const c of CHARACTER_IDS) {
-    for (const tri of lines) {
-      const text = tri[VOICES[c].lang].trim();
-      if (!text) continue;
-      const key = audioKey(c, text);
-      if (sets[c].has(key)) continue;
-      sets[c].add(key);
-      out.push({ c, text, key });
+    if (only && c !== only) continue;
+    const set = new Set(have[c]);
+    for (const text of lines[c]) {
+      const key = audioKey(c, text, chars[c].voice);
+      if (!set.has(key)) out.push({ c, text, key, voice: chars[c].voice });
     }
   }
   return out;
 }
 
-async function synthesize(c: CharacterId, text: string): Promise<Buffer> {
-  const v = VOICES[c];
+/** Gọi Google tạo một câu (dùng cả cho nút nghe thử) */
+export async function synthesize(v: Pick<VoiceConfig, "languageCode" | "voice" | "pitch" | "speakingRate">, text: string): Promise<Buffer> {
   const audioConfig: Record<string, unknown> = { audioEncoding: "MP3", speakingRate: v.speakingRate };
   if (v.pitch) audioConfig.pitch = v.pitch;
   for (let attempt = 1; ; attempt++) {
@@ -71,11 +76,26 @@ async function synthesize(c: CharacterId, text: string): Promise<Buffer> {
   }
 }
 
+/** Danh sách giọng Google của một ngôn ngữ */
+export async function listGoogleVoices(languageCode: string): Promise<{ name: string; gender: string }[]> {
+  if (!ttsConfigured()) return [];
+  const res = await fetch(`https://texttospeech.googleapis.com/v1/voices?languageCode=${encodeURIComponent(languageCode)}`, {
+    headers: { "X-Goog-Api-Key": process.env.GOOGLE_TTS_KEY ?? "" },
+    cache: "no-store",
+  });
+  if (!res.ok) return [];
+  const json = (await res.json()) as { voices?: { name: string; ssmlGender: string; languageCodes: string[] }[] };
+  return (json.voices ?? [])
+    .filter((v) => v.languageCodes.includes(languageCode))
+    .map((v) => ({ name: v.name, gender: v.ssmlGender }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export type AudioResult = { created: number; missing: number; error?: string };
 
 /** Tạo giọng AI cho các câu còn thiếu (tối đa limit câu mỗi lần) */
-export async function ensureAudio(lines: Tri[], limit = 60): Promise<AudioResult> {
-  const jobs = missingAudio(lines);
+export async function ensureAudio(limit = 60, only?: CharacterId): Promise<AudioResult> {
+  const jobs = missingAudio(only);
   if (!jobs.length) return { created: 0, missing: 0 };
   if (!ttsConfigured()) return { created: 0, missing: jobs.length, error: "Chưa có GOOGLE_TTS_KEY trên server: câu mới dùng giọng của máy." };
   let created = 0;
@@ -84,7 +104,7 @@ export async function ensureAudio(lines: Tri[], limit = 60): Promise<AudioResult
   async function worker() {
     for (let j; (j = queue.shift()) && !error; ) {
       try {
-        const audio = await synthesize(j.c, j.text);
+        const audio = await synthesize(j.voice, j.text);
         const dir = path.join(audioDataDir(), j.c);
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, `${j.key}.mp3`), audio);

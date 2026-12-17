@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { categoryLines, kidLines, LANGS, twemojiFile, type Tri } from "@/content/kids";
+import { LANGS, twemojiFile, type Tri } from "@/content/kids";
 import { requireUser } from "@/lib/auth";
 import {
   createCategory,
@@ -14,7 +14,6 @@ import {
   getKidCategory,
   getKidObject,
   imageInUse,
-  listKidCategories,
   move,
   setImage,
   updateCategory,
@@ -98,7 +97,7 @@ export async function saveCategory(_p: KidFormState, f: FormData): Promise<KidFo
   if (!getKidCategory(id, { includeHidden: true })) return { error: "Không tìm thấy danh mục." };
   updateCategory(id, input);
   refresh();
-  const audio = await ensureAudio(categoryLines(getKidCategory(id, { includeHidden: true })!));
+  const audio = await ensureAudio();
   return { ok: "Đã lưu." + audioNote(audio) };
 }
 
@@ -140,13 +139,13 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
   if (!id) {
     const newId = createObject(categoryId, input);
     refresh();
-    await ensureAudio(categoryLines(getKidCategory(categoryId, { includeHidden: true })!));
+    await ensureAudio();
     redirect(`/admin/kids/${categoryId}/${encodeURIComponent(newId)}`);
   }
   if (!getKidObject(id, { includeHidden: true })) return { error: "Không tìm thấy đồ vật." };
   updateObject(id, input);
   refresh();
-  const audio = await ensureAudio(categoryLines(getKidCategory(categoryId, { includeHidden: true })!));
+  const audio = await ensureAudio();
   return { ok: "Đã lưu." + audioNote(audio) };
 }
 
@@ -169,7 +168,7 @@ export async function moveItem(f: FormData) {
 
 export async function generateMissingAudio(): Promise<{ ok?: string; error?: string }> {
   await requireAdmin();
-  const r = await ensureAudio(kidLines(listKidCategories({ includeHidden: true })), 300);
+  const r = await ensureAudio(300);
   refresh();
   if (r.error) return { error: (r.created ? `Đã tạo ${r.created} câu. ` : "") + r.error };
   if (!r.created) return { ok: "Mọi câu đã có giọng AI." };

@@ -6,11 +6,11 @@
 //   3. Đưa lên GitHub:     git add public/audio src/content/kids-audio.json && git commit -m "Giọng AI" && git push
 //
 // Chỉ tạo câu còn thiếu (lần sau thêm nội dung thì chỉ tạo phần mới); file không còn dùng sẽ bị xóa.
-// Giọng của từng bạn nằm trong src/lib/kid-voices.mjs. Danh sách câu: kidLines() trong src/content/kids.ts.
+// Giọng của từng bạn nằm trong src/lib/kid-voices.mjs. Danh sách câu: characterLines() trong src/content/kids.ts.
 // Câu nào chưa có file thì trang dùng giọng đọc của máy.
 import fs from "node:fs";
 import path from "node:path";
-import { kidLines } from "../src/content/kids.ts";
+import { characterLines } from "../src/content/kids.ts";
 import { AUDIO_DIR, audioKey, VOICES } from "../src/lib/kid-voices.mjs";
 
 const API = "https://texttospeech.googleapis.com/v1/text:synthesize";
@@ -23,8 +23,7 @@ export function plan() {
   const jobs = [];
   for (const c of Object.keys(VOICES)) {
     const seen = new Set();
-    for (const tri of kidLines()) {
-      const text = tri[VOICES[c].lang].trim();
+    for (const text of characterLines()[c]) {
       const key = audioKey(c, text);
       if (seen.has(key)) continue;
       seen.add(key);

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { KidPicture } from "@/components/kids/kid-picture";
-import { ASK_THE, kidLines } from "@/content/kids";
+import { ASK_THE } from "@/content/kids";
 import { requireUser } from "@/lib/auth";
 import { listKidCategories } from "@/lib/kid-content";
 import { pixabayConfigured } from "@/lib/pixabay";
@@ -11,7 +11,7 @@ import { MoveButtons } from "./move-buttons";
 export default async function KidContentPage() {
   await requireUser(["admin"]);
   const categories = listKidCategories({ includeHidden: true });
-  const missing = missingAudio(kidLines(categories)).length;
+  const missing = missingAudio().length;
   return (
     <div className="space-y-6">
       <div>

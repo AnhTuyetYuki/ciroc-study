@@ -58,6 +58,9 @@ export const MIGRATIONS = [
      sound TEXT, q TEXT, say TEXT, hidden INTEGER NOT NULL DEFAULT 0);
    CREATE INDEX kid_objects_category ON kid_objects(category_id, sort);
    CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`,
+
+  // 4: giọng và câu nói chung của từng nhân vật (Quản lý → Nhân vật). NULL = dùng mặc định trong code.
+  `CREATE TABLE kid_characters (id TEXT PRIMARY KEY, voice TEXT, phrases TEXT);`,
 ];
 
 /**

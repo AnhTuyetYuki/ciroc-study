@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveLevel, recordFind } from "@/app/kids/actions";
-import { greatFor, PHRASES, questionFor, type KidCategory, type KidObject } from "@/content/kids";
+import { questionFor, spokenName, type KidCategory, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { Subtitle } from "./captions";
 import { KidPicture } from "./kid-picture";
@@ -34,7 +34,7 @@ function makeRound(all: KidObject[], size: number, avoid?: string): Round {
 
 /** Trò chơi 1 "… ở đâu?": nhân vật hỏi, bé chạm đúng hình. Bắt đầu 2 hình to, giỏi dần thì nhiều hình hơn. */
 export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel: number }) {
-  const { chars, say, setMood, play, stop } = useKid();
+  const { chars, say, sayPhrase, hasPhrase, setMood, cheer, play, stop } = useKid();
   const [started, setStarted] = useState(false);
   const [level, setLevel] = useState(Math.min(initialLevel, SIZES.length - 1));
   const [round, setRound] = useState<Round | null>(null);
@@ -80,15 +80,17 @@ export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel
       missed.current = true;
       setWrong(o.id);
       play("wrong");
-      setMood(c, "sad", 1200);
-      say(c, PHRASES.tryAgain, () => round && ask(round));
+      if (hasPhrase(c, "tryAgain")) {
+        setMood(c, "sad", 1200);
+        sayPhrase(c, "tryAgain", () => round && ask(round));
+      } else setTimeout(() => round && ask(round), 700);
       setTimeout(() => setWrong(null), 600);
       return;
     }
     const first = !missed.current;
     setFound(o.id);
     play("correct");
-    setMood(c, "happy");
+    if (hasPhrase(c, "great")) setMood(c, "happy");
     setBurst((b) => b + 1);
     void recordFind(o.id, first);
 
@@ -107,7 +109,7 @@ export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel
       void saveLevel("find", cat.id, lvl);
     }
 
-    say(c, greatFor(o), () => {
+    const afterGreat = () => {
       setBasket((b) => [...b, o]);
       const count = n + 1;
       setN(count);
@@ -115,14 +117,15 @@ export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel
         setDone(true);
         play("tada");
         setBurst((b) => b + 1);
-        chars.forEach((x) => setMood(x, "happy", 3000));
-        say(chars[0], PHRASES.finished);
+        cheer();
         return;
       }
       const a = asker + 1;
       setAsker(a);
       next(lvl, o.id, a);
-    });
+    };
+    if (hasPhrase(c, "great")) sayPhrase(c, "great", afterGreat, spokenName(o));
+    else setTimeout(afterGreat, 900);
   }
 
   const size = round?.options.length ?? 2;
@@ -157,7 +160,7 @@ export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel
           </button>
           <div className="flex items-end gap-2">
             {chars.map((x) => (
-              <CharacterButton key={x} id={x} size="md" onClick={() => say(x, PHRASES.letsPlay)} />
+              <CharacterButton key={x} id={x} size="md" onClick={() => sayPhrase(x, "letsPlay")} />
             ))}
           </div>
         </div>

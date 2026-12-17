@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PHRASES, type KidCategory } from "@/content/kids";
+import { type KidCategory } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { CharacterButton } from "./character";
 import { KidPicture } from "./kid-picture";
@@ -18,14 +18,14 @@ export function CategoryGrid({
   avatar: string;
   stickers: number;
 }) {
-  const { chars, say, setMood } = useKid();
+  const { chars, say, sayPhrase, setMood } = useKid();
   const speaker = chars[0];
   return (
     <div className="mx-auto max-w-5xl px-3 pt-3 pb-24">
       <div className="flex items-end justify-between gap-2">
         <div className="flex items-end">
           {chars.map((c) => (
-            <CharacterButton key={c} id={c} size="sm" onClick={() => { setMood(c, "happy"); say(c, PHRASES.hello); }} />
+            <CharacterButton key={c} id={c} size="sm" onClick={() => { if (sayPhrase(c, "hello")) setMood(c, "happy"); }} />
           ))}
           <Link
             href="/kids/start"
@@ -37,7 +37,7 @@ export function CategoryGrid({
         </div>
         <Link
           href="/kids/stickers"
-          onClick={() => say(speaker, PHRASES.myStickers)}
+          onClick={() => sayPhrase(speaker, "myStickers")}
           className="flex items-center gap-2 rounded-3xl bg-white/80 px-4 py-2 shadow-sm ring-1 ring-black/5 active:scale-95"
           aria-label={`Giỏ nhãn dán của ${name}: ${stickers}`}
         >

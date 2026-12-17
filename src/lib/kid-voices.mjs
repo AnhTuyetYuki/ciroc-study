@@ -4,7 +4,11 @@
 // - voice / pitch / speakingRate: gửi cho Google khi tạo file
 // - playbackRate: "độ trẻ" khi phát trên trang (phát nhanh hơn, không giữ cao độ → giọng cao và "nhỏ" hơn)
 
-/** @type {Record<"kevin" | "mai" | "umi", { lang: "en" | "vi" | "ja", languageCode: string, voice: string, pitch: number, speakingRate: number, playbackRate: number }>} */
+/**
+ * @typedef {{ lang: "en" | "vi" | "ja", languageCode: string, voice: string, pitch: number, speakingRate: number, playbackRate: number }} VoiceConfig
+ */
+
+/** Giọng mặc định (đổi được ở trang Quản lý → Nhân vật). @type {Record<"kevin" | "mai" | "umi", VoiceConfig>} */
 export const VOICES = {
   kevin: { lang: "en", languageCode: "en-US", voice: "en-US-Neural2-A", pitch: 8, speakingRate: 0.95, playbackRate: 1.15 },
   mai: { lang: "vi", languageCode: "vi-VN", voice: "vi-VN-Chirp3-HD-Leda", pitch: 0, speakingRate: 0.95, playbackRate: 1.15 },
@@ -29,9 +33,9 @@ function fnv(str, seed) {
  * nên sửa câu hoặc đổi giọng sẽ tạo file mới.
  * @param {"kevin" | "mai" | "umi"} c
  * @param {string} text
+ * @param {Pick<VoiceConfig, "voice" | "pitch" | "speakingRate">} [v] giọng đang dùng (mặc định: VOICES)
  */
-export function audioKey(c, text) {
-  const v = VOICES[c];
+export function audioKey(c, text, v = VOICES[c]) {
   const s = `${v.voice}|${v.pitch}|${v.speakingRate}|${text.trim()}`;
   return fnv(s, 0x811c9dc5) + fnv(s, 0x9747b28c);
 }

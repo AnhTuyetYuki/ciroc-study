@@ -84,12 +84,12 @@ export function LearnView({ cat }: { cat: KidCategory }) {
     if (Math.abs(moved) < 8) setBump((b) => b + 1); // chạm hình: chỉ nảy nhẹ
   }
 
-  // Nút loa: con vật/xe kêu tiếng của nó, các đối tượng khác thì đọc tên
+  // Nút loa: chỉ có khi đối tượng có tiếng kêu
   function playSound() {
     const c = chars[i % chars.length];
     setBump((b) => b + 1);
     setMood(c, "happy");
-    say(c, o.sound ?? spokenName(o));
+    if (o.sound) say(c, o.sound);
   }
 
   return (
@@ -128,15 +128,15 @@ export function LearnView({ cat }: { cat: KidCategory }) {
               <KidPicture item={o} className="pointer-events-none h-full w-full drop-shadow-lg" />
             </span>
           </div>
-          <button
+          {o.sound && <button
             type="button"
             data-no-drag
             onClick={playSound}
-            aria-label={o.sound ? "Nghe tiếng kêu" : "Nghe tên"}
+            aria-label="Nghe tiếng kêu"
             className="absolute -right-3 -bottom-3 flex h-20 w-20 items-center justify-center rounded-full bg-amber-400 shadow-lg ring-4 ring-white active:scale-90 sm:h-24 sm:w-24"
           >
             <Emoji e="🔊" className="pointer-events-none h-11 w-11 sm:h-14 sm:w-14" />
-          </button>
+          </button>}
         </div>
       </div>
 

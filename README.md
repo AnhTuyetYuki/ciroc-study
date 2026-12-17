@@ -31,6 +31,8 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
 - **Khu bé: sửa ngay trên trang**, Quản lý → 📚 Nội dung khu bé: sửa tên 3 thứ tiếng, tiếng kêu, câu hỏi, cách đọc;
   thêm, ẩn, xóa, sắp xếp danh mục và đồ vật; đổi hình bằng cách tìm ảnh Pixabay hoặc tải ảnh từ máy lên.
   Nội dung nằm trong cơ sở dữ liệu; `src/content/kids.ts` chỉ là nội dung mặc định chép vào lần chạy đầu.
+- **Nhân vật**, Quản lý → 🧸 Nhân vật: đổi giọng Google, cao độ, tốc độ, độ trẻ (có nút nghe thử) và câu thoại chung
+  của Kevin, Mai, Umi. Câu để trống thì nhân vật không nói, không chuyển động. Lưu xong trang tự tạo giọng AI cho câu mới.
   Cần trong `.env` (Docker trên máy đọc file `.env` ở thư mục gốc; sửa xong chạy lại `npm run docker:update`):
   - `PIXABAY_KEY`: đăng ký miễn phí ở pixabay.com, key nằm ở trang https://pixabay.com/api/docs/ (mục Parameters → key).
   - `GOOGLE_TTS_KEY`: để bấm Lưu là tự tạo giọng AI cho câu mới. Không có thì câu mới dùng giọng của máy.

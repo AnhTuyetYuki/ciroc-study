@@ -225,44 +225,78 @@ export function twemojiFile(emoji: string): string {
   return [...text].map((ch) => ch.codePointAt(0)!.toString(16)).join("-") + ".svg";
 }
 
-/** Câu nói chung của nhân vật */
+/** Câu nói chung của nhân vật (mặc định; sửa ở trang Quản lý → Nhân vật). Mỗi bạn nói bằng ngôn ngữ của mình. */
 export const PHRASES = {
-  tryAgain: s("Try again!", "Thử lại nhé!", "もう いっかい！"),
-  great: s("Great job!", "Giỏi quá!", "すごいね！"),
-  finished: s("You did it!", "Bé làm được rồi!", "できたね！"),
   hello: s("Hello! I'm Kevin!", "Xin chào! Mình là Mai!", "こんにちは！ うみだよ！"),
-  rest: s("Time for a break!", "Nghỉ ngơi một chút nhé!", "ちょっと やすもうね！"),
-  letsPlay: s("Let's play!", "Mình chơi nhé!", "あそぼう！"),
   letsGo: s("Let's go!", "Đi thôi!", "いこう！"),
   myStickers: s("My stickers!", "Giỏ của bé!", "シール！"),
   collectAll: s("Collect them all!", "Sưu tầm thật nhiều nhé!", "いっぱい あつめよう！"),
+  letsPlay: s("Let's play!", "Mình chơi nhé!", "あそぼう！"),
+  tryAgain: s("Try again!", "Thử lại nhé!", "もう いっかい！"),
+  /** Mẫu câu khen khi bé chọn đúng: {name} = tên đồ vật */
+  great: s("Great job! {name}!", "Giỏi quá! {name}!", "すごいね！ {name}！"),
+  finished: s("You did it!", "Bé làm được rồi!", "できたね！"),
+  rest: s("Time for a break!", "Nghỉ ngơi một chút nhé!", "ちょっと やすもうね！"),
 } satisfies Record<string, Tri>;
 
-/** Câu khen khi bé chọn đúng trong trò chơi tìm hình */
-export function greatFor(o: KidObject): Tri {
-  const n = spokenName(o);
-  return { en: `${PHRASES.great.en} ${n.en}!`, vi: `${PHRASES.great.vi} ${n.vi}!`, ja: `${PHRASES.great.ja} ${n.ja}！` };
+export type PhraseKey = keyof typeof PHRASES;
+export const PHRASE_KEYS = Object.keys(PHRASES) as PhraseKey[];
+
+/** Lúc nhân vật nói câu đó (hiện ở trang quản lý) */
+export const PHRASE_LABELS: Record<PhraseKey, string> = {
+  hello: "Chạm vào nhân vật (màn chọn bạn, trang chủ khu bé)",
+  letsGo: "Bấm ▶️ vào học",
+  myStickers: "Chạm vào giỏ nhãn dán",
+  collectAll: "Chạm nhân vật ở sổ nhãn dán",
+  letsPlay: "Chạm nhân vật trước khi chơi",
+  tryAgain: "Bé chọn sai",
+  great: "Bé chọn đúng ({name} = tên đồ vật)",
+  finished: "Chơi xong",
+  rest: "Nhắc nghỉ",
+};
+
+export type CharId = "kevin" | "mai" | "umi";
+export const CHAR_LANG: Record<CharId, Lang> = { kevin: "en", mai: "vi", umi: "ja" };
+
+/** Câu nói chung của một nhân vật (chuỗi rỗng = không nói, không cử động) */
+export type CharacterPhrases = Record<PhraseKey, string>;
+
+export function defaultPhrases(c: CharId): CharacterPhrases {
+  return Object.fromEntries(PHRASE_KEYS.map((k) => [k, PHRASES[k][CHAR_LANG[c]]])) as CharacterPhrases;
+}
+
+/** Câu thật nhân vật nói (điền {name}); rỗng = im lặng */
+export function phraseLine(phrases: CharacterPhrases, key: PhraseKey, name?: string): string {
+  const t = (phrases[key] ?? "").trim();
+  if (!t) return "";
+  return t.replaceAll("{Name}", cap(name ?? "")).replaceAll("{name}", name ?? "").trim();
 }
 
 /**
- * Mọi câu nhân vật có thể nói trong khu bé (dùng để tạo sẵn file giọng AI: npm run tts:build).
+ * Mọi câu từng nhân vật có thể nói trong khu bé (để tạo giọng AI: npm run tts:build và trang quản lý).
  * Thêm câu nói mới ở chỗ khác thì phải thêm vào đây, nếu không câu đó sẽ dùng giọng của máy.
  */
-export function kidLines(categories: KidCategory[] = KID_CATEGORIES): Tri[] {
-  const out: Tri[] = [...Object.values(PHRASES)];
-  for (const c of categories) {
-    out.push(...categoryLines(c));
+export function characterLines(
+  categories: KidCategory[] = KID_CATEGORIES,
+  phrases: Record<CharId, CharacterPhrases> = { kevin: defaultPhrases("kevin"), mai: defaultPhrases("mai"), umi: defaultPhrases("umi") },
+): Record<CharId, string[]> {
+  const out = {} as Record<CharId, string[]>;
+  for (const c of Object.keys(CHAR_LANG) as CharId[]) {
+    const l = CHAR_LANG[c];
+    const lines = new Set<string>();
+    const add = (t: string) => t.trim() && lines.add(t.trim());
+    for (const k of PHRASE_KEYS) if (k !== "great") add(phraseLine(phrases[c], k));
+    for (const cat of categories) {
+      add(cat.name[l]);
+      for (const o of cat.objects) {
+        const n = spokenName(o)[l];
+        add(n);
+        add(questionFor(cat, o)[l]);
+        add(phraseLine(phrases[c], "great", n));
+        if (o.sound) add(o.sound[l]);
+      }
+    }
+    out[c] = [...lines];
   }
   return out;
-}
-
-/** Các câu của một danh mục (tên danh mục + câu của từng đồ vật) */
-export function categoryLines(c: KidCategory): Tri[] {
-  return [c.name, ...c.objects.flatMap(objectLines)];
-
-  function objectLines(o: KidObject): Tri[] {
-    const out = [spokenName(o), questionFor(c, o), greatFor(o)];
-    if (o.sound) out.push(o.sound);
-    return out;
-  }
 }

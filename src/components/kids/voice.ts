@@ -1,6 +1,6 @@
 "use client";
 
-import { audioKey, VOICES } from "@/lib/kid-voices.mjs";
+import { audioKey, VOICES, type VoiceConfig } from "@/lib/kid-voices.mjs";
 import type { CharacterId } from "@/lib/kid-settings";
 
 /**
@@ -55,9 +55,14 @@ export function voiceName(c: CharacterId): string | undefined {
 }
 
 let AI_FILES: Record<CharacterId, Set<string>> = { kevin: new Set(), mai: new Set(), umi: new Set() };
+let AI_VOICES: Record<CharacterId, VoiceConfig> = VOICES;
+let lastList: unknown;
 
-/** Danh sách câu có giọng AI (server gửi xuống, xem KidProvider) */
-export function setAiAudio(list: Record<CharacterId, string[]>) {
+/** Danh sách câu có giọng AI và giọng đang dùng (server gửi xuống, xem KidProvider) */
+export function setAiAudio(list: Record<CharacterId, string[]>, voices: Record<CharacterId, VoiceConfig>) {
+  AI_VOICES = voices;
+  if (list === lastList) return;
+  lastList = list;
   AI_FILES = { kevin: new Set(list.kevin), mai: new Set(list.mai), umi: new Set(list.umi) };
 }
 
@@ -68,11 +73,11 @@ export function aiVoiceCount(c: CharacterId): number {
 
 /** Tên giọng AI của nhân vật */
 export function aiVoiceName(c: CharacterId): string {
-  return VOICES[c].voice;
+  return AI_VOICES[c].voice;
 }
 
 function aiUrl(c: CharacterId, text: string): string | null {
-  const key = audioKey(c, text);
+  const key = audioKey(c, text, AI_VOICES[c]);
   return AI_FILES[c].has(key) ? `/media/audio/${c}/${key}.mp3` : null;
 }
 
@@ -124,10 +129,10 @@ export function speakAs(c: CharacterId, text: string, onEnd?: () => void): void 
     a.src = url;
     a.preservesPitch = false;
     (a as HTMLAudioElement & { webkitPreservesPitch?: boolean }).webkitPreservesPitch = false;
-    a.playbackRate = VOICES[c].playbackRate;
+    a.playbackRate = AI_VOICES[c].playbackRate;
     a.play().then(
       // Một số trình duyệt đặt lại tốc độ khi đổi file
-      () => { a.playbackRate = VOICES[c].playbackRate; },
+      () => { a.playbackRate = AI_VOICES[c].playbackRate; },
       () => a.onerror?.(new Event("error")),
     );
     return;

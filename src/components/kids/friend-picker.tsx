@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveCharacters } from "@/app/kids/actions";
-import { PHRASES } from "@/content/kids";
 import { CHARACTER_IDS, toggleCharacter, type CharacterId } from "@/lib/kid-settings";
 import { Emoji } from "../emoji";
 import { CHARACTER_INFO, CharacterArt } from "./character-art";
@@ -12,7 +11,7 @@ import { useKid } from "./kid-context";
 /** Chọn bạn học: chạm vào bạn nào thì bạn đó chào và được chọn / bỏ chọn. Luôn giữ ít nhất 1 bạn. */
 export function FriendPicker() {
   const router = useRouter();
-  const { chars, say, setMood, talking, mood } = useKid();
+  const { chars, sayPhrase, setMood, talking, mood } = useKid();
   const [picked, setPicked] = useState<CharacterId[]>(chars);
   const [pending, start] = useTransition();
 
@@ -20,15 +19,13 @@ export function FriendPicker() {
     const next = toggleCharacter(picked, c);
     setPicked(next);
     if (next.includes(c)) {
-      setMood(c, "happy");
-      say(c, PHRASES.hello);
+      if (sayPhrase(c, "hello")) setMood(c, "happy");
     }
   }
 
   function go() {
     const first = picked[0];
-    setMood(first, "happy");
-    say(first, PHRASES.letsGo);
+    if (sayPhrase(first, "letsGo")) setMood(first, "happy");
     start(async () => {
       await saveCharacters(picked);
       router.replace("/kids");

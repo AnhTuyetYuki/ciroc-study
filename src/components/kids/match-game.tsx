@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { saveLevel } from "@/app/kids/actions";
-import { PHRASES, spokenName, type KidCategory, type KidObject } from "@/content/kids";
+import { spokenName, type KidCategory, type KidObject } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { Subtitle } from "./captions";
 import { KidPicture } from "./kid-picture";
@@ -25,7 +25,7 @@ function deal(all: KidObject[], pairs: number): Card[] {
 
 /** Trò chơi 2: lật thẻ tìm đôi. Bắt đầu 2 cặp, xong một ván thì thêm cặp. */
 export function MatchGame({ cat, initialLevel }: { cat: KidCategory; initialLevel: number }) {
-  const { chars, say, setMood, play, stop } = useKid();
+  const { chars, say, sayPhrase, setMood, cheer, play, stop } = useKid();
   const [level, setLevel] = useState(Math.min(initialLevel, PAIRS.length - 1));
   const [cards, setCards] = useState<Card[] | null>(null);
   const [open, setOpen] = useState<number[]>([]);
@@ -66,8 +66,7 @@ export function MatchGame({ cat, initialLevel }: { cat: KidCategory; initialLeve
         if (m.size * 2 === cards.length) {
           play("tada");
           setBurst((x) => x + 1);
-          chars.forEach((x) => setMood(x, "happy", 3000));
-          say(chars[0], PHRASES.finished);
+          cheer();
           const lvl = Math.min(level + 1, PAIRS.length - 1);
           if (lvl !== level) {
             setLevel(lvl);
@@ -109,7 +108,7 @@ export function MatchGame({ cat, initialLevel }: { cat: KidCategory; initialLeve
           </button>
           <div className="flex items-end gap-2">
             {chars.map((x) => (
-              <CharacterButton key={x} id={x} size="md" onClick={() => say(x, PHRASES.letsPlay)} />
+              <CharacterButton key={x} id={x} size="md" onClick={() => sayPhrase(x, "letsPlay")} />
             ))}
           </div>
         </div>

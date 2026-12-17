@@ -1,6 +1,6 @@
 "use client";
 
-import { PHRASES, spokenName, type KidCategory } from "@/content/kids";
+import { spokenName, type KidCategory } from "@/content/kids";
 import { CharacterButton } from "./character";
 import { KidPicture } from "./kid-picture";
 import { useKid } from "./kid-context";
@@ -8,13 +8,13 @@ import { KidTopBar } from "./top-bar";
 
 /** Sổ nhãn dán: hình bé đã tìm đúng ngay lần đầu trong trò chơi "… ở đâu?". Chưa có thì hiện bóng mờ. */
 export function StickerBook({ categories, earned }: { categories: KidCategory[]; earned: string[] }) {
-  const { chars, say, setMood } = useKid();
+  const { chars, say, sayPhrase, setMood } = useKid();
   const have = new Set(earned);
   return (
     <div className="pb-24">
       <KidTopBar back="/kids" emoji="🧺">
         {chars.map((c) => (
-          <CharacterButton key={c} id={c} size="sm" onClick={() => say(c, PHRASES.collectAll)} />
+          <CharacterButton key={c} id={c} size="sm" onClick={() => sayPhrase(c, "collectAll")} />
         ))}
         <span className="rounded-full bg-white/80 px-4 py-1.5 text-2xl font-extrabold text-amber-600 shadow-sm ring-1 ring-black/5">
           {have.size} ⭐

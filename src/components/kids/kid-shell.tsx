@@ -3,11 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { leaveKidMode, logout, saveSettings } from "@/app/kids/actions";
-import { PHRASES } from "@/content/kids";
 import { BREAK_OPTIONS, CHARACTER_IDS, toggleCharacter, type CharacterId, type KidSettings } from "@/lib/kid-settings";
 import { CHARACTER_INFO, CharacterArt } from "./character-art";
 import { CharacterButton } from "./character";
-import { KidProvider, useKid } from "./kid-context";
+import { KidProvider, useKid, type CharacterSetup } from "./kid-context";
 import { ParentGate } from "./parent-gate";
 import { aiVoiceCount, aiVoiceName, hasVoice, voiceName } from "./voice";
 
@@ -15,6 +14,7 @@ type Props = {
   settings: KidSettings;
   /** các câu đã có giọng AI */
   audio: Record<CharacterId, string[]>;
+  characters: Record<CharacterId, CharacterSetup>;
   /** đang ở chế độ bé (bố mẹ mở cho bé trên máy này) */
   kidMode: boolean;
   /** tài khoản đang dùng có trang người lớn không */
@@ -23,9 +23,9 @@ type Props = {
 };
 
 /** Khung chung của khu bé: nút cài đặt (có khóa bố mẹ) ở mọi trang + nhắc nghỉ */
-export function KidShell({ settings, audio, kidMode, hasAdultHome, children }: Props) {
+export function KidShell({ settings, audio, characters, kidMode, hasAdultHome, children }: Props) {
   return (
-    <KidProvider settings={settings} audio={audio}>
+    <KidProvider settings={settings} audio={audio} characters={characters}>
       <div className="kids-bg min-h-dvh select-none">
         {children}
         <SettingsButton settings={settings} kidMode={kidMode} hasAdultHome={hasAdultHome} />
@@ -35,7 +35,7 @@ export function KidShell({ settings, audio, kidMode, hasAdultHome, children }: P
   );
 }
 
-function SettingsButton({ settings, kidMode, hasAdultHome }: Omit<Props, "children" | "audio">) {
+function SettingsButton({ settings, kidMode, hasAdultHome }: Omit<Props, "children" | "audio" | "characters">) {
   const [stage, setStage] = useState<"closed" | "gate" | "open">("closed");
   return (
     <>
@@ -53,7 +53,7 @@ function SettingsButton({ settings, kidMode, hasAdultHome }: Omit<Props, "childr
   );
 }
 
-function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props, "children" | "audio"> & { onClose: () => void }) {
+function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props, "children" | "audio" | "characters"> & { onClose: () => void }) {
   const router = useRouter();
   const [s, setS] = useState(settings);
   const [pending, start] = useTransition();
@@ -163,7 +163,7 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
 const START_KEY = "kidStartAt";
 
 function BreakReminder({ minutes }: { minutes: number }) {
-  const { chars, say } = useKid();
+  const { chars, sayPhrase } = useKid();
   const [resting, setResting] = useState(false);
   const [gate, setGate] = useState(false);
 
@@ -184,7 +184,7 @@ function BreakReminder({ minutes }: { minutes: number }) {
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-indigo-950/90 p-6 text-center text-white">
       <div className="text-7xl">🌙</div>
       <div className="flex items-end gap-2">
-        {chars.map((c) => <CharacterButton key={c} id={c} onClick={() => say(c, PHRASES.rest)} />)}
+        {chars.map((c) => <CharacterButton key={c} id={c} onClick={() => sayPhrase(c, "rest")} />)}
       </div>
       <p className="text-2xl font-extrabold">Nghỉ ngơi một chút nhé!</p>
       <button onClick={() => setGate(true)} className="mt-4 text-sm text-white/60 underline">Bố mẹ cho chơi tiếp</button>
