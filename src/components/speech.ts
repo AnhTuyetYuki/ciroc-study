@@ -43,6 +43,8 @@ export function speak(text: string, rate = 0.85) {
   const key = voiceKey(text, VOICE);
   player ??= new Audio();
   const a = player;
+  a.onended = null;
+  a.ontimeupdate = null;
   let failed = false;
   const fail = () => {
     if (failed || a.src.indexOf(key) < 0) return;
@@ -56,6 +58,84 @@ export function speak(text: string, rate = 0.85) {
   a.play().catch((e: Error) => {
     if (e.name !== "AbortError") fail();
   });
+}
+
+/** Dừng mọi giọng đang đọc */
+export function stopSpeech() {
+  if (typeof window === "undefined") return;
+  window.speechSynthesis?.cancel();
+  player?.pause();
+}
+
+/**
+ * Đọc một câu và báo vị trí đang đọc (để tô sáng chữ). Gọi onEnd khi đọc xong (kể cả khi lỗi).
+ * Giọng AI: ước lượng vị trí theo thời gian đã phát; giọng của máy: theo sự kiện từng từ.
+ * Trả về hàm dừng.
+ */
+export function playLine(text: string, opts: { rate?: number; onChar?: (i: number) => void; onEnd?: () => void }): () => void {
+  const rate = opts.rate ?? 1;
+  let stopped = false;
+  let ended = false;
+  const end = () => {
+    if (ended || stopped) return;
+    ended = true;
+    opts.onEnd?.();
+  };
+  const device = () => {
+    if (!("speechSynthesis" in window)) return end();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.9 * rate;
+    const voices = synth.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("en-US"));
+    const voice = voices.find((v) => /Samantha|Google|Natural|Aria|Jenny/i.test(v.name)) ?? voices[0];
+    if (voice) u.voice = voice;
+    u.onboundary = (e) => !stopped && opts.onChar?.(e.charIndex);
+    u.onend = end;
+    u.onerror = end;
+    synth.speak(u);
+  };
+  if (typeof window === "undefined" || !text.trim()) {
+    end();
+    return () => {};
+  }
+  window.speechSynthesis?.cancel();
+  player?.pause();
+  if (!VOICE || missing.has(text)) {
+    device();
+  } else {
+    const key = voiceKey(text, VOICE);
+    const a = (player ??= new Audio());
+    let failed = false;
+    const fail = () => {
+      if (failed || stopped) return;
+      failed = true;
+      missing.add(text);
+      device();
+    };
+    a.onerror = fail;
+    a.onended = end;
+    a.ontimeupdate = () => {
+      if (stopped || !a.duration || !isFinite(a.duration)) return;
+      // giọng AI thường có khoảng lặng ngắn ở đầu và cuối
+      const f = Math.min(1, Math.max(0, (a.currentTime - 0.15) / Math.max(0.3, a.duration - 0.35)));
+      opts.onChar?.(Math.floor(f * text.length));
+    };
+    a.src = `/media/audio/words/${key}.mp3`;
+    a.playbackRate = VOICE.playbackRate * rate;
+    a.play().catch((e: Error) => {
+      if (e.name !== "AbortError") fail();
+    });
+  }
+  return () => {
+    stopped = true;
+    stopSpeech();
+    if (player) {
+      player.onended = null;
+      player.ontimeupdate = null;
+    }
+  };
 }
 
 // Một số trình duyệt nạp danh sách giọng đọc chậm

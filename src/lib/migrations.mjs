@@ -93,6 +93,22 @@ export const MIGRATIONS = [
      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
      kind TEXT NOT NULL, scope TEXT NOT NULL, total INTEGER NOT NULL, correct INTEGER NOT NULL, at INTEGER NOT NULL);
    CREATE INDEX quiz_results_user ON quiz_results(user_id, at);`,
+
+  // 7: ngữ pháp và đọc hiểu (theo cấp độ của từ vựng). Ví dụ, bài tập, chú giải lưu dạng "mỗi dòng một mục"
+  //    (cách đọc trong src/content/lesson-parse.ts). Nội dung mặc định chép vào theo gói (app_meta lesson_pack:<id>).
+  `CREATE TABLE grammar_lessons (
+     id TEXT PRIMARY KEY, level_id TEXT NOT NULL REFERENCES vocab_levels(id) ON DELETE CASCADE, sort INTEGER NOT NULL,
+     title TEXT NOT NULL, structure TEXT NOT NULL DEFAULT '', explain_vi TEXT NOT NULL DEFAULT '', explain_ja TEXT NOT NULL DEFAULT '',
+     examples TEXT NOT NULL DEFAULT '', mistakes_vi TEXT NOT NULL DEFAULT '', mistakes_ja TEXT NOT NULL DEFAULT '',
+     exercises TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX grammar_lessons_level ON grammar_lessons(level_id, sort);
+   CREATE TABLE readings (
+     id TEXT PRIMARY KEY, level_id TEXT NOT NULL REFERENCES vocab_levels(id) ON DELETE CASCADE, sort INTEGER NOT NULL,
+     title TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '',
+     translation_vi TEXT NOT NULL DEFAULT '', translation_ja TEXT NOT NULL DEFAULT '', glossary TEXT NOT NULL DEFAULT '',
+     note_vi TEXT NOT NULL DEFAULT '', note_ja TEXT NOT NULL DEFAULT '', grammar_ids TEXT NOT NULL DEFAULT '',
+     questions TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX readings_level ON readings(level_id, sort);`,
 ];
 
 /**

@@ -7,6 +7,8 @@ import { listKidCategories } from "./kid-content";
 import { CHARACTER_IDS, type CharacterId } from "./kid-settings";
 import { ADULT_VOICE, audioKey, voiceKey, type VoiceConfig } from "./kid-voices.mjs";
 import { db } from "./db";
+import { grammarLines, readingLines } from "@/content/lesson-parse";
+import { listGrammar, listReadings } from "./lessons";
 import { listIpa, listLevels, listPairs } from "./vocab";
 import { audioDataDir, audioPublicDir, wordsAudioDir } from "./media";
 
@@ -153,6 +155,8 @@ export function adultLines(): string[] {
     add(p.a);
     add(p.b);
   }
+  for (const l of listGrammar({ includeHidden: true })) grammarLines(l).forEach(add);
+  for (const r of listReadings({ includeHidden: true })) readingLines(r).forEach(add);
   return [...set];
 }
 

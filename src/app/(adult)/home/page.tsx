@@ -24,7 +24,7 @@ export default async function Home() {
           </div>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Link href="/learn" className="card transition hover:-translate-y-1">
           <div className="text-4xl">📖</div>
           <div className="mt-2 text-lg font-bold">Từ vựng</div>
@@ -40,13 +40,23 @@ export default async function Home() {
           <div className="mt-2 text-lg font-bold">Phát âm (IPA)</div>
           <div className="text-sm text-slate-500">44 âm, cách đặt miệng, luyện nghe cặp từ dễ nhầm</div>
         </Link>
+        <Link href="/learn/grammar" className="card transition hover:-translate-y-1">
+          <div className="text-4xl">📘</div>
+          <div className="mt-2 text-lg font-bold">Ngữ pháp</div>
+          <div className="text-sm text-slate-500">Cấu trúc, giải thích Việt/Nhật, câu ví dụ có đọc mẫu, bài tập</div>
+        </Link>
+        <Link href="/learn/read" className="card transition hover:-translate-y-1">
+          <div className="text-4xl">📰</div>
+          <div className="mt-2 text-lg font-bold">Đọc hiểu</div>
+          <div className="text-sm text-slate-500">Nghe đọc mẫu, chữ sáng theo giọng, chạm từ xem nghĩa, câu hỏi</div>
+        </Link>
         <Link href="/learn/stats" className="card transition hover:-translate-y-1">
           <div className="text-4xl">📊</div>
           <div className="mt-2 text-lg font-bold">Thống kê</div>
           <div className="text-sm text-slate-500">Từ đã thuộc, từ hay sai, lịch sử làm bài</div>
         </Link>
       </div>
-      <p className="text-sm text-slate-500">Sắp có: ngữ pháp, đọc hiểu, bài kiểm tra.</p>
+      <p className="text-sm text-slate-500">Sắp có: bài kiểm tra tổng hợp, nhiệm vụ mỗi ngày.</p>
     </div>
   );
 }

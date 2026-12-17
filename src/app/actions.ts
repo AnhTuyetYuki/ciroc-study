@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { endSession, homeFor, requireUser, startSession } from "@/lib/auth";
 import { EXPLAIN_OPTIONS, type Explain } from "@/content/vocab";
-import { isKnownWord, QUIZ_KINDS, recordAnswer, recordPractice, saveQuizResult, type QuizKind } from "@/lib/data";
+import { addToReview, isKnownWord, QUIZ_KINDS, recordAnswer, recordPractice, saveQuizResult, type QuizKind } from "@/lib/data";
 import { verifyPassword } from "@/lib/password.mjs";
 import { getUserForLogin, saveExplain } from "@/lib/users";
 
@@ -51,6 +51,13 @@ export async function saveResult(kind: QuizKind, scope: string, total: number, c
   if (!QUIZ_KINDS.includes(kind) || typeof scope !== "string" || scope.length > 100) return;
   if (!Number.isInteger(total) || !Number.isInteger(correct) || total < 1 || total > 500 || correct < 0 || correct > total) return;
   saveQuizResult(user.id, kind, scope, total, correct);
+}
+
+/** Thêm từ gặp trong bài đọc vào ôn tập */
+export async function saveToReview(wordId: string) {
+  const { user } = await requireUser(["admin", "learner"]);
+  if (typeof wordId !== "string" || !isKnownWord(wordId)) return;
+  addToReview(user.id, wordId);
 }
 
 /** Một câu luyện cặp từ (tính vào số câu hôm nay) */

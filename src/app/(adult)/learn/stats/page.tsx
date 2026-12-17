@@ -3,13 +3,16 @@ import { PageHead } from "@/components/page-head";
 import { SpeakButton } from "@/components/speak-button";
 import { requireUser } from "@/lib/auth";
 import { getStats, hardWords, quizHistory, type QuizKind } from "@/lib/data";
+import { getGrammar, getReading } from "@/lib/lessons";
 import { getIpa, getTopic } from "@/lib/vocab";
 
-const KIND: Record<QuizKind, string> = { quiz: "🎯 Trắc nghiệm", review: "🔁 Ôn tập", cards: "🃏 Thẻ học", pairs: "👂 Cặp từ" };
+const KIND: Record<QuizKind, string> = { quiz: "🎯 Trắc nghiệm", review: "🔁 Ôn tập", cards: "🃏 Thẻ học", pairs: "👂 Cặp từ", grammar: "📘 Ngữ pháp", reading: "📰 Đọc hiểu" };
 
 function scopeName(scope: string): string {
   if (scope === "review") return "Mọi chủ đề";
   if (scope === "pairs") return "Tất cả cặp từ";
+  if (scope.startsWith("grammar:")) return getGrammar(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
+  if (scope.startsWith("reading:")) return getReading(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
   if (scope.startsWith("ipa:")) {
     const s = getIpa(scope.slice(4));
     return s ? `/${s.symbol}/` : scope;

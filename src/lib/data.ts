@@ -112,8 +112,8 @@ export function isKnownWord(id: string): boolean {
 
 // ── Kết quả bài làm ──────────────────────────────────────────────────────────
 
-export type QuizKind = "quiz" | "review" | "cards" | "pairs";
-export const QUIZ_KINDS: QuizKind[] = ["quiz", "review", "cards", "pairs"];
+export type QuizKind = "quiz" | "review" | "cards" | "pairs" | "grammar" | "reading";
+export const QUIZ_KINDS: QuizKind[] = ["quiz", "review", "cards", "pairs", "grammar", "reading"];
 
 export function saveQuizResult(userId: number, kind: QuizKind, scope: string, total: number, correct: number, now = Date.now()) {
   db().prepare("INSERT INTO quiz_results (user_id, kind, scope, total, correct, at) VALUES (?, ?, ?, ?, ?, ?)").run(userId, kind, scope, total, correct, now);
@@ -122,6 +122,25 @@ export function saveQuizResult(userId: number, kind: QuizKind, scope: string, to
 /** Câu luyện cặp từ (không thuộc ôn tập ngắt quãng) vẫn tính vào số câu hôm nay */
 export function recordPractice(userId: number, now = Date.now()) {
   countActivity(userId, now);
+}
+
+/** Điểm cao nhất và số lần làm của từng bài (scope = "grammar:<id>" / "reading:<id>") */
+export function bestScores(userId: number, kind: QuizKind): Map<string, { best: number; total: number; times: number }> {
+  const rows = db()
+    .prepare(
+      `SELECT scope, MAX(CAST(correct AS REAL) / total) AS ratio, COUNT(*) AS times,
+              (SELECT total FROM quiz_results q2 WHERE q2.user_id = q.user_id AND q2.kind = q.kind AND q2.scope = q.scope ORDER BY at DESC LIMIT 1) AS total
+       FROM quiz_results q WHERE user_id = ? AND kind = ? GROUP BY scope`,
+    )
+    .all(userId, kind) as { scope: string; ratio: number; times: number; total: number }[];
+  return new Map(rows.map((r) => [r.scope, { best: Math.round(r.ratio * r.total), total: r.total, times: r.times }]));
+}
+
+/** Thêm một từ vào ôn tập (gặp trong bài đọc): chưa học thì đưa vào hàng đợi ôn ngay */
+export function addToReview(userId: number, wordId: string, now = Date.now()) {
+  db()
+    .prepare("INSERT OR IGNORE INTO progress (user_id, word_id, box, due_at, correct, wrong, updated_at) VALUES (?, ?, 0, ?, 0, 0, ?)")
+    .run(userId, wordId, now, now);
 }
 
 export type QuizResult = { kind: QuizKind; scope: string; total: number; correct: number; at: number };

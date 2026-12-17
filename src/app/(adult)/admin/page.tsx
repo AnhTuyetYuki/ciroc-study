@@ -34,6 +34,24 @@ export default async function AdminPage() {
         <span className="text-slate-400">›</span>
       </Link>
 
+      <Link href="/admin/grammar" className="card flex items-center gap-3 hover:bg-amber-50">
+        <span className="text-4xl">📘</span>
+        <span className="flex-1">
+          <span className="block text-lg font-bold">Ngữ pháp</span>
+          <span className="block text-sm text-slate-500">Bài ngữ pháp theo cấp độ: cấu trúc, giải thích, ví dụ, bài tập</span>
+        </span>
+        <span className="text-slate-400">›</span>
+      </Link>
+
+      <Link href="/admin/reading" className="card flex items-center gap-3 hover:bg-amber-50">
+        <span className="text-4xl">📰</span>
+        <span className="flex-1">
+          <span className="block text-lg font-bold">Đọc hiểu</span>
+          <span className="block text-sm text-slate-500">Bài đọc, bản dịch, từ mới, câu hỏi</span>
+        </span>
+        <span className="text-slate-400">›</span>
+      </Link>
+
       <Link href="/admin/characters" className="card flex items-center gap-3 hover:bg-amber-50">
         <span className="text-4xl">🧸</span>
         <span className="flex-1">

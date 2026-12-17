@@ -27,6 +27,8 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
 **Khu người lớn** (`/learn`)
 
 - Từ vựng theo cấp độ (A1, A2, B1, B2, C1) và chủ đề: phiên âm IPA (Anh-Mỹ), loại từ, nghĩa Việt/Nhật, câu ví dụ có dịch, giọng AI.
+- 📘 Ngữ pháp theo cấp độ: cấu trúc, giải thích Việt/Nhật, câu ví dụ có giọng đọc, lỗi hay gặp, bài tập 4 dạng (chọn đáp án, điền chỗ trống, sắp xếp câu, nghe rồi chọn).
+- 📰 Đọc hiểu: chữ sáng theo giọng đọc, chạm một từ để xem nghĩa và thêm vào ôn tập, bản dịch, từ mới, câu hỏi.
 - Nghĩa hiện **cả tiếng Việt và tiếng Nhật** (mặc định), hoặc chỉ một thứ tiếng: chọn ở 🌐 đầu trang, quản lý đổi được cho từng người.
 - Thẻ học, trắc nghiệm 4 đáp án (nghe → chọn từ, nghĩa → từ, từ → nghĩa, chọn phiên âm, nghe rồi gõ lại), ôn tập ngắt quãng (Leitner), 🔥 ngày học liên tục.
 - 🔤 Phát âm: 44 âm IPA (cách đặt miệng lưỡi, lưu ý cho người Việt và người Nhật) và luyện cặp từ dễ nhầm (ship/sheep…).
@@ -44,6 +46,7 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
   - `PIXABAY_KEY`: đăng ký miễn phí ở pixabay.com, key nằm ở trang https://pixabay.com/api/docs/ (mục Parameters → key).
   - `GOOGLE_TTS_KEY`: để bấm Lưu là tự tạo giọng AI cho câu mới. Không có thì câu mới dùng giọng của máy.
 - **Từ vựng người lớn: sửa ngay trên trang**, Quản lý → 📗 Từ vựng: thêm, sửa, ẩn, xóa, sắp xếp cấp độ, chủ đề, từ;
+- **Ngữ pháp và đọc hiểu: sửa ngay trên trang**, Quản lý → 📘 Ngữ pháp / 📰 Đọc hiểu. Bài tập và câu hỏi nhập mỗi dòng một câu, đáp án đúng viết đầu tiên (hướng dẫn hiện ngay dưới ô nhập).
   sửa 44 âm IPA và danh sách cặp từ; đổi giọng đọc (có nút nghe thử). Lưu một từ là trang tự tạo giọng AI cho từ và câu ví dụ.
   Nội dung mặc định: A1 ~310 từ (`vocab-basic.ts`, `vocab-a1.ts`), B2 150 và C1 135 từ/cụm từ (`vocab-b2.ts`, `vocab-c1.ts`),
   hướng dẫn 44 âm và 64 cặp từ (`vocab-ipa.ts`). Mỗi "gói" trong `src/content/vocab.ts` chỉ chép vào cơ sở dữ liệu một lần;

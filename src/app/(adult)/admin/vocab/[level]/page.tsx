@@ -53,7 +53,7 @@ export default async function LevelAdmin({ params }: PageProps<"/admin/vocab/[le
         <input type="hidden" name="kind" value="level" />
         <input type="hidden" name="id" value={level.id} />
         <input type="hidden" name="back" value="/admin/vocab" />
-        <ConfirmButton message={`Xóa cấp độ ${level.code} cùng mọi chủ đề và từ bên trong? Nếu chỉ muốn tạm cất đi, hãy chọn "Ẩn".`}>Xóa cấp độ</ConfirmButton>
+        <ConfirmButton message={`Xóa cấp độ ${level.code} cùng mọi chủ đề, từ, bài ngữ pháp và bài đọc bên trong? Nếu chỉ muốn tạm cất đi, hãy chọn "Ẩn".`}>Xóa cấp độ</ConfirmButton>
       </form>
       <SaveBar back={{ href: "/admin/vocab", label: "Từ vựng" }} />
     </div>

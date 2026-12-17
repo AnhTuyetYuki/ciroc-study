@@ -12,6 +12,8 @@ export default async function AdultLayout({ children }: { children: React.ReactN
     { href: "/home", icon: "🏠", label: "Trang chủ" },
     { href: "/learn", icon: "📖", label: "Từ vựng" },
     { href: "/learn/ipa", icon: "🔤", label: "Phát âm" },
+    { href: "/learn/grammar", icon: "📘", label: "Ngữ pháp" },
+    { href: "/learn/read", icon: "📰", label: "Đọc hiểu" },
     { href: "/learn/stats", icon: "📊", label: "Thống kê" },
     { href: "/kids/start", icon: "🧸", label: "Khu bé" },
     ...(user.role === "admin" ? [{ href: "/admin", icon: "⚙️", label: "Quản lý" }] : []),
