@@ -4,6 +4,8 @@
  * Sau đó sửa ở Quản lý → Từ vựng. Thêm nội dung mới: thêm gói mới vào cuối VOCAB_PACKS.
  */
 import { A1_BASIC_FILLED, A1_NEW_TOPICS } from "./vocab-a1";
+import { A2_TOPICS } from "./vocab-a2";
+import { B1_TOPICS } from "./vocab-b1";
 import { B2_TOPICS } from "./vocab-b2";
 import { BASIC_TOPICS } from "./vocab-basic";
 import { C1_TOPICS } from "./vocab-c1";
@@ -197,6 +199,8 @@ export const VOCAB_PACKS: VocabPack[] = [
     pairs: MORE_PAIRS,
     fillEmpty: true,
   },
+  // Đợt E: 150 từ A2, 150 từ B1
+  { id: "content-a2b1-2026-12", topics: [...A2_TOPICS, ...B1_TOPICS], fillEmpty: true },
 ];
 
 /** So sánh câu gõ lại: bỏ hoa/thường, dấu câu, khoảng trắng thừa */

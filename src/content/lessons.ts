@@ -3,8 +3,23 @@
  * Sau đó sửa ở Quản lý → Ngữ pháp / Đọc hiểu. Thêm nội dung: thêm gói mới vào cuối LESSON_PACKS.
  */
 import type { GrammarLesson, Reading } from "./lesson-parse";
+import { GRAMMAR_A1 } from "./lessons-grammar-a1";
+import { GRAMMAR_A2 } from "./lessons-grammar-a2";
+import { GRAMMAR_B1 } from "./lessons-grammar-b1";
+import { GRAMMAR_B2C1 } from "./lessons-grammar-b2c1";
+import { READINGS_A1, READINGS_A2 } from "./lessons-reading-a1a2";
+import { READINGS_B1 } from "./lessons-reading-b1";
+import { READINGS_B2, READINGS_C1 } from "./lessons-reading-b2c1";
 import { SAMPLE_GRAMMAR, SAMPLE_READINGS } from "./lessons-sample";
 
 export type LessonPack = { id: string; grammar?: GrammarLesson[]; readings?: Reading[] };
 
-export const LESSON_PACKS: LessonPack[] = [{ id: "lessons-sample-2026-12", grammar: SAMPLE_GRAMMAR, readings: SAMPLE_READINGS }];
+export const LESSON_PACKS: LessonPack[] = [
+  { id: "lessons-sample-2026-12", grammar: SAMPLE_GRAMMAR, readings: SAMPLE_READINGS },
+  // Đợt E: 36 bài ngữ pháp, 25 bài đọc (A1 → C1)
+  {
+    id: "lessons-content-2026-12",
+    grammar: [...GRAMMAR_A1, ...GRAMMAR_A2, ...GRAMMAR_B1, ...GRAMMAR_B2C1],
+    readings: [...READINGS_A1, ...READINGS_A2, ...READINGS_B1, ...READINGS_B2, ...READINGS_C1],
+  },
+];

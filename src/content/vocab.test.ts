@@ -74,4 +74,20 @@ describe("vocab content", () => {
     expect(allPairs.size).toBe(DEFAULT_PAIRS.length + (pack.pairs ?? []).length);
     expect(allPairs.size).toBeGreaterThanOrEqual(60);
   });
+
+  it("gói đợt E: A2, B1 đủ nội dung, không trùng từ trong cùng cấp", () => {
+    const pack = VOCAB_PACKS.find((p) => p.id === "content-a2b1-2026-12")!;
+    const all = (pack.topics ?? []).flatMap((t) => t.words.map((w) => ({ ...w, level: t.levelId })));
+    for (const w of all) {
+      expect(w.ipa, w.id).toBeTruthy();
+      expect(w.ipa, w.id).not.toMatch(/[\/ɡ]/);
+      expect(w.pos && w.emoji, w.id).toBeTruthy();
+      expect(w.example && w.exampleVi && w.exampleJa, w.id).toBeTruthy();
+    }
+    for (const lv of ["a2", "b1"]) {
+      const ens = all.filter((w) => w.level === lv).map((w) => w.en.toLowerCase());
+      expect(ens.length, lv).toBeGreaterThanOrEqual(150);
+      expect(ens.filter((e, i) => ens.indexOf(e) !== i), lv).toEqual([]);
+    }
+  });
 });
