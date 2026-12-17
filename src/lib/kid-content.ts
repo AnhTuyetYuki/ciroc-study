@@ -19,6 +19,9 @@ type ObjRow = {
   q: string | null;
   say: string | null;
   hidden: number;
+  video: string | null;
+  youtube: string | null;
+  display: string;
 };
 
 const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
@@ -45,6 +48,9 @@ function toObject(r: ObjRow): KidObject {
   if (r.sound) o.sound = JSON.parse(r.sound);
   if (r.q) o.q = JSON.parse(r.q);
   if (r.say) o.say = JSON.parse(r.say);
+  o.video = r.video;
+  o.youtube = r.youtube;
+  o.display = r.display === "video" && r.video ? "video" : r.display === "youtube" && r.youtube ? "youtube" : "image";
   return o;
 }
 
@@ -160,6 +166,33 @@ export function deleteObject(id: string): string[] {
   const images = collectImages("SELECT image FROM kid_objects WHERE id = ?", id);
   db().prepare("DELETE FROM kid_objects WHERE id = ?").run(id);
   return images;
+}
+
+/** Video tải lên của các đồ vật (để xóa file khi xóa đồ vật hoặc danh mục) */
+export function videosOf(where: { categoryId?: string; objectId?: string }): string[] {
+  const rows = where.objectId
+    ? db().prepare("SELECT video FROM kid_objects WHERE id = ?").all(where.objectId)
+    : db().prepare("SELECT video FROM kid_objects WHERE category_id = ?").all(where.categoryId ?? "");
+  return (rows as { video: string | null }[]).map((r) => r.video).filter((x): x is string => !!x);
+}
+
+/** Đặt video tải lên (null = bỏ). Trả về file cũ để xóa. */
+export function setVideo(id: string, video: string | null): string | null {
+  const old = db().prepare("SELECT video FROM kid_objects WHERE id = ?").get(id) as { video: string | null } | undefined;
+  db()
+    .prepare(`UPDATE kid_objects SET video = ?, display = CASE WHEN ? IS NOT NULL THEN 'video' WHEN display = 'video' THEN 'image' ELSE display END WHERE id = ?`)
+    .run(video, video, id);
+  return old?.video ?? null;
+}
+
+export function setYoutube(id: string, youtube: string | null) {
+  db()
+    .prepare(`UPDATE kid_objects SET youtube = ?, display = CASE WHEN ? IS NOT NULL THEN 'youtube' WHEN display = 'youtube' THEN 'image' ELSE display END WHERE id = ?`)
+    .run(youtube, youtube, id);
+}
+
+export function setDisplay(id: string, display: "image" | "video" | "youtube") {
+  db().prepare("UPDATE kid_objects SET display = ? WHERE id = ?").run(display, id);
 }
 
 /** Đặt ảnh (hoặc null = dùng lại emoji). Trả về ảnh cũ để xóa nếu không còn dùng. */

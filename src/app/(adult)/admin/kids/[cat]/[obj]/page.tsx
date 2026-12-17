@@ -7,6 +7,7 @@ import { pixabayConfigured } from "@/lib/pixabay";
 import { ConfirmButton } from "../../../forms";
 import { removeObject } from "../../actions";
 import { ImagePicker, ObjectForm } from "../../forms";
+import { VideoPicker } from "../../video-picker";
 
 export default async function KidObjectAdmin({ params }: PageProps<"/admin/kids/[cat]/[obj]">) {
   await requireUser(["admin"]);
@@ -29,6 +30,11 @@ export default async function KidObjectAdmin({ params }: PageProps<"/admin/kids/
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">Hình</h2>
         <ImagePicker kind="object" id={o.id} emoji={o.emoji} image={o.image ?? null} english={o.name.en} pixabay={pixabayConfigured()} />
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="text-xl font-bold">Video</h2>
+        <VideoPicker id={o.id} video={o.video ?? null} youtube={o.youtube ?? null} display={o.display ?? "image"} />
       </section>
 
       <section className="card space-y-3">

@@ -30,6 +30,7 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
 
 - **Khu bé: sửa ngay trên trang**, Quản lý → 📚 Nội dung khu bé: sửa tên 3 thứ tiếng, tiếng kêu, câu hỏi, cách đọc;
   thêm, ẩn, xóa, sắp xếp danh mục và đồ vật; đổi hình bằng cách tìm ảnh Pixabay hoặc tải ảnh từ máy lên.
+  Mỗi đồ vật gắn được video (tải lên MP4/WebM/MOV tối đa 50 MB, hoặc link YouTube) và chọn màn học hiện hình hay video.
   Nội dung nằm trong cơ sở dữ liệu; `src/content/kids.ts` chỉ là nội dung mặc định chép vào lần chạy đầu.
 - **Nhân vật**, Quản lý → 🧸 Nhân vật: đổi giọng Google, cao độ, tốc độ, độ trẻ (có nút nghe thử) và câu thoại chung
   của Kevin, Mai, Umi. Câu để trống thì nhân vật không nói, không chuyển động. Lưu xong trang tự tạo giọng AI cho câu mới.

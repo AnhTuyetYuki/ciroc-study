@@ -61,6 +61,11 @@ export const MIGRATIONS = [
 
   // 4: giọng và câu nói chung của từng nhân vật (Quản lý → Nhân vật). NULL = dùng mặc định trong code.
   `CREATE TABLE kid_characters (id TEXT PRIMARY KEY, voice TEXT, phrases TEXT);`,
+
+  // 5: video cho đồ vật khu bé: file tải lên, link YouTube, và chọn hiển thị hình hay video
+  `ALTER TABLE kid_objects ADD COLUMN video TEXT;
+   ALTER TABLE kid_objects ADD COLUMN youtube TEXT;
+   ALTER TABLE kid_objects ADD COLUMN display TEXT NOT NULL DEFAULT 'image';`,
 ];
 
 /**

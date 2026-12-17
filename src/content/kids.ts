@@ -26,8 +26,16 @@ export type KidObject = {
   say?: Partial<Tri>;
   /** ảnh thay cho emoji (tên file trong thư mục dữ liệu, phục vụ qua /media/img/…) */
   image?: string | null;
+  /** video tải lên (tên file trong thư mục dữ liệu, phục vụ qua /media/video/…) */
+  video?: string | null;
+  /** mã video YouTube (11 ký tự) */
+  youtube?: string | null;
+  /** màn học hiện gì: hình (mặc định), video tải lên, hay video YouTube */
+  display?: KidDisplay;
   hidden?: boolean;
 };
+
+export type KidDisplay = "image" | "video" | "youtube";
 
 export type KidCategory = {
   id: string;

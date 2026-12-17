@@ -9,13 +9,18 @@ export function dataDir(): string {
 }
 export const imagesDir = () => path.join(dataDir(), "media", "images");
 export const audioDataDir = () => path.join(dataDir(), "audio", "kids");
+export const videosDir = () => path.join(dataDir(), "media", "videos");
 /** Giọng AI tạo sẵn đi kèm code (npm run tts:build) */
 export const audioPublicDir = () => path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "audio", "kids");
 
 export const IMAGE_FILE = /^[0-9a-f-]{36}\.(png|jpg|webp|gif)$/;
 export const AUDIO_FILE = /^[0-9a-f]{16}\.mp3$/;
+export const VIDEO_FILE = /^[0-9a-f-]{36}\.(mp4|webm|mov)$/;
+/** Giới hạn dung lượng video tải lên */
+export const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 
 const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
+const VIDEO_MIME: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
 
 export function imageExt(mime: string): string | null {
   const m = mime.toLowerCase().split(";")[0].trim();
@@ -23,7 +28,8 @@ export function imageExt(mime: string): string | null {
 }
 
 export function mimeOf(file: string): string {
-  return MIME[file.split(".").pop() ?? ""] ?? "application/octet-stream";
+  const ext = file.split(".").pop() ?? "";
+  return MIME[ext] ?? VIDEO_MIME[ext] ?? "application/octet-stream";
 }
 
 /** Lưu ảnh, trả về tên file */
@@ -49,3 +55,16 @@ export function sniffImage(b: Buffer): string | null {
   }
   return null;
 }
+
+/** Nhận dạng video theo nội dung file: mp4 / mov (hộp "ftyp"), webm (EBML) */
+export function sniffVideo(b: Buffer): "mp4" | "webm" | "mov" | null {
+  if (b.length < 12) return null;
+  if (b.toString("ascii", 4, 8) === "ftyp") return b.toString("ascii", 8, 10) === "qt" ? "mov" : "mp4";
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webm";
+  return null;
+}
+
+export function deleteVideo(file: string | null | undefined) {
+  if (file && VIDEO_FILE.test(file)) fs.rmSync(path.join(/*turbopackIgnore: true*/ videosDir(), file), { force: true });
+}
+

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { spokenName, type KidCategory } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { NameCaptions } from "./captions";
+import { youtubeEmbed } from "@/lib/youtube";
 import { KidPicture } from "./kid-picture";
 import { CharacterButton } from "./character";
 import { useKid } from "./kid-context";
@@ -118,6 +119,21 @@ export function LearnView({ cat }: { cat: KidCategory }) {
             transition: animate ? "transform 200ms ease-out" : "none",
           }}
         >
+          {o.display === "video" && o.video ? (
+            <div key={o.id} data-no-drag className="w-[min(92vw,80dvh)] overflow-hidden rounded-[2rem] bg-black shadow-xl ring-8 ring-white">
+              <video src={`/media/video/${o.video}`} controls playsInline preload="metadata" aria-label={o.name.vi} className="aspect-video w-full" />
+            </div>
+          ) : o.display === "youtube" && o.youtube ? (
+            <div key={o.id} data-no-drag className="w-[min(92vw,80dvh)] overflow-hidden rounded-[2rem] bg-black shadow-xl ring-8 ring-white">
+              <iframe
+                src={youtubeEmbed(o.youtube)}
+                title={o.name.vi}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                className="aspect-video w-full"
+              />
+            </div>
+          ) : (
           <div
             role="img"
             aria-label={o.name.vi}
@@ -128,6 +144,7 @@ export function LearnView({ cat }: { cat: KidCategory }) {
               <KidPicture item={o} className="pointer-events-none h-full w-full drop-shadow-lg" />
             </span>
           </div>
+          )}
           {o.sound && <button
             type="button"
             data-no-drag

@@ -15,13 +15,18 @@ import {
   getKidObject,
   imageInUse,
   move,
+  setDisplay,
   setImage,
+  setVideo,
+  setYoutube,
   updateCategory,
   updateObject,
   type CategoryInput,
   type ObjectInput,
+  videosOf,
 } from "@/lib/kid-content";
-import { deleteImage, saveImage, sniffImage } from "@/lib/media";
+import { deleteImage, deleteVideo, saveImage, sniffImage } from "@/lib/media";
+import { youtubeId } from "@/lib/youtube";
 import { downloadPixabay, PIXABAY_TYPES, searchPixabay, type PixabayHit, type PixabayType } from "@/lib/pixabay";
 import { ensureAudio, type AudioResult } from "@/lib/tts-server";
 
@@ -103,7 +108,9 @@ export async function saveCategory(_p: KidFormState, f: FormData): Promise<KidFo
 
 export async function removeCategory(f: FormData) {
   await requireAdmin();
+  const videos = videosOf({ categoryId: str(f, "id") });
   for (const img of deleteCategory(str(f, "id"))) if (!imageInUse(img)) deleteImage(img);
+  videos.forEach(deleteVideo);
   refresh();
   redirect("/admin/kids");
 }
@@ -152,7 +159,9 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
 export async function removeObject(f: FormData) {
   await requireAdmin();
   const categoryId = str(f, "categoryId");
+  const videos = videosOf({ objectId: str(f, "id") });
   for (const img of deleteObject(str(f, "id"))) if (!imageInUse(img)) deleteImage(img);
+  videos.forEach(deleteVideo);
   refresh();
   redirect(`/admin/kids/${categoryId}`);
 }
@@ -233,4 +242,38 @@ export async function clearImage(kind: Kind, id: string): Promise<ImageResult> {
   if (!targetExists(kind, id)) return { error: "Không tìm thấy mục này." };
   applyImage(kind, id, null);
   return { ok: "Đã dùng lại emoji." };
+}
+
+// ── Video ───────────────────────────────────────────────────────────────────
+// (tải file video lên: route /upload/video, vì server action giới hạn 4 MB)
+
+export async function saveYoutube(id: string, link: string): Promise<ImageResult> {
+  await requireAdmin();
+  if (!getKidObject(id, { includeHidden: true })) return { error: "Không tìm thấy đồ vật." };
+  const yt = youtubeId(link);
+  if (!yt) return { error: "Link YouTube không đúng. Ví dụ: https://www.youtube.com/watch?v=… hoặc https://youtu.be/…" };
+  setYoutube(id, yt);
+  refresh();
+  return { ok: "Đã gắn video YouTube." };
+}
+
+export async function clearVideo(id: string, which: "video" | "youtube"): Promise<ImageResult> {
+  await requireAdmin();
+  if (!getKidObject(id, { includeHidden: true })) return { error: "Không tìm thấy đồ vật." };
+  if (which === "video") deleteVideo(setVideo(id, null));
+  else setYoutube(id, null);
+  refresh();
+  return { ok: which === "video" ? "Đã xóa video." : "Đã bỏ link YouTube." };
+}
+
+export async function chooseDisplay(id: string, display: string): Promise<ImageResult> {
+  await requireAdmin();
+  const found = getKidObject(id, { includeHidden: true });
+  if (!found) return { error: "Không tìm thấy đồ vật." };
+  const o = found.object;
+  if (display === "video" && !o.video) return { error: "Chưa có video tải lên." };
+  if (display === "youtube" && !o.youtube) return { error: "Chưa có link YouTube." };
+  setDisplay(id, display === "video" || display === "youtube" ? display : "image");
+  refresh();
+  return { ok: "Đã đổi." };
 }
