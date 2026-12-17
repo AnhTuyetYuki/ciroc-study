@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CharacterArt, CHARACTER_INFO } from "@/components/kids/character-art";
 import { defaultPhrases } from "@/content/kids";
+import { PageHead } from "@/components/page-head";
+import { SaveBar } from "@/components/save-bar";
 import { requireUser } from "@/lib/auth";
 import { getCharacters } from "@/lib/kid-characters";
 import { CHARACTER_IDS, type CharacterId } from "@/lib/kid-settings";
@@ -24,18 +25,17 @@ export default async function CharacterPage({ params }: PageProps<"/admin/charac
   const missing = missingAudio(c).length;
   const pick = ({ voice, pitch, speakingRate, playbackRate }: typeof def) => ({ voice, pitch, speakingRate, playbackRate });
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <CharacterArt id={c} className="h-24 w-20 shrink-0" />
-        <div>
-          <Link href="/admin/characters" className="text-sm text-slate-500 hover:underline">
-            ← Nhân vật
-          </Link>
-          <h1 className="text-3xl font-extrabold">{info.name}</h1>
-          <p className="text-sm text-slate-500">Nói {LANG_NAME[info.lang]}</p>
-        </div>
-      </div>
-
+    <div>
+      <PageHead
+        back={{ href: "/admin/characters", label: "Nhân vật" }}
+        title={
+          <span className="flex items-center gap-2">
+            <CharacterArt id={c} className="h-10 w-8 shrink-0" /> {info.name}
+          </span>
+        }
+        sub={`Nói ${LANG_NAME[info.lang]}`}
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-bold">🎙️ Giọng</h2>
@@ -58,6 +58,8 @@ export default async function CharacterPage({ params }: PageProps<"/admin/charac
         </p>
         <PhrasesForm id={c} lang={info.lang} current={ch.phrases} defaults={defaultPhrases(c)} />
       </section>
+      </div>
+      <SaveBar back={{ href: "/admin/characters", label: "Nhân vật" }} />
     </div>
   );
 }

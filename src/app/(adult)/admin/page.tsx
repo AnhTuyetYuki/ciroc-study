@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PageHead } from "@/components/page-head";
+import { SaveBar } from "@/components/save-bar";
 import { requireUser } from "@/lib/auth";
 import { stickerCounts } from "@/lib/kids-data";
 import { AVATARS, listUsers, ROLE_LABEL } from "@/lib/users";
@@ -10,9 +12,10 @@ export default async function AdminPage() {
   const users = listUsers();
   const stickers = stickerCounts();
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-extrabold">⚙️ Quản lý</h1>
-
+    <div>
+      <PageHead title="⚙️ Quản lý" />
+      <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-3">
       <Link href="/admin/kids" className="card flex items-center gap-3 hover:bg-amber-50">
         <span className="text-4xl">📚</span>
         <span className="flex-1">
@@ -39,9 +42,11 @@ export default async function AdminPage() {
         </span>
         <span className="text-slate-400">›</span>
       </Link>
+      </div>
 
       <section className="space-y-3">
         <h2 className="text-xl font-bold">Tài khoản gia đình</h2>
+        <div className="grid items-start gap-3 lg:grid-cols-2">
         {users.map((u) => (
           <details key={u.id} className="card">
             <summary className="flex cursor-pointer list-none items-center gap-3">
@@ -74,12 +79,16 @@ export default async function AdminPage() {
             </div>
           </details>
         ))}
+        </div>
       </section>
 
-      <section className="card space-y-3">
-        <h2 className="text-xl font-bold">Thêm tài khoản</h2>
-        <UserForm avatars={AVATARS} />
-      </section>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <details className="card">
+        <summary className="cursor-pointer text-xl font-bold">＋ Thêm tài khoản</summary>
+        <div className="mt-3">
+          <UserForm avatars={AVATARS} />
+        </div>
+      </details>
 
       <section className="card space-y-2 text-sm text-slate-600">
         <h2 className="text-base font-bold text-slate-800">Cách dùng khu bé trên iPad</h2>
@@ -90,6 +99,9 @@ export default async function AdminPage() {
           <li>Nên thêm trang vào màn hình chính (Chia sẻ → Thêm vào MH chính) và bật <b>Truy cập được hướng dẫn</b> của iPad để bé không thoát ra ứng dụng khác.</li>
         </ol>
       </section>
+      </div>
+      </div>
+      <SaveBar />
     </div>
   );
 }

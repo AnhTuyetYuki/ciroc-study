@@ -38,7 +38,7 @@ function Hidden({ v, label }: { v: Record<string, string>; label: string }) {
 
 function Submit({ pending, isNew, addLabel }: { pending: boolean; isNew: boolean; addLabel: string }) {
   return (
-    <button disabled={pending} className="btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
+    <button disabled={pending} className={`btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50 ${isNew ? "" : "save-own"}`}>
       {pending ? "Đang lưu…" : isNew ? addLabel : "Lưu"}
     </button>
   );
@@ -50,7 +50,7 @@ export function LevelForm({ level }: { level?: { id: string; code: string; name:
   const [state, action, pending] = useActionState(saveLevel, null);
   const v: Record<string, string> = { ...(level && { code: level.code, name_vi: level.name.vi, name_ja: level.name.ja, ...on(level.hidden) }), ...state?.values };
   return (
-    <form action={action} key={JSON.stringify(state?.values ?? null)} className="space-y-3">
+    <form action={action} key={JSON.stringify(state?.values ?? null)} {...(level && { "data-save": "" })} data-pending={pending} className="space-y-3">
       {level && <input type="hidden" name="id" value={level.id} />}
       <div className="grid gap-3 sm:grid-cols-[8rem_1fr_1fr]">
         <Field name="code" label="Tên (A1, B2…)" v={v} required />
@@ -68,7 +68,7 @@ export function TopicForm({ levelId, levels, topic }: { levelId: string; levels:
   const [state, action, pending] = useActionState(saveTopic, null);
   const v: Record<string, string> = { levelId, ...(topic && { title_en: topic.title.en, title_vi: topic.title.vi, title_ja: topic.title.ja, emoji: topic.emoji, ...on(topic.hidden) }), ...state?.values };
   return (
-    <form action={action} key={JSON.stringify(state?.values ?? null)} className="space-y-3">
+    <form action={action} key={JSON.stringify(state?.values ?? null)} {...(topic && { "data-save": "" })} data-pending={pending} className="space-y-3">
       {topic && <input type="hidden" name="id" value={topic.id} />}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field name="title_en" label="Tên tiếng Anh" v={v} required lang="en" />
@@ -118,7 +118,7 @@ export function WordForm({ topicId, word }: { topicId: string; word?: VocabWord 
     ...(word ? state?.values : keep),
   };
   return (
-    <form action={action} key={JSON.stringify(state ?? null)} className="space-y-3">
+    <form action={action} key={JSON.stringify(state ?? null)} {...(word && { "data-save": "" })} data-pending={pending} className="space-y-3">
       {word && <input type="hidden" name="id" value={word.id} />}
       <input type="hidden" name="topicId" value={topicId} />
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_7rem_5rem]">
@@ -163,7 +163,7 @@ export function IpaForm({ sound }: { sound?: IpaSound }) {
     ...state?.values,
   };
   return (
-    <form action={action} key={JSON.stringify(state?.values ?? null)} className="space-y-3">
+    <form action={action} key={JSON.stringify(state?.values ?? null)} {...(sound && { "data-save": "" })} data-pending={pending} className="space-y-3">
       {sound && <input type="hidden" name="id" value={sound.id} />}
       <div className="flex flex-wrap items-end gap-3">
         <label className="block text-sm font-bold">
@@ -199,7 +199,7 @@ export function PairsForm({ pairs }: { pairs: IpaPair[] }) {
   const [state, action, pending] = useActionState(savePairs, null);
   const text = state?.values?.pairs ?? pairs.map((p) => `${p.hidden ? "# " : ""}${p.a} /${p.aIpa}/ | ${p.b} /${p.bIpa}/ | ${p.sounds}`).join("\n");
   return (
-    <form action={action} key={JSON.stringify(state ?? null)} className="space-y-3">
+    <form action={action} key={JSON.stringify(state ?? null)} data-save="" data-pending={pending} className="space-y-3">
       <p className="text-xs text-slate-500">
         Mỗi dòng một cặp: <code className="font-mono">ship /ʃɪp/ | sheep /ʃip/ | ɪ / i</code>. Phần cuối là hai âm được so sánh (dùng để hiện cặp ở trang của âm đó). Thêm # ở đầu dòng để ẩn.
       </p>

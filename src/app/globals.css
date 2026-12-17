@@ -101,3 +101,8 @@ body {
     radial-gradient(circle at 50% 100%, #fbcfe8 0, transparent 45%),
     #fff7ed;
 }
+
+/* Trang có thanh Lưu chung (SaveBar): ẩn nút Lưu riêng của từng form sửa */
+:root:has(.save-bar) form[data-save] .save-own {
+  display: none;
+}

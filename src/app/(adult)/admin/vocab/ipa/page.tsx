@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { IPA_KIND_LABEL, type IpaKind } from "@/content/vocab";
+import { PageHead } from "@/components/page-head";
+import { SaveBar } from "@/components/save-bar";
 import { requireUser } from "@/lib/auth";
 import { listIpa, listPairs } from "@/lib/vocab";
 import { IpaForm, PairsForm } from "../forms";
@@ -9,13 +11,10 @@ export default async function IpaAdmin() {
   await requireUser(["admin"]);
   const sounds = listIpa({ includeHidden: true });
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/admin/vocab" className="text-sm text-slate-500 hover:underline">
-          ← Từ vựng
-        </Link>
-        <h1 className="text-3xl font-extrabold">🔤 Phát âm IPA</h1>
-      </div>
+    <div>
+      <PageHead back={{ href: "/admin/vocab", label: "Từ vựng" }} title="🔤 Phát âm IPA" sub={`${sounds.length} âm`} />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <div className="space-y-4">
       {(Object.keys(IPA_KIND_LABEL) as IpaKind[]).map((k) => {
         const list = sounds.filter((s) => s.kind === k);
         return (
@@ -23,11 +22,11 @@ export default async function IpaAdmin() {
             <h2 className="text-xl font-bold">
               {IPA_KIND_LABEL[k].vi} ({list.length})
             </h2>
-            <ul className="card divide-y divide-slate-100 py-1">
+            <ul className="grid gap-x-4 rounded-2xl bg-white px-3 py-1 shadow-sm ring-1 ring-black/5 md:grid-cols-2">
               {list.map((s) => {
                 const i = sounds.indexOf(s);
                 return (
-                  <li key={s.id} className={`flex items-center gap-3 py-2 ${s.hidden ? "opacity-60" : ""}`}>
+                  <li key={s.id} className={`flex items-center gap-3 border-b border-slate-100 py-1.5 ${s.hidden ? "opacity-60" : ""}`}>
                     <VocabMove kind="ipa" id={s.id} first={i === 0} last={i === sounds.length - 1} />
                     <span className="w-16 font-mono text-2xl font-bold text-sky-700">/{s.symbol}/</span>
                     <Link href={`/admin/vocab/ipa/${s.id}`} className="min-w-0 flex-1 hover:underline">
@@ -51,10 +50,13 @@ export default async function IpaAdmin() {
           <IpaForm />
         </div>
       </details>
+      </div>
       <section className="card space-y-2">
         <h2 className="text-xl font-bold">👂 Cặp từ dễ nhầm</h2>
         <PairsForm pairs={listPairs({ includeHidden: true })} />
       </section>
+      </div>
+      <SaveBar back={{ href: "/admin/vocab", label: "Từ vựng" }} />
     </div>
   );
 }

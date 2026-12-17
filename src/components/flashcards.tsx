@@ -50,8 +50,8 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
+    <div className="mx-auto max-w-2xl space-y-5 pt-2">
+      <div className="sticky top-12 z-20 -mx-2 flex items-center gap-3 bg-amber-50/95 px-2 py-2 backdrop-blur">
         <Link href={backHref} className="text-2xl text-slate-400" aria-label="Thoát">
           ✕
         </Link>
@@ -107,7 +107,7 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
 
 export function Empty({ backHref }: { backHref: string }) {
   return (
-    <div className="card mt-8 text-center">
+    <div className="card mx-auto mt-8 max-w-2xl text-center">
       <div className="text-6xl">🎉</div>
       <p className="mt-4 text-xl font-bold">Không có từ nào cần ôn lúc này!</p>
       <Link href={backHref} className="btn mt-6 bg-slate-100">

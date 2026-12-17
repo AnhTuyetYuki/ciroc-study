@@ -42,7 +42,7 @@ export function PairsPractice({ pairs, title, scope, backHref, againHref }: { pa
   if (!rounds) return null;
   if (!rounds.length)
     return (
-      <div className="card text-center">
+      <div className="card mx-auto mt-6 max-w-2xl text-center">
         <p>Chưa có cặp từ nào.</p>
         <Link href={backHref} className="btn mt-4 bg-slate-100">
           Quay lại
@@ -59,8 +59,8 @@ export function PairsPractice({ pairs, title, scope, backHref, againHref }: { pa
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
+    <div className="mx-auto max-w-2xl space-y-5 pt-2">
+      <div className="sticky top-12 z-20 -mx-2 flex items-center gap-3 bg-amber-50/95 px-2 py-2 backdrop-blur">
         <Link href={backHref} className="text-2xl text-slate-400" aria-label="Thoát">
           ✕
         </Link>

@@ -1,4 +1,5 @@
 import { Ipa, Meaning } from "@/components/meaning";
+import { PageHead } from "@/components/page-head";
 import { SpeakButton } from "@/components/speak-button";
 import { requireUser } from "@/lib/auth";
 import { getStats, hardWords, quizHistory, type QuizKind } from "@/lib/data";
@@ -25,8 +26,9 @@ export default async function StatsPage() {
   const hard = hardWords(user.id);
   const history = quizHistory(user.id);
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-extrabold">📊 Thống kê</h1>
+    <div>
+      <PageHead title="📊 Thống kê" />
+      <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["🔥", s.streak, "ngày liên tục"],
@@ -34,7 +36,7 @@ export default async function StatsPage() {
           ["🎯", s.accuracy === null ? "–" : `${Math.round(s.accuracy * 100)}%`, "trả lời đúng"],
           ["✍️", s.answers, "câu đã trả lời"],
         ].map(([icon, v, label]) => (
-          <div key={label} className="card text-center">
+          <div key={label} className="card py-3 text-center">
             <div className="text-2xl font-extrabold">
               {icon} {v}
             </div>
@@ -43,6 +45,7 @@ export default async function StatsPage() {
         ))}
       </div>
 
+      <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <section className="card space-y-3">
         <h2 className="text-lg font-bold">Theo cấp độ</h2>
         {s.levels
@@ -108,6 +111,8 @@ export default async function StatsPage() {
           </table>
         )}
       </section>
+      </div>
+      </div>
     </div>
   );
 }

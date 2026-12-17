@@ -15,7 +15,7 @@ export function Finish({ correct, total, backHref, againHref }: {
   const msg = stars === 3 ? "Excellent!" : stars === 2 ? "Great job!" : "Good try!";
   useEffect(() => speak(msg, 0.9), [msg]);
   return (
-    <div className="card pop mt-8 text-center">
+    <div className="card pop mx-auto mt-8 max-w-2xl text-center">
       <div className="text-6xl">{"⭐".repeat(stars)}</div>
       <h2 className="mt-4 text-3xl font-extrabold">{msg}</h2>
       <p className="mt-2 text-lg text-slate-600">Đúng ngay lần đầu: {correct}/{total}</p>

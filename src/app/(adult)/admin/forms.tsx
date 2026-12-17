@@ -19,10 +19,10 @@ export function UserForm({ user, avatars }: { user?: User; avatars: string[] }) 
   // Báo lỗi thì giữ lại những gì đã nhập (form tự xóa sau mỗi lần gửi)
   const v = { ...(user && { name: user.name, loginId: user.loginId, role: user.role, explain: user.explain }), ...state?.values };
   return (
-    <form action={action} key={JSON.stringify(state)} className="space-y-3">
+    <form action={action} key={JSON.stringify(state)} {...(user && { "data-save": "" })} data-pending={pending} className="space-y-3">
       {user && <input type="hidden" name="id" value={user.id} />}
       <input type="hidden" name="avatar" value={avatar} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <label className="block text-sm">
           Tên hiển thị
           <input name="name" required maxLength={20} defaultValue={v.name} className={input} />
@@ -54,7 +54,7 @@ export function UserForm({ user, avatars }: { user?: User; avatars: string[] }) 
           <input name="password" type="password" autoComplete="new-password" required={!user} className={input} />
         </label>
       </div>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hình đại diện">
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hình đại diện" data-dirty-on-click>
         {avatars.map((a) => (
           <button
             key={a}
@@ -70,7 +70,7 @@ export function UserForm({ user, avatars }: { user?: User; avatars: string[] }) 
       </div>
       {state?.error && <p className="text-rose-600" role="alert">{state.error}</p>}
       {state?.ok && <p className="text-emerald-600" role="status">{state.ok}</p>}
-      <button disabled={pending} className="btn bg-amber-400 text-white hover:bg-amber-500 disabled:opacity-50">
+      <button disabled={pending} className={`btn bg-amber-400 text-white hover:bg-amber-500 disabled:opacity-50 ${user ? "save-own" : ""}`}>
         {user ? "Lưu" : "Thêm"}
       </button>
     </form>

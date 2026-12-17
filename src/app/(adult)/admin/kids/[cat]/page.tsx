@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { KidPicture } from "@/components/kids/kid-picture";
+import { PageHead } from "@/components/page-head";
+import { SaveBar } from "@/components/save-bar";
 import { requireUser } from "@/lib/auth";
 import { getKidCategory } from "@/lib/kid-content";
 import { pixabayConfigured } from "@/lib/pixabay";
@@ -15,19 +17,20 @@ export default async function KidCategoryAdmin({ params }: PageProps<"/admin/kid
   const cat = getKidCategory(id, { includeHidden: true });
   if (!cat) notFound();
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/admin/kids" className="text-sm text-slate-500 hover:underline">
-          ← Nội dung khu bé
-        </Link>
-        <h1 className="flex items-center gap-2 text-3xl font-extrabold">
-          <KidPicture item={cat} className="h-10 w-10" /> {cat.name.vi}
-        </h1>
-      </div>
-
+    <div>
+      <PageHead
+        back={{ href: "/admin/kids", label: "Nội dung khu bé" }}
+        title={
+          <span className="flex items-center gap-2">
+            <KidPicture item={cat} className="h-8 w-8" /> {cat.name.vi}
+          </span>
+        }
+        sub={`${cat.objects.length} đồ vật`}
+      />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">Đồ vật ({cat.objects.length})</h2>
-        <ul className="space-y-2">
+        <ul className="grid gap-2 md:grid-cols-2">
           {cat.objects.map((o, i) => (
             <li key={o.id} className={`flex items-center gap-3 rounded-2xl bg-amber-50/60 p-2 ${o.hidden ? "opacity-60" : ""}`}>
               <MoveButtons kind="object" id={o.id} first={i === 0} last={i === cat.objects.length - 1} />
@@ -58,6 +61,7 @@ export default async function KidCategoryAdmin({ params }: PageProps<"/admin/kid
         </details>
       </section>
 
+      <div className="space-y-4">
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">Hình danh mục</h2>
         <ImagePicker kind="category" id={cat.id} emoji={cat.emoji} image={cat.image ?? null} english={cat.name.en} pixabay={pixabayConfigured()} />
@@ -67,13 +71,16 @@ export default async function KidCategoryAdmin({ params }: PageProps<"/admin/kid
         <h2 className="text-xl font-bold">Thông tin danh mục</h2>
         <CategoryForm category={cat} />
       </section>
+      </div>
+      </div>
 
-      <form action={removeCategory} className="text-right">
+      <form action={removeCategory} className="mt-4 text-right">
         <input type="hidden" name="id" value={cat.id} />
         <ConfirmButton message={`Xóa danh mục ${cat.name.vi} và ${cat.objects.length} đồ vật trong đó? Nhãn dán bé đã nhận ở danh mục này cũng không còn hiện. Nếu chỉ muốn tạm cất đi, hãy chọn "Ẩn".`}>
           Xóa danh mục
         </ConfirmButton>
       </form>
+      <SaveBar back={{ href: "/admin/kids", label: "Nội dung khu bé" }} />
     </div>
   );
 }

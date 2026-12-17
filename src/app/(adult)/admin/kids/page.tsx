@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { KidPicture } from "@/components/kids/kid-picture";
 import { ASK_THE } from "@/content/kids";
+import { PageHead } from "@/components/page-head";
 import { requireUser } from "@/lib/auth";
 import { listKidCategories } from "@/lib/kid-content";
 import { pixabayConfigured } from "@/lib/pixabay";
@@ -13,14 +14,8 @@ export default async function KidContentPage() {
   const categories = listKidCategories({ includeHidden: true });
   const missing = missingAudio().length;
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/admin" className="text-sm text-slate-500 hover:underline">
-          ← Quản lý
-        </Link>
-        <h1 className="text-3xl font-extrabold">📚 Nội dung khu bé</h1>
-        <p className="text-sm text-slate-500">Sửa tên, đổi hình, thêm hoặc ẩn danh mục và đồ vật. Thay đổi hiện ngay ở khu bé.</p>
-      </div>
+    <div className="space-y-4">
+      <PageHead back={{ href: "/admin", label: "Quản lý" }} title="📚 Nội dung khu bé" sub="Sửa tên, đổi hình, thêm hoặc ẩn. Thay đổi hiện ngay ở khu bé." />
 
       <section className="card space-y-2 text-sm">
         <h2 className="text-base font-bold">Trạng thái</h2>
@@ -35,7 +30,7 @@ export default async function KidContentPage() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-bold">Danh mục</h2>
-        <ul className="space-y-2">
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {categories.map((c, i) => (
             <li key={c.id} className={`card flex items-center gap-3 py-3 ${c.hidden ? "opacity-60" : ""}`}>
               <MoveButtons kind="category" id={c.id} first={i === 0} last={i === categories.length - 1} />

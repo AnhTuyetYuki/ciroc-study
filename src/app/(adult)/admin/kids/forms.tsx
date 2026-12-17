@@ -97,7 +97,7 @@ export function CategoryForm({ category }: { category: CategoryValues }) {
     ...state?.values,
   };
   return (
-    <form action={action} key={JSON.stringify(state?.values ?? null)} className="space-y-4">
+    <form action={action} key={JSON.stringify(state?.values ?? null)} {...(category.id && { "data-save": "" })} data-pending={pending} className="space-y-4">
       {category.id && <input type="hidden" name="id" value={category.id} />}
       <TriInput prefix="name" label="Tên danh mục" values={v} required />
       <div className="flex flex-wrap items-end gap-4">
@@ -116,7 +116,7 @@ export function CategoryForm({ category }: { category: CategoryValues }) {
       />
       <HiddenField checked={v.hidden === "on"} label="Ẩn danh mục này khỏi khu bé" />
       <Status state={state} />
-      <button disabled={pending} className="btn bg-amber-400 text-white hover:bg-amber-500 disabled:opacity-50">
+      <button disabled={pending} className={`btn bg-amber-400 text-white hover:bg-amber-500 disabled:opacity-50 ${category.id ? "save-own" : ""}`}>
         {pending ? "Đang lưu…" : category.id ? "Lưu" : "Thêm danh mục"}
       </button>
     </form>
@@ -146,7 +146,7 @@ export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValu
     ...state?.values,
   };
   return (
-    <form action={action} key={JSON.stringify(state?.values ?? null)} className="space-y-4">
+    <form action={action} key={JSON.stringify(state?.values ?? null)} {...(object.id && { "data-save": "" })} data-pending={pending} className="space-y-4">
       {object.id && <input type="hidden" name="id" value={object.id} />}
       <input type="hidden" name="categoryId" value={object.categoryId} />
       <TriInput prefix="name" label="Tên" values={v} required />
@@ -171,7 +171,7 @@ export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValu
         </>
       )}
       <Status state={state} />
-      <button disabled={pending} className="btn bg-amber-400 text-white hover:bg-amber-500 disabled:opacity-50">
+      <button disabled={pending} className={`btn bg-amber-400 text-white hover:bg-amber-500 disabled:opacity-50 ${object.id ? "save-own" : ""}`}>
         {pending ? "Đang lưu và tạo giọng…" : object.id ? "Lưu" : "Thêm đồ vật"}
       </button>
     </form>

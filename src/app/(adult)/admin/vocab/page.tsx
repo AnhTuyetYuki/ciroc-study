@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PageHead } from "@/components/page-head";
+import { SaveBar } from "@/components/save-bar";
 import { requireUser } from "@/lib/auth";
 import { ADULT_VOICE } from "@/lib/kid-voices.mjs";
 import { getAdultVoice, listGoogleVoices, missingWordAudio, ttsConfigured } from "@/lib/tts-server";
@@ -16,14 +18,18 @@ export default async function VocabAdmin() {
   const voices = await listGoogleVoices("en-US").catch(() => []);
   const pick = (x: { voice: string; pitch: number; speakingRate: number; playbackRate: number }) => ({ voice: x.voice, pitch: x.pitch, speakingRate: x.speakingRate, playbackRate: x.playbackRate });
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/admin" className="text-sm text-slate-500 hover:underline">
-          ← Quản lý
-        </Link>
-        <h1 className="text-3xl font-extrabold">📗 Từ vựng</h1>
-        <p className="text-sm text-slate-500">Cấp độ, chủ đề, từ, phát âm IPA và cặp từ của khu người lớn.</p>
-      </div>
+    <div>
+      <PageHead
+        back={{ href: "/admin", label: "Quản lý" }}
+        title="📗 Từ vựng"
+        sub="Cấp độ, chủ đề, từ, IPA và giọng đọc của khu người lớn"
+        actions={
+          <Link href="/admin/vocab/ipa" className="btn bg-white px-4 py-2 text-base ring-1 ring-amber-200 hover:bg-amber-100">
+            🔤 IPA ({listIpa({ includeHidden: true }).length} âm · {listPairs({ includeHidden: true }).length} cặp)
+          </Link>
+        }
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
 
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">🎙️ Giọng đọc</h2>
@@ -56,7 +62,7 @@ export default async function VocabAdmin() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-bold">Cấp độ</h2>
-        <ul className="space-y-2">
+        <ul className="grid gap-2 sm:grid-cols-2">
           {levels.map((l, i) => {
             const words = l.topics.reduce((s, t) => s + t.words.length, 0);
             return (
@@ -83,17 +89,8 @@ export default async function VocabAdmin() {
           </div>
         </details>
       </section>
-
-      <Link href="/admin/vocab/ipa" className="card flex items-center gap-3 hover:bg-amber-50">
-        <span className="text-4xl">🔤</span>
-        <span className="flex-1">
-          <span className="block text-lg font-bold">Phát âm IPA và cặp từ</span>
-          <span className="block text-sm text-slate-500">
-            {listIpa({ includeHidden: true }).length} âm · {listPairs({ includeHidden: true }).length} cặp từ
-          </span>
-        </span>
-        <span className="text-slate-400">›</span>
-      </Link>
+      </div>
+      <SaveBar />
     </div>
   );
 }

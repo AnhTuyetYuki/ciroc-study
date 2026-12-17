@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CharacterArt, CHARACTER_INFO } from "@/components/kids/character-art";
 import { PHRASE_KEYS } from "@/content/kids";
+import { PageHead } from "@/components/page-head";
 import { requireUser } from "@/lib/auth";
 import { getCharacters } from "@/lib/kid-characters";
 import { CHARACTER_IDS } from "@/lib/kid-settings";
@@ -10,15 +11,9 @@ export default async function CharactersPage() {
   await requireUser(["admin"]);
   const chars = getCharacters();
   return (
-    <div className="space-y-6">
-      <div>
-        <Link href="/admin" className="text-sm text-slate-500 hover:underline">
-          ← Quản lý
-        </Link>
-        <h1 className="text-3xl font-extrabold">🧸 Nhân vật</h1>
-        <p className="text-sm text-slate-500">Đổi giọng và câu thoại của Kevin, Mai, Umi. Câu để trống thì nhân vật không nói và không chuyển động.</p>
-      </div>
-      <ul className="space-y-3">
+    <div className="space-y-4">
+      <PageHead back={{ href: "/admin", label: "Quản lý" }} title="🧸 Nhân vật" sub="Đổi giọng và câu thoại. Câu để trống thì nhân vật không nói, không chuyển động." />
+      <ul className="grid gap-3 lg:grid-cols-3">
         {CHARACTER_IDS.map((c) => {
           const info = CHARACTER_INFO[c];
           const ch = chars[c];

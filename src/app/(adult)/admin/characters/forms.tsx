@@ -62,7 +62,7 @@ export function VoiceForm({
   }
 
   return (
-    <form ref={form} action={action} key={JSON.stringify(state?.values ?? null)} className="space-y-4">
+    <form ref={form} action={action} key={JSON.stringify(state?.values ?? null)} data-save="" data-pending={pending} className="space-y-4">
       <input type="hidden" name="id" value={id} />
       <label className="block text-sm font-bold">
         Giọng Google ({lang})
@@ -100,7 +100,7 @@ export function VoiceForm({
         <button type="button" onClick={listen} disabled={listening} className="btn bg-sky-400 px-4 py-2 text-base text-white hover:bg-sky-500 disabled:opacity-50">
           {listening ? "Đang tạo…" : "▶️ Nghe thử"}
         </button>
-        <button disabled={pending} className="btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
+        <button disabled={pending} className="save-own btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
           {pending ? "Đang lưu và tạo giọng…" : "Lưu giọng"}
         </button>
       </div>
@@ -115,8 +115,9 @@ export function PhrasesForm({ id, lang, current, defaults }: { id: string; lang:
   const [state, action, pending] = useActionState(savePhrases, null);
   const v = { ...current, ...state?.values } as Record<PhraseKey, string>;
   return (
-    <form action={action} key={JSON.stringify(state?.values ?? null)} className="space-y-3">
+    <form action={action} key={JSON.stringify(state?.values ?? null)} data-save="" data-pending={pending} className="space-y-3">
       <input type="hidden" name="id" value={id} />
+      <div className="grid gap-3 md:grid-cols-2">
       {PHRASE_KEYS.map((k) => (
         <label key={k} className="block text-sm font-bold">
           {PHRASE_LABELS[k]}
@@ -124,8 +125,9 @@ export function PhrasesForm({ id, lang, current, defaults }: { id: string; lang:
           {defaults[k] && defaults[k] !== v[k] && <span className="text-xs font-normal text-slate-500">Mặc định: {defaults[k]}</span>}
         </label>
       ))}
+      </div>
       <Status state={state} />
-      <button disabled={pending} className="btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
+      <button disabled={pending} className="save-own btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
         {pending ? "Đang lưu…" : "Lưu câu thoại"}
       </button>
     </form>

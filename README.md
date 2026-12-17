@@ -48,6 +48,9 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
   Nội dung mặc định: A1 ~310 từ (`vocab-basic.ts`, `vocab-a1.ts`), B2 150 và C1 135 từ/cụm từ (`vocab-b2.ts`, `vocab-c1.ts`),
   hướng dẫn 44 âm và 64 cặp từ (`vocab-ipa.ts`). Mỗi "gói" trong `src/content/vocab.ts` chỉ chép vào cơ sở dữ liệu một lần;
   gói sau chỉ điền ô còn trống, không ghi đè chỗ đã sửa trên trang.
+- **Lưu trong trang Quản lý**: các trang sửa có thanh dính ở cuối màn hình với nút **💾 Lưu** chung (lưu mọi phần đã sửa
+  trên trang) và nút quay lại; phím tắt Ctrl + S (⌘S). Rời trang khi còn thay đổi chưa lưu thì trang hỏi lại.
+  Trong code: form sửa có `data-save` + `data-pending`, trang đặt `<SaveBar />` làm phần tử cuối (`src/components/save-bar.tsx`).
 - Thêm emoji mới vào nội dung mặc định thì chạy `npm run sync:emoji` để chép hình vào `public/twemoji/`.
 - Không đổi id đã dùng (tiến độ và nhãn dán lưu theo id). `npm test` kiểm tra nội dung (đủ 3 thứ tiếng, có hình…).
 

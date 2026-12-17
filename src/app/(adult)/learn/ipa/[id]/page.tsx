@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { IPA_KIND_LABEL, showJa, showVi } from "@/content/vocab";
 import { Ipa, Meaning } from "@/components/meaning";
+import { PageHead } from "@/components/page-head";
 import { SpeakButton } from "@/components/speak-button";
 import { requireUser } from "@/lib/auth";
 import { getIpa, pairsForSound } from "@/lib/vocab";
@@ -14,14 +15,21 @@ export default async function IpaSoundPage({ params }: PageProps<"/learn/ipa/[id
   const pairs = pairsForSound(s.symbol);
   const howto = (showVi(e) && s.howtoVi) || (showJa(e) && s.howtoJa);
   return (
-    <div className="space-y-6">
-      <Link href="/learn/ipa" className="text-slate-500">
-        ← IPA
-      </Link>
-      <div className="flex items-center gap-4">
-        <div className="font-mono text-6xl font-bold text-sky-700">/{s.symbol}/</div>
-        <Meaning vi={IPA_KIND_LABEL[s.kind].vi} ja={IPA_KIND_LABEL[s.kind].ja} explain={e} className="text-slate-500" />
-      </div>
+    <div>
+      <PageHead
+        back={{ href: "/learn/ipa", label: "IPA" }}
+        title={<span className="font-mono text-sky-700">/{s.symbol}/</span>}
+        sub={<Meaning vi={IPA_KIND_LABEL[s.kind].vi} ja={IPA_KIND_LABEL[s.kind].ja} explain={e} />}
+        actions={
+          pairs.length > 0 && (
+            <Link href={`/learn/ipa/pairs?sound=${s.id}`} className="btn bg-violet-400 px-4 py-2 text-white hover:bg-violet-500">
+              👂 Luyện cặp từ
+            </Link>
+          )
+        }
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="space-y-4">
 
       <section className="card space-y-2">
         <h2 className="text-lg font-bold">👄 Cách phát âm</h2>
@@ -52,7 +60,9 @@ export default async function IpaSoundPage({ params }: PageProps<"/learn/ipa/[id
           )}
         </section>
       )}
+      </div>
 
+      <div className="space-y-4">
       <section className="card space-y-2">
         <h2 className="text-lg font-bold">🔊 Từ ví dụ</h2>
         <ul className="divide-y divide-slate-100">
@@ -81,11 +91,10 @@ export default async function IpaSoundPage({ params }: PageProps<"/learn/ipa/[id
               </li>
             ))}
           </ul>
-          <Link href={`/learn/ipa/pairs?sound=${s.id}`} className="btn w-full bg-violet-400 text-white hover:bg-violet-500">
-            Luyện nghe các cặp này
-          </Link>
         </section>
       )}
+      </div>
+      </div>
     </div>
   );
 }

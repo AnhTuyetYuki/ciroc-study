@@ -9,38 +9,40 @@ import { getAdultVoice } from "@/lib/tts-server";
 export default async function AdultLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser(["admin", "learner"]);
   const links = [
-    { href: "/home", label: "🏠 Trang chủ" },
-    { href: "/learn", label: "📖 Từ vựng" },
-    { href: "/learn/ipa", label: "🔤 Phát âm" },
-    { href: "/learn/stats", label: "📊 Thống kê" },
-    { href: "/kids/start", label: "🧸 Khu bé" },
-    ...(user.role === "admin" ? [{ href: "/admin", label: "⚙️ Quản lý" }] : []),
+    { href: "/home", icon: "🏠", label: "Trang chủ" },
+    { href: "/learn", icon: "📖", label: "Từ vựng" },
+    { href: "/learn/ipa", icon: "🔤", label: "Phát âm" },
+    { href: "/learn/stats", icon: "📊", label: "Thống kê" },
+    { href: "/kids/start", icon: "🧸", label: "Khu bé" },
+    ...(user.role === "admin" ? [{ href: "/admin", icon: "⚙️", label: "Quản lý" }] : []),
   ];
   return (
     <>
       <WordVoice voice={getAdultVoice()} />
-      <header className="border-b border-amber-100 bg-white/70 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <Link href="/home" className="flex items-center gap-2 font-extrabold">
+      <header className="sticky top-0 z-30 h-12 border-b border-amber-100 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-full max-w-[1800px] items-center gap-2 px-4 lg:px-8">
+          <Link href="/home" className="flex shrink-0 items-center gap-1.5 font-extrabold" title={user.name}>
             <span className="text-2xl">{user.avatar}</span>
-            {user.name}
+            <span className="hidden max-w-24 truncate md:inline">{user.name}</span>
           </Link>
-          <nav className="flex flex-wrap gap-1 text-sm">
+          <nav className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto text-sm">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} className="rounded-xl px-2.5 py-1.5 hover:bg-amber-100">
-                {l.label}
+              <Link key={l.href} href={l.href} title={l.label} className="flex shrink-0 items-center gap-1 rounded-xl px-2 py-1.5 hover:bg-amber-100">
+                <span>{l.icon}</span>
+                <span className="hidden lg:inline">{l.label}</span>
               </Link>
             ))}
           </nav>
-          <div className="ml-auto">
-            <ExplainPicker value={user.explain} />
-          </div>
-          <form action={logout}>
-            <button className="text-sm text-slate-500 underline">Đăng xuất</button>
+          <ExplainPicker value={user.explain} />
+          <form action={logout} className="shrink-0">
+            <button className="rounded-xl px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title="Đăng xuất" aria-label="Đăng xuất">
+              <span className="hidden sm:inline">Đăng xuất</span>
+              <span className="sm:hidden">⏏</span>
+            </button>
           </form>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-[1800px] px-4 pb-6 lg:px-8">{children}</main>
       <Credits />
     </>
   );
