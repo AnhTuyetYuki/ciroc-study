@@ -23,22 +23,55 @@ describe("vocab content", () => {
     for (const s of DEFAULT_IPA) expect(s.examples.length).toBeGreaterThan(0);
   });
 
-  it("mã không trùng, chủ đề trỏ đúng cấp độ", () => {
+  it("mã không trùng trong mỗi gói, chủ đề trỏ đúng cấp độ", () => {
     const levels = new Set(DEFAULT_LEVELS.map((l) => l.id));
     expect(levels.size).toBe(DEFAULT_LEVELS.length);
-    const words = new Set<string>();
-    for (const pack of VOCAB_PACKS)
+    for (const pack of VOCAB_PACKS) {
+      const topics = new Set<string>();
+      const words = new Set<string>();
       for (const t of pack.topics ?? []) {
-        expect(levels.has(t.levelId)).toBe(true);
+        expect(levels.has(t.levelId), t.id).toBe(true);
+        expect(topics.has(t.id), t.id).toBe(false);
+        topics.add(t.id);
         for (const w of t.words) {
           expect(words.has(w.id), w.id).toBe(false);
           words.add(w.id);
           expect(w.vi && w.ja, w.id).toBeTruthy();
         }
       }
+      const pairs = new Set<string>();
+      for (const x of pack.pairs ?? []) {
+        expect(pairs.has(x.id), x.id).toBe(false);
+        pairs.add(x.id);
+      }
+    }
     // id cũ giữ nguyên để không mất tiến độ
-    expect(words.has("animals.dog")).toBe(true);
-    expect(BASIC_TOPICS.length).toBeGreaterThan(0);
+    expect(BASIC_TOPICS.flatMap((t) => t.words).some((w) => w.id === "animals.dog")).toBe(true);
     expect(DEFAULT_PAIRS.length).toBeGreaterThan(0);
+  });
+
+  it("gói đợt C: đủ phiên âm, câu ví dụ có dịch, đủ hướng dẫn 44 âm", () => {
+    const pack = VOCAB_PACKS.find((p) => p.id === "content-2026-12")!;
+    const all = (pack.topics ?? []).flatMap((t) => t.words.map((w) => ({ ...w, level: t.levelId })));
+    for (const w of all) {
+      expect(w.ipa, w.id).toBeTruthy();
+      expect(w.ipa, w.id).not.toMatch(/[\/ɡ]/);
+      expect(w.pos, w.id).toBeTruthy();
+      expect(w.example && w.exampleVi && w.exampleJa, w.id).toBeTruthy();
+    }
+    const count = (lv: string) => all.filter((w) => w.level === lv).length;
+    expect(count("a1")).toBeGreaterThanOrEqual(300);
+    expect(count("b2") + count("c1")).toBeGreaterThanOrEqual(280);
+    // không trùng từ tiếng Anh trong cùng cấp (tránh 2 đáp án giống nhau)
+    for (const lv of ["a1", "b2", "c1"]) {
+      const ens = all.filter((w) => w.level === lv).map((w) => w.en.toLowerCase());
+      const dup = ens.filter((e, i) => ens.indexOf(e) !== i && e !== "orange");
+      expect(dup, lv).toEqual([]);
+    }
+    for (const s of pack.ipa ?? []) expect(s.howtoVi && s.howtoJa && s.noteVi && s.noteJa, s.id).toBeTruthy();
+    expect(pack.ipa).toHaveLength(44);
+    const allPairs = new Set([...DEFAULT_PAIRS, ...(pack.pairs ?? [])].map((p) => p.id));
+    expect(allPairs.size).toBe(DEFAULT_PAIRS.length + (pack.pairs ?? []).length);
+    expect(allPairs.size).toBeGreaterThanOrEqual(60);
   });
 });

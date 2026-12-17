@@ -45,7 +45,9 @@ sửa/lỗi ở đây không ảnh hưởng tới website chính).
   - `GOOGLE_TTS_KEY`: để bấm Lưu là tự tạo giọng AI cho câu mới. Không có thì câu mới dùng giọng của máy.
 - **Từ vựng người lớn: sửa ngay trên trang**, Quản lý → 📗 Từ vựng: thêm, sửa, ẩn, xóa, sắp xếp cấp độ, chủ đề, từ;
   sửa 44 âm IPA và danh sách cặp từ; đổi giọng đọc (có nút nghe thử). Lưu một từ là trang tự tạo giọng AI cho từ và câu ví dụ.
-  Nội dung mặc định nằm ở `src/content/vocab.ts` và `src/content/vocab-basic.ts`, chép vào cơ sở dữ liệu một lần (theo "gói" nội dung).
+  Nội dung mặc định: A1 ~310 từ (`vocab-basic.ts`, `vocab-a1.ts`), B2 150 và C1 135 từ/cụm từ (`vocab-b2.ts`, `vocab-c1.ts`),
+  hướng dẫn 44 âm và 64 cặp từ (`vocab-ipa.ts`). Mỗi "gói" trong `src/content/vocab.ts` chỉ chép vào cơ sở dữ liệu một lần;
+  gói sau chỉ điền ô còn trống, không ghi đè chỗ đã sửa trên trang.
 - Thêm emoji mới vào nội dung mặc định thì chạy `npm run sync:emoji` để chép hình vào `public/twemoji/`.
 - Không đổi id đã dùng (tiến độ và nhãn dán lưu theo id). `npm test` kiểm tra nội dung (đủ 3 thứ tiếng, có hình…).
 

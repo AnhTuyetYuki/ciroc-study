@@ -3,7 +3,11 @@
  * Nội dung được chép vào cơ sở dữ liệu theo từng "gói" (VOCAB_PACKS), mỗi gói một lần.
  * Sau đó sửa ở Quản lý → Từ vựng. Thêm nội dung mới: thêm gói mới vào cuối VOCAB_PACKS.
  */
+import { A1_BASIC_FILLED, A1_NEW_TOPICS } from "./vocab-a1";
+import { B2_TOPICS } from "./vocab-b2";
 import { BASIC_TOPICS } from "./vocab-basic";
+import { C1_TOPICS } from "./vocab-c1";
+import { IPA_DETAILS, MORE_PAIRS } from "./vocab-ipa";
 
 /** Ngôn ngữ giải thích: tiếng Việt, tiếng Nhật, hay cả hai (mặc định) */
 export type Explain = "both" | "vi" | "ja";
@@ -179,7 +183,21 @@ export type VocabPack = {
   fillEmpty?: boolean;
 };
 
-export const VOCAB_PACKS: VocabPack[] = [{ id: "base-2026-12", levels: DEFAULT_LEVELS, topics: BASIC_TOPICS, ipa: DEFAULT_IPA, pairs: DEFAULT_PAIRS }];
+export const VOCAB_PACKS: VocabPack[] = [
+  { id: "base-2026-12", levels: DEFAULT_LEVELS, topics: BASIC_TOPICS, ipa: DEFAULT_IPA, pairs: DEFAULT_PAIRS },
+  // Đợt C: phiên âm, bản dịch câu ví dụ cho từ cũ; ~200 từ A1 mới; B2, C1; hướng dẫn 44 âm; thêm cặp từ.
+  // fillEmpty: chỉ điền ô còn trống, không ghi đè chỗ đã sửa trên trang.
+  {
+    id: "content-2026-12",
+    topics: [...A1_BASIC_FILLED, ...A1_NEW_TOPICS, ...B2_TOPICS, ...C1_TOPICS],
+    ipa: DEFAULT_IPA.map((s) => {
+      const d = IPA_DETAILS[s.id];
+      return d ? { ...s, howtoVi: d[0], howtoJa: d[1], noteVi: d[2], noteJa: d[3] } : s;
+    }),
+    pairs: MORE_PAIRS,
+    fillEmpty: true,
+  },
+];
 
 /** So sánh câu gõ lại: bỏ hoa/thường, dấu câu, khoảng trắng thừa */
 export function sameAnswer(a: string, b: string): boolean {

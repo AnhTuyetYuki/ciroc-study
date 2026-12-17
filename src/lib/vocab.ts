@@ -250,7 +250,7 @@ export function listPairs({ includeHidden = false } = {}): IpaPair[] {
 
 /** Cặp từ có chứa âm này (so theo ký hiệu trong cột "sounds") */
 export function pairsForSound(symbol: string): IpaPair[] {
-  return listPairs().filter((p) => p.sounds.split("/").map((x) => x.trim()).includes(symbol));
+  return listPairs().filter((p) => p.sounds.split("/").map((x) => x.trim().split(/\s+/)[0]).includes(symbol));
 }
 
 // ── Sửa (trang quản lý) ──────────────────────────────────────────────────────
