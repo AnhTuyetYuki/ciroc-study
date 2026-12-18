@@ -90,4 +90,31 @@ describe("vocab content", () => {
       expect(ens.filter((e, i) => ens.indexOf(e) !== i), lv).toEqual([]);
     }
   });
+
+  it("gói bổ sung (đợt F): đủ nội dung, không trùng với từ đã có ở mọi cấp", () => {
+    const seen = new Set<string>();
+    const topicIds = new Set<string>();
+    for (const pack of VOCAB_PACKS) {
+      const isMore = pack.id.startsWith("more-");
+      const words = (pack.topics ?? []).flatMap((t) => t.words.map((w) => ({ ...w, level: t.levelId, topic: t.id })));
+      if (isMore) {
+        for (const t of pack.topics ?? []) {
+          expect(topicIds.has(t.id), t.id).toBe(false);
+          expect(t.words.length, t.id).toBeGreaterThanOrEqual(10);
+        }
+        for (const w of words) {
+          expect(w.ipa, w.id).toBeTruthy();
+          expect(w.ipa, w.id).not.toMatch(/[\/ɡ]/);
+          expect(w.pos && w.emoji && w.vi && w.ja, w.id).toBeTruthy();
+          expect(w.example && w.exampleVi && w.exampleJa, w.id).toBeTruthy();
+          expect(seen.has(w.en.toLowerCase()), `${w.id} bị trùng`).toBe(false);
+          seen.add(w.en.toLowerCase());
+        }
+        const ids = words.map((w) => w.id);
+        expect(ids.filter((x, i) => ids.indexOf(x) !== i), pack.id).toEqual([]);
+      }
+      for (const w of words) seen.add(w.en.toLowerCase());
+      for (const t of pack.topics ?? []) topicIds.add(t.id);
+    }
+  });
 });
