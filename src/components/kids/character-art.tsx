@@ -1,7 +1,7 @@
 import type { CharacterId } from "@/lib/kid-settings";
 
 /**
- * Hình 3 nhân vật (SVG tự vẽ). Chuyển động điều khiển bằng class CSS trên thẻ <svg> (xem globals.css):
+ * Hình 4 nhân vật (SVG tự vẽ). Chuyển động điều khiển bằng class CSS trên thẻ <svg> (xem globals.css):
  *   .is-talking  miệng mấp máy      .is-happy  nhảy vui      .is-sad  nghiêng đầu, miệng buồn
  * Mắt luôn chớp nhẹ.
  */
@@ -110,6 +110,65 @@ function Kevin() {
   );
 }
 
+/** Cờ Anh (Union Jack) nhỏ in trên váy Lily */
+function UkFlag({ x, y, w }: { x: number; y: number; w: number }) {
+  const h = w * 0.6;
+  const id = "lily-flag-clip";
+  return (
+    <g>
+      <rect x={x - 2} y={y - 2} width={w + 4} height={h + 4} rx="3" fill="#fff" />
+      <clipPath id={id}><rect x={x} y={y} width={w} height={h} /></clipPath>
+      <g clipPath={`url(#${id})`}>
+        <rect x={x} y={y} width={w} height={h} fill="#1e3a8a" />
+        <path d={`M${x} ${y} L${x + w} ${y + h} M${x + w} ${y} L${x} ${y + h}`} stroke="#fff" strokeWidth={h * 0.2} />
+        <path d={`M${x} ${y} L${x + w} ${y + h} M${x + w} ${y} L${x} ${y + h}`} stroke="#dc2626" strokeWidth={h * 0.07} />
+        <path d={`M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}`} stroke="#fff" strokeWidth={h * 0.33} />
+        <path d={`M${x + w / 2} ${y} V${y + h} M${x} ${y + h / 2} H${x + w}`} stroke="#dc2626" strokeWidth={h * 0.2} />
+      </g>
+    </g>
+  );
+}
+
+function Lily() {
+  return (
+    <>
+      {/* tóc vàng phía sau + 2 bím tóc */}
+      <g className="char-head">
+        <path d="M42 100 Q40 130 50 140 L150 140 Q160 130 158 100Z" fill="#e8b04a" />
+        <path d="M34 108 Q16 132 24 168 Q30 178 38 170 Q32 140 46 116Z" fill="#e8b04a" />
+        <path d="M166 108 Q184 132 176 168 Q170 178 162 170 Q168 140 154 116Z" fill="#e8b04a" />
+        <circle cx="38" cy="112" r="7" fill="#dc2626" />
+        <circle cx="162" cy="112" r="7" fill="#dc2626" />
+      </g>
+      {/* chân, tất trắng, giày đỏ */}
+      <rect x="82" y="212" width="14" height="22" rx="5" fill="#fff" stroke="#e5e7eb" />
+      <rect x="104" y="212" width="14" height="22" rx="5" fill="#fff" stroke="#e5e7eb" />
+      <ellipse cx="88" cy="236" rx="12" ry="6" fill="#dc2626" />
+      <ellipse cx="112" cy="236" rx="12" ry="6" fill="#dc2626" />
+      {/* tay */}
+      <g className="char-arm-left"><rect x="46" y="152" width="16" height="44" rx="8" fill={SKIN} /><rect x="44" y="150" width="20" height="16" rx="8" fill="#1e3a8a" /></g>
+      <g className="char-arm-right"><rect x="138" y="152" width="16" height="44" rx="8" fill={SKIN} /><rect x="136" y="150" width="20" height="16" rx="8" fill="#1e3a8a" /></g>
+      {/* váy xanh navy xòe, cổ trắng */}
+      <path d="M66 148 Q100 140 134 148 L146 216 Q100 224 54 216Z" fill="#1e3a8a" />
+      <path d="M56 208 Q100 216 144 208 L146 216 Q100 224 54 216Z" fill="#fff" opacity="0.9" />
+      <path d="M80 146 Q90 158 100 150 Q110 158 120 146 Q100 140 80 146Z" fill="#fff" />
+      <UkFlag x={84} y={166} w={32} />
+      {/* đầu */}
+      <g className="char-head">
+        <circle cx="42" cy="104" r="10" fill={SKIN} />
+        <circle cx="158" cy="104" r="10" fill={SKIN} />
+        <circle cx="100" cy="94" r="60" fill={SKIN} />
+        <Face />
+        {/* tóc vàng, mái lệch */}
+        <path d="M40 100 Q36 30 100 30 Q164 30 160 100 Q156 74 142 66 Q118 80 92 64 Q70 72 58 70 Q44 80 40 100Z" fill="#f2c35b" />
+        {/* nơ đỏ */}
+        <path d="M126 40 L114 30 L114 50Z M126 40 L138 30 L138 50Z" fill="#dc2626" />
+        <circle cx="126" cy="40" r="4" fill="#b91c1c" />
+      </g>
+    </>
+  );
+}
+
 function Mai() {
   return (
     <>
@@ -195,13 +254,15 @@ function Umi() {
 export function CharacterArt({ id, className = "" }: { id: CharacterId; className?: string }) {
   return (
     <svg viewBox="0 0 200 244" className={`char ${className}`} aria-hidden="true">
-      {id === "kevin" ? <Kevin /> : id === "mai" ? <Mai /> : <Umi />}
+      {id === "kevin" ? <Kevin /> : id === "lily" ? <Lily /> : id === "mai" ? <Mai /> : <Umi />}
     </svg>
   );
 }
 
-export const CHARACTER_INFO: Record<CharacterId, { name: string; lang: "en" | "vi" | "ja"; color: string; label: string }> = {
-  kevin: { name: "Kevin", lang: "en", color: "#3b82f6", label: "English" },
-  mai: { name: "Mai", lang: "vi", color: "#ec4899", label: "Tiếng Việt" },
-  umi: { name: "Umi", lang: "ja", color: "#e11d48", label: "日本語" },
+/** code: nhãn ngắn ở chữ dưới hình (US / UK / VI / JA) */
+export const CHARACTER_INFO: Record<CharacterId, { name: string; lang: "en" | "vi" | "ja"; color: string; label: string; code: string }> = {
+  kevin: { name: "Kevin", lang: "en", color: "#3b82f6", label: "English (US)", code: "US" },
+  lily: { name: "Lily", lang: "en", color: "#7c3aed", label: "English (UK)", code: "UK" },
+  mai: { name: "Mai", lang: "vi", color: "#ec4899", label: "Tiếng Việt", code: "VI" },
+  umi: { name: "Umi", lang: "ja", color: "#e11d48", label: "日本語", code: "JA" },
 };

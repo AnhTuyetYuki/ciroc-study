@@ -4,7 +4,7 @@ import { db } from "./db";
 import { CHARACTER_IDS, type CharacterId } from "./kid-settings";
 import { VOICES, type VoiceConfig } from "./kid-voices.mjs";
 
-/** Giọng và câu nói chung của Kevin, Mai, Umi (sửa ở Quản lý → Nhân vật; chưa sửa thì dùng mặc định trong code) */
+/** Giọng và câu nói chung của Kevin, Lily, Mai, Umi (sửa ở Quản lý → Nhân vật; chưa sửa thì dùng mặc định trong code) */
 export type CharacterConfig = { voice: VoiceConfig; phrases: CharacterPhrases };
 
 type Row = { id: string; voice: string | null; phrases: string | null };

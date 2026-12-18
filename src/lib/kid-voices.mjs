@@ -8,9 +8,10 @@
  * @typedef {{ lang: "en" | "vi" | "ja", languageCode: string, voice: string, pitch: number, speakingRate: number, playbackRate: number }} VoiceConfig
  */
 
-/** Giọng mặc định (đổi được ở trang Quản lý → Nhân vật). @type {Record<"kevin" | "mai" | "umi", VoiceConfig>} */
+/** Giọng mặc định (đổi được ở trang Quản lý → Nhân vật). @type {Record<"kevin" | "lily" | "mai" | "umi", VoiceConfig>} */
 export const VOICES = {
   kevin: { lang: "en", languageCode: "en-US", voice: "en-US-Neural2-A", pitch: 8, speakingRate: 0.95, playbackRate: 1.15 },
+  lily: { lang: "en", languageCode: "en-GB", voice: "en-GB-Chirp3-HD-Leda", pitch: 0, speakingRate: 0.95, playbackRate: 1.15 },
   mai: { lang: "vi", languageCode: "vi-VN", voice: "vi-VN-Chirp3-HD-Leda", pitch: 0, speakingRate: 0.95, playbackRate: 1.15 },
   umi: { lang: "ja", languageCode: "ja-JP", voice: "ja-JP-Chirp3-HD-Leda", pitch: 0, speakingRate: 0.95, playbackRate: 1.1 },
 };
@@ -31,7 +32,7 @@ function fnv(str, seed) {
 /**
  * Tên file (không có đuôi) cho một câu của nhân vật. Đổi theo giọng, cao độ, tốc độ và nội dung câu,
  * nên sửa câu hoặc đổi giọng sẽ tạo file mới.
- * @param {"kevin" | "mai" | "umi"} c
+ * @param {"kevin" | "lily" | "mai" | "umi"} c
  * @param {string} text
  * @param {Pick<VoiceConfig, "voice" | "pitch" | "speakingRate">} [v] giọng đang dùng (mặc định: VOICES)
  */

@@ -1,10 +1,9 @@
 "use client";
 
-import type { Tri } from "@/content/kids";
+import { textFor, type Tri } from "@/content/kids";
 import { CHARACTER_INFO } from "./character-art";
 import { useKid } from "./kid-context";
 
-const CODE = { en: "EN", vi: "VI", ja: "JA" } as const;
 
 /**
  * Chữ dưới hình (màn học): tên đồ vật bằng ngôn ngữ của các bạn đang chọn.
@@ -17,7 +16,7 @@ export function NameCaptions({ name }: { name: Tri }) {
     <div className="flex flex-wrap justify-center gap-2 px-3" aria-live="polite">
       {chars.map((c) => {
         const info = CHARACTER_INFO[c];
-        const text = name[info.lang];
+        const text = textFor(c, name);
         const active = caption?.c === c;
         const said = active && caption.text !== text ? caption.text : null;
         return (
@@ -30,7 +29,7 @@ export function NameCaptions({ name }: { name: Tri }) {
             style={{ color: info.color }}
           >
             <span className="rounded-md px-1.5 text-xs font-extrabold text-white sm:text-sm" style={{ background: info.color }}>
-              {CODE[info.lang]}
+              {info.code}
             </span>
             <span className="text-slate-800">{text}</span>
             {said && <span className="text-base font-semibold text-slate-500 sm:text-lg">“{said}”</span>}

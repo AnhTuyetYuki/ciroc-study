@@ -29,7 +29,7 @@ const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
 function ensureSeeded() {
   const d = db();
   const done = d.prepare("SELECT value FROM app_meta WHERE key = 'kid_content_seeded'").get();
-  if (done) return;
+  if (done) return addUkNames();
   tx(() => {
     const insCat = d.prepare("INSERT OR IGNORE INTO kid_categories (id, sort, name, emoji, image, color, ask, hidden) VALUES (?, ?, ?, ?, NULL, ?, ?, 0)");
     const insObj = d.prepare(
@@ -40,6 +40,29 @@ function ensureSeeded() {
       c.objects.forEach((o, oi) => insObj.run(o.id, c.id, oi, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say)));
     });
     d.prepare("INSERT INTO app_meta (key, value) VALUES ('kid_content_seeded', ?)").run(String(Date.now()));
+    d.prepare("INSERT OR IGNORE INTO app_meta (key, value) VALUES ('kid_content_uk', ?)").run(String(Date.now()));
+  });
+}
+
+/** Một lần: thêm tên Anh-Anh (cho Lily) vào nội dung đã có, nếu tên tiếng Anh chưa bị sửa */
+function addUkNames() {
+  const d = db();
+  if (d.prepare("SELECT 1 FROM app_meta WHERE key = 'kid_content_uk'").get()) return;
+  tx(() => {
+    const get = d.prepare("SELECT name, q FROM kid_objects WHERE id = ?");
+    const set = d.prepare("UPDATE kid_objects SET name = ?, q = ? WHERE id = ?");
+    for (const c of KID_CATEGORIES)
+      for (const o of c.objects) {
+        if (!o.name.uk && !o.q?.uk) continue;
+        const r = get.get(o.id) as { name: string; q: string | null } | undefined;
+        if (!r) continue;
+        const name = JSON.parse(r.name) as Tri;
+        const q = r.q ? (JSON.parse(r.q) as Tri) : null;
+        if (o.name.uk && !name.uk && name.en === o.name.en) name.uk = o.name.uk;
+        if (o.q?.uk && q && !q.uk && q.en === o.q.en) q.uk = o.q.uk;
+        set.run(JSON.stringify(name), q ? JSON.stringify(q) : null, o.id);
+      }
+    d.prepare("INSERT INTO app_meta (key, value) VALUES ('kid_content_uk', ?)").run(String(Date.now()));
   });
 }
 

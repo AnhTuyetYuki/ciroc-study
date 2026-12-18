@@ -1,33 +1,38 @@
 "use client";
 
 import { audioKey, VOICES, type VoiceConfig } from "@/lib/kid-voices.mjs";
-import type { CharacterId } from "@/lib/kid-settings";
+import { CHARACTER_IDS, type CharacterId } from "@/lib/kid-settings";
 
 /**
  * Giọng của từng nhân vật:
  *  1. Giọng AI tạo sẵn (file MP3: đi kèm code qua `npm run tts:build`, hoặc tạo khi lưu ở trang quản lý), nếu câu đó đã có file.
  *  2. Nếu chưa có file hoặc phát lỗi: giọng đọc có sẵn của máy, nâng cao độ cho giống trẻ con.
- *   Kevin: bé trai, tiếng Anh   Mai: bé gái, tiếng Việt   Umi: bé gái, tiếng Nhật
+ *   Kevin: bé trai, tiếng Anh-Mỹ   Lily: bé gái, tiếng Anh-Anh   Mai: bé gái, tiếng Việt   Umi: bé gái, tiếng Nhật
  * Máy có nhiều giọng thì chọn theo thứ tự ưu tiên dưới đây (tên giọng trên iPhone/Mac, Windows, Chrome).
  * Kevin ưu tiên giọng trẻ em (Junior trên Mac) rồi giọng nam; Mai, Umi ưu tiên giọng nữ.
  */
-const LANG: Record<CharacterId, string> = { kevin: "en-US", mai: "vi-VN", umi: "ja-JP" };
-const PITCH: Record<CharacterId, number> = { kevin: 1.5, mai: 1.6, umi: 1.45 };
-const RATE: Record<CharacterId, number> = { kevin: 0.95, mai: 0.95, umi: 0.95 };
+const LANG: Record<CharacterId, string> = { kevin: "en-US", lily: "en-GB", mai: "vi-VN", umi: "ja-JP" };
+const PITCH: Record<CharacterId, number> = { kevin: 1.5, lily: 1.6, mai: 1.6, umi: 1.45 };
+const RATE: Record<CharacterId, number> = { kevin: 0.95, lily: 0.95, mai: 0.95, umi: 0.95 };
 const PREFERRED: Record<CharacterId, RegExp[]> = {
   kevin: [/Junior/i, /Aaron|Fred|Daniel|Alex\b|Rishi/i, /Google US English Male|Guy|Andrew|Brian|Christopher|Eric|Roger|Steffan|David|Mark/i, /Male/i],
+  lily: [/Maisie/i, /Kate|Serena|Stephanie|Martha|Flo\b/i, /Libby|Sonia|Hazel|Susan/i, /Google UK English Female/i],
   mai: [/Linh/i, /HoaiMy/i, /Google Tiếng Việt|Google Vietnamese/i],
   umi: [/Kyoko|O-ren/i, /Nanami|Aoi|Mayu|Shiori/i, /Haruka|Ayumi/i, /Google 日本語/i],
 };
 /** Giọng nam/người lớn không nên dùng cho bé gái (nếu máy còn giọng khác) */
 const AVOID: Partial<Record<CharacterId, RegExp>> = {
   kevin: /Samantha|Zira|Aria|Jenny|Ana\b|Female|Karen|Moira|Tessa|Victoria/i,
+  lily: /Daniel|Arthur|Oliver|George|Ryan|Thomas|Rishi|Male/i,
   mai: /\bAn\b|NamMinh|Male/i,
   umi: /Otoya|Keita|Ichiro|Hattori|Male/i,
 };
 
 function pickVoice(c: CharacterId): SpeechSynthesisVoice | undefined {
-  const list = voicesFor(LANG[c]);
+  const all = voicesFor(LANG[c]);
+  // Kevin (Mỹ) và Lily (Anh): ưu tiên giọng đúng vùng
+  const exact = all.filter((v) => v.lang.replace("_", "-").toLowerCase() === LANG[c].toLowerCase());
+  const list = exact.length ? exact : all;
   for (const re of PREFERRED[c]) {
     const v = list.find((x) => re.test(x.name));
     if (v) return v;
@@ -54,7 +59,8 @@ export function voiceName(c: CharacterId): string | undefined {
   return pickVoice(c)?.name;
 }
 
-let AI_FILES: Record<CharacterId, Set<string>> = { kevin: new Set(), mai: new Set(), umi: new Set() };
+const emptySets = () => Object.fromEntries(CHARACTER_IDS.map((c) => [c, new Set<string>()])) as Record<CharacterId, Set<string>>;
+let AI_FILES: Record<CharacterId, Set<string>> = emptySets();
 let AI_VOICES: Record<CharacterId, VoiceConfig> = VOICES;
 let lastList: unknown;
 
@@ -63,7 +69,7 @@ export function setAiAudio(list: Record<CharacterId, string[]>, voices: Record<C
   AI_VOICES = voices;
   if (list === lastList) return;
   lastList = list;
-  AI_FILES = { kevin: new Set(list.kevin), mai: new Set(list.mai), umi: new Set(list.umi) };
+  AI_FILES = Object.fromEntries(CHARACTER_IDS.map((c) => [c, new Set(list[c] ?? [])])) as Record<CharacterId, Set<string>>;
 }
 
 /** Số câu có giọng AI của nhân vật (hiện trong cài đặt) */

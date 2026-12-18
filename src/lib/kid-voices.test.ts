@@ -28,7 +28,7 @@ describe("câu thoại nhân vật", () => {
     const p = { ...defaultPhrases("kevin"), hello: "", great: "Yay {name}!" };
     expect(phraseLine(p, "hello")).toBe("");
     expect(phraseLine(p, "great", "dog")).toBe("Yay dog!");
-    const lines = characterLines(undefined, { kevin: p, mai: defaultPhrases("mai"), umi: defaultPhrases("umi") });
+    const lines = characterLines(undefined, { kevin: p, lily: defaultPhrases("lily"), mai: defaultPhrases("mai"), umi: defaultPhrases("umi") });
     expect(lines.kevin).not.toContain("");
     expect(lines.kevin).toContain("Yay dog!");
   });

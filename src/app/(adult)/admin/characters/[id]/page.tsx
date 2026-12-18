@@ -12,6 +12,7 @@ import { previewVoice, saveVoice } from "../actions";
 import { CharacterAudioButton, PhrasesForm, ResetButton, VoiceForm } from "../forms";
 
 const LANG_NAME = { en: "tiếng Anh", vi: "tiếng Việt", ja: "tiếng Nhật" } as const;
+const langName = (c: string, l: keyof typeof LANG_NAME) => (c === "lily" ? "tiếng Anh-Anh" : c === "kevin" ? "tiếng Anh-Mỹ" : LANG_NAME[l]);
 
 export default async function CharacterPage({ params }: PageProps<"/admin/characters/[id]">) {
   await requireUser(["admin"]);
@@ -33,7 +34,7 @@ export default async function CharacterPage({ params }: PageProps<"/admin/charac
             <CharacterArt id={c} className="h-10 w-8 shrink-0" /> {info.name}
           </span>
         }
-        sub={`Nói ${LANG_NAME[info.lang]}`}
+        sub={`Nói ${langName(c, info.lang)}`}
       />
       <div className="grid items-start gap-4 lg:grid-cols-2">
       <section className="card space-y-3">
@@ -54,7 +55,7 @@ export default async function CharacterPage({ params }: PageProps<"/admin/charac
           <ResetButton id={c} part="phrases" label="Dùng lại câu thoại mặc định" />
         </div>
         <p className="text-sm text-slate-500">
-          Viết bằng {LANG_NAME[info.lang]}. Để trống thì {info.name} không nói và không chuyển động ở chỗ đó. {"{name}"} là chỗ điền tên đồ vật.
+          Viết bằng {langName(c, info.lang)}. Để trống thì {info.name} không nói và không chuyển động ở chỗ đó. {"{name}"} là chỗ điền tên đồ vật.
         </p>
         <PhrasesForm id={c} lang={info.lang} current={ch.phrases} defaults={defaultPhrases(c)} />
       </section>

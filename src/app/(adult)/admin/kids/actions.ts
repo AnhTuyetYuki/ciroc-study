@@ -135,6 +135,10 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
     (typeof sound === "string" ? sound : undefined) ??
     (typeof q === "string" ? q : undefined);
   if (err) return { error: err, values };
+  const nameUk = str(f, "name_uk");
+  const qUk = str(f, "q_uk");
+  if (nameUk && nameUk !== name.en) name.uk = nameUk;
+  if (q && typeof q !== "string" && qUk && qUk !== q.en) q.uk = qUk;
   const input: ObjectInput = {
     name: name as Tri,
     emoji,

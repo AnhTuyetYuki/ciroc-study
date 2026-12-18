@@ -1,10 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { phraseLine, type CharacterPhrases, type PhraseKey, type Tri } from "@/content/kids";
+import { phraseLine, textFor, type CharacterPhrases, type PhraseKey, type Tri } from "@/content/kids";
 import type { VoiceConfig } from "@/lib/kid-voices.mjs";
-import { activeCharacters, type CharacterId, type KidSettings } from "@/lib/kid-settings";
-import { CHARACTER_INFO } from "./character-art";
+import { activeCharacters, CHARACTER_IDS, type CharacterId, type KidSettings } from "@/lib/kid-settings";
 import { sfx as sounds } from "./sfx";
 import { setAiAudio, speakAs, stopSpeaking } from "./voice";
 
@@ -46,7 +45,7 @@ export function KidProvider({
   children: React.ReactNode;
 }) {
   // Danh sách câu có giọng AI: cập nhật ngay khi server gửi bản mới (trước khi nhân vật nói)
-  setAiAudio(audio, { kevin: characters.kevin.voice, mai: characters.mai.voice, umi: characters.umi.voice });
+  setAiAudio(audio, Object.fromEntries(CHARACTER_IDS.map((c) => [c, characters[c].voice])) as Record<CharacterId, VoiceConfig>);
   const [talking, setTalking] = useState<CharacterId | null>(null);
   const [caption, setCaption] = useState<{ c: CharacterId; text: string } | null>(null);
   const captionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -72,11 +71,11 @@ export function KidProvider({
     return true;
   }, []);
 
-  const say = useCallback((c: CharacterId, text: Tri, onEnd?: () => void) => speak(c, text[CHARACTER_INFO[c].lang] ?? "", onEnd), [speak]);
+  const say = useCallback((c: CharacterId, text: Tri, onEnd?: () => void) => speak(c, textFor(c, text), onEnd), [speak]);
 
   const sayPhrase = useCallback(
     (c: CharacterId, key: PhraseKey, onEnd?: () => void, name?: Tri) =>
-      speak(c, phraseLine(characters[c].phrases, key, name?.[CHARACTER_INFO[c].lang]), onEnd),
+      speak(c, phraseLine(characters[c].phrases, key, name ? textFor(c, name) : undefined), onEnd),
     [speak, characters],
   );
 

@@ -13,7 +13,7 @@ export default async function CharactersPage() {
   return (
     <div className="space-y-4">
       <PageHead back={{ href: "/admin", label: "Quản lý" }} title="🧸 Nhân vật" sub="Đổi giọng và câu thoại. Câu để trống thì nhân vật không nói, không chuyển động." />
-      <ul className="grid gap-3 lg:grid-cols-3">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {CHARACTER_IDS.map((c) => {
           const info = CHARACTER_INFO[c];
           const ch = chars[c];

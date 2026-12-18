@@ -83,7 +83,7 @@ function SettingsPanel({ settings, kidMode, hasAdultHome, onClose }: Omit<Props,
         </div>
 
         <h3 className="mt-5 font-bold">Bạn học cùng bé (chọn 1, 2 hoặc cả 3)</h3>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className="mt-2 grid grid-cols-4 gap-2">
           {CHARACTER_IDS.map((c) => {
             const on = s.characters.includes(c);
             return (

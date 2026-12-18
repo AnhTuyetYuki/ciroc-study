@@ -36,7 +36,7 @@ export function FriendPicker() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-3 py-6">
       <p className="sr-only">Chọn bạn học cùng bé</p>
-      <div className="grid w-full max-w-4xl grid-cols-3 gap-3 sm:gap-6">
+      <div className="grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
         {CHARACTER_IDS.map((c) => {
           const on = picked.includes(c);
           const info = CHARACTER_INFO[c];
@@ -53,7 +53,7 @@ export function FriendPicker() {
               }`}
             >
               {on && <Emoji e="✅" className="absolute top-2 right-2 h-9 w-9 sm:h-12 sm:w-12" />}
-              <CharacterArt id={c} className={`h-[min(38vw,46dvh)] w-auto ${cls}`} />
+              <CharacterArt id={c} className={`h-[min(36vw,30dvh)] w-auto sm:h-[min(19vw,46dvh)] ${cls}`} />
               <span className="mt-2 rounded-full px-4 py-1 text-xl font-extrabold text-white sm:text-2xl" style={{ background: info.color }}>
                 {info.name}
               </span>

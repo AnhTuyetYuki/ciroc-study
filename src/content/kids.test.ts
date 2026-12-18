@@ -54,3 +54,21 @@ describe("cách đọc riêng", () => {
     expect(ja).not.toContain("ご");
   });
 });
+
+describe("Lily (Anh-Anh)", () => {
+  it("nói tên Anh-Anh khi có, còn lại giống Kevin", async () => {
+    const { KID_CATEGORIES, characterLines, textFor, spokenName } = await import("./kids");
+    const cookie = KID_CATEGORIES.flatMap((c) => c.objects).find((o) => o.id.endsWith(".cookie"))!;
+    expect(textFor("lily", spokenName(cookie))).toBe("biscuit");
+    expect(textFor("kevin", spokenName(cookie))).toBe("cookie");
+    const lily = characterLines().lily;
+    const kevin = characterLines().kevin;
+    expect(lily).toContain("biscuit");
+    expect(lily).toContain("Where is the biscuit?");
+    expect(lily).toContain("Who is having a bath?");
+    expect(lily).toContain("Hello! I'm Lily!");
+    expect(lily).toContain("dog");
+    expect(kevin).toContain("cookie");
+    expect(kevin).not.toContain("biscuit");
+  });
+});

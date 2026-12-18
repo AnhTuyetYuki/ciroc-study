@@ -56,7 +56,7 @@ export default async function AdminPage() {
         <span className="text-4xl">🧸</span>
         <span className="flex-1">
           <span className="block text-lg font-bold">Nhân vật</span>
-          <span className="block text-sm text-slate-500">Đổi giọng và câu thoại của Kevin, Mai, Umi</span>
+          <span className="block text-sm text-slate-500">Đổi giọng và câu thoại của Kevin, Lily, Mai, Umi</span>
         </span>
         <span className="text-slate-400">›</span>
       </Link>

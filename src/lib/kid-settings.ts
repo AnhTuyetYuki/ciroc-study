@@ -1,10 +1,10 @@
 /** Cài đặt khu bé (lưu theo từng tài khoản, trong users.settings) */
 
-export const CHARACTER_IDS = ["kevin", "mai", "umi"] as const;
+export const CHARACTER_IDS = ["kevin", "lily", "mai", "umi"] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 
 export type KidSettings = {
-  /** Các bạn học cùng bé (1–3 nhân vật, theo thứ tự Kevin, Mai, Umi) */
+  /** Các bạn học cùng bé (1–4 nhân vật, theo thứ tự Kevin, Lily, Mai, Umi) */
   characters: CharacterId[];
   /** Âm báo đúng/sai */
   sfx: boolean;

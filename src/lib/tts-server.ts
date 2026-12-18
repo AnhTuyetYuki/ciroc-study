@@ -1,7 +1,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import { characterLines } from "@/content/kids";
+import { characterLines, type CharacterPhrases } from "@/content/kids";
 import { getCharacters } from "./kid-characters";
 import { listKidCategories } from "./kid-content";
 import { CHARACTER_IDS, type CharacterId } from "./kid-settings";
@@ -41,11 +41,10 @@ type Job = { c: CharacterId; text: string; key: string; voice: VoiceConfig };
 /** Câu còn thiếu giọng AI (mọi câu của khu bé, theo giọng và câu nói đang dùng) */
 export function missingAudio(only?: CharacterId): Job[] {
   const chars = getCharacters();
-  const lines = characterLines(listKidCategories({ includeHidden: true }), {
-    kevin: chars.kevin.phrases,
-    mai: chars.mai.phrases,
-    umi: chars.umi.phrases,
-  });
+  const lines = characterLines(
+    listKidCategories({ includeHidden: true }),
+    Object.fromEntries(CHARACTER_IDS.map((c) => [c, chars[c].phrases])) as Record<CharacterId, CharacterPhrases>,
+  );
   const have = availableAudio();
   const out: Job[] = [];
   for (const c of CHARACTER_IDS) {

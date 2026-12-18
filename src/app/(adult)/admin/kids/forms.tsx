@@ -57,6 +57,16 @@ function TriInput({
   );
 }
 
+function UkInput({ name, label, value, placeholder, hint }: { name: string; label: string; value?: string; placeholder?: string; hint: string }) {
+  return (
+    <label className="block text-sm font-bold">
+      🇬🇧 {label}
+      <span className="block text-xs font-normal text-slate-500">{hint}</span>
+      <input name={name} lang="en-GB" defaultValue={value ?? ""} placeholder={placeholder ? `(giống: ${placeholder})` : ""} className={`${input} max-w-md`} />
+    </label>
+  );
+}
+
 const flat = (prefix: string, t: Partial<Tri> | null | undefined) =>
   Object.fromEntries(Object.entries(t ?? {}).map(([l, v]) => [`${prefix}_${l}`, v ?? ""]));
 
@@ -150,6 +160,7 @@ export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValu
       {object.id && <input type="hidden" name="id" value={object.id} />}
       <input type="hidden" name="categoryId" value={object.categoryId} />
       <TriInput prefix="name" label="Tên" values={v} required />
+      <UkInput name="name_uk" label="Tên tiếng Anh-Anh (Lily nói)" value={v.name_uk} placeholder={v.name_en} hint="Chỉ điền khi người Anh gọi khác, ví dụ cookie → biscuit, Mommy → Mummy." />
       <EmojiField value={v.emoji} />
       {!compact && (
         <>
@@ -161,6 +172,7 @@ export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValu
             values={v}
             placeholder={defaultAsk}
           />
+          <UkInput name="q_uk" label="Câu hỏi riêng tiếng Anh-Anh (không bắt buộc)" value={v.q_uk} placeholder={v.q_en} hint="Chỉ dùng khi đã có câu hỏi riêng tiếng Anh." />
           <TriInput
             prefix="say"
             label="Cách đọc khác chữ hiển thị (không bắt buộc)"

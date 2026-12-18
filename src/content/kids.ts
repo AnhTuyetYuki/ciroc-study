@@ -14,7 +14,8 @@
 
 export type Lang = "en" | "vi" | "ja";
 export const LANGS: Lang[] = ["en", "vi", "ja"];
-export type Tri = Record<Lang, string>;
+/** Câu/tên theo 3 thứ tiếng; uk: tiếng Anh-Anh cho Lily khi khác tiếng Anh-Mỹ (bỏ trống thì dùng en) */
+export type Tri = Record<Lang, string> & { uk?: string };
 
 export type KidObject = {
   id: string;
@@ -50,7 +51,7 @@ export type KidCategory = {
   objects: KidObject[];
 };
 
-type Raw = [id: string, en: string, vi: string, ja: string, emoji: string, extra?: { sound?: Tri; q?: Tri; say?: Partial<Tri> }];
+type Raw = [id: string, en: string, vi: string, ja: string, emoji: string, extra?: { sound?: Tri; q?: Tri; say?: Partial<Tri>; uk?: string }];
 
 function cat(
   id: string,
@@ -66,9 +67,9 @@ function cat(
     emoji,
     color,
     ask,
-    objects: raws.map(([oid, en, vi, ja, e, extra]) => ({
+    objects: raws.map(([oid, en, vi, ja, e, { uk, ...extra } = {}]) => ({
       id: `${id}.${oid}`,
-      name: { en, vi, ja },
+      name: uk ? { en, vi, ja, uk } : { en, vi, ja },
       emoji: e,
       ...extra,
     })),
@@ -97,7 +98,16 @@ function cap(x: string) {
 /** Điền tên đồ vật vào mẫu câu hỏi */
 export function fillAsk(template: Tri, name: Tri): Tri {
   const f = (t: string, n: string) => t.replaceAll("{Name}", cap(n)).replaceAll("{name}", n);
-  return { en: f(template.en, name.en), vi: f(template.vi, name.vi), ja: f(template.ja, name.ja) };
+  const out: Tri = { en: f(template.en, name.en), vi: f(template.vi, name.vi), ja: f(template.ja, name.ja) };
+  if (name.uk || template.uk) out.uk = f(template.uk || template.en, name.uk || name.en);
+  return out;
+}
+
+/** Câu một nhân vật nói từ một Tri (Lily dùng bản Anh-Anh nếu có) */
+export function textFor(c: CharId, t: Tri | undefined | null): string {
+  if (!t) return "";
+  if (c === "lily") return t.uk?.trim() || t.en;
+  return t[CHAR_LANG[c]] ?? "";
 }
 
 /** Nội dung mặc định (chép vào cơ sở dữ liệu ở lần chạy đầu tiên) */
@@ -118,7 +128,7 @@ export const KID_CATEGORIES: KidCategory[] = [
   ]),
   cat("family", s("Family", "Gia đình", "かぞく"), "👨‍👩‍👧", "#fbcfe8", whereName, [
     ["daddy", "Daddy", "bố", "おとうさん", "👨"],
-    ["mommy", "Mommy", "mẹ", "おかあさん", "👩"],
+    ["mommy", "Mommy", "mẹ", "おかあさん", "👩", { uk: "Mummy" }],
     ["baby", "baby", "em bé", "あかちゃん", "👶", { q: s("Where is the baby?", "Em bé ở đâu?", "あかちゃんは どこ？") }],
     ["brother", "big brother", "anh trai", "おにいちゃん", "👦", { q: s("Where is big brother?", "Anh trai ở đâu?", "おにいちゃんは どこ？") }],
     ["sister", "big sister", "chị gái", "おねえちゃん", "👧", { q: s("Where is big sister?", "Chị gái ở đâu?", "おねえちゃんは どこ？") }],
@@ -136,7 +146,7 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["milk", "milk", "sữa", "ミルク", "🥛", { q: s("Where is the milk?", "Sữa ở đâu?", "ミルクは どこ？") }],
     ["cake", "cake", "bánh kem", "ケーキ", "🍰"],
     ["icecream", "ice cream", "kem", "アイス", "🍦", { q: s("Where is the ice cream?", "Kem ở đâu?", "アイスは どこ？") }],
-    ["cookie", "cookie", "bánh quy", "クッキー", "🍪"],
+    ["cookie", "cookie", "bánh quy", "クッキー", "🍪", { uk: "biscuit" }],
   ]),
   cat("colors", s("Colors", "Màu sắc", "いろ"), "🎨", "#ddd6fe", ASK_COLOR, [
     ["red", "red", "đỏ", "あか", "❤️"],
@@ -178,11 +188,11 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["bus", "bus", "xe buýt", "バス", "🚌", { sound: s("Beep beep!", "Bim bim!", "ぷっぷー！") }],
     ["train", "train", "tàu hỏa", "でんしゃ", "🚃", { sound: s("Choo choo!", "Xình xịch!", "がたんごとん！") }],
     ["shinkansen", "bullet train", "tàu cao tốc", "しんかんせん", "🚄", { sound: s("Whoosh!", "Vù vù!", "びゅーん！") }],
-    ["airplane", "airplane", "máy bay", "ひこうき", "✈️", { sound: s("Zoom!", "Ù ù!", "ぶーん！") }],
+    ["airplane", "airplane", "máy bay", "ひこうき", "✈️", { uk: "aeroplane", sound: s("Zoom!", "Ù ù!", "ぶーん！") }],
     ["ship", "ship", "tàu thủy", "ふね", "🚢", { sound: s("Toot toot!", "Tu tu!", "ぼーっ！") }],
     ["bicycle", "bicycle", "xe đạp", "じてんしゃ", "🚲", { sound: s("Ring ring!", "Kính coong!", "ちりんちりん！") }],
     ["motorbike", "motorbike", "xe máy", "バイク", "🛵", { sound: s("Vroom vroom!", "Brừm brừm!", "ぶるるん！") }],
-    ["firetruck", "fire truck", "xe cứu hỏa", "しょうぼうしゃ", "🚒", { sound: s("Nee-naw!", "I u i u!", "うーうー かんかん！") }],
+    ["firetruck", "fire truck", "xe cứu hỏa", "しょうぼうしゃ", "🚒", { uk: "fire engine", sound: s("Nee-naw!", "I u i u!", "うーうー かんかん！") }],
     ["ambulance", "ambulance", "xe cứu thương", "きゅうきゅうしゃ", "🚑", { sound: s("Nee-naw!", "I u i u!", "ぴーぽー ぴーぽー！") }],
   ]),
   cat("fruits", s("Fruits & vegetables", "Rau củ trái cây", "やさいと くだもの"), "🍎", "#d9f99d", whereThe, [
@@ -216,7 +226,7 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["dance", "dance", "nhảy múa", "おどる", "💃", { q: s("Who is dancing?", "Ai đang nhảy múa?", "おどってるのは どれ？") }],
     ["clap", "clap", "vỗ tay", "てを たたく", "👏", { q: s("Where is clapping?", "Vỗ tay ở đâu?", "ぱちぱちは どれ？") }],
     ["wave", "wave", "vẫy tay", "てを ふる", "👋", { q: s("Where is waving?", "Vẫy tay ở đâu?", "ばいばいは どれ？") }],
-    ["bath", "take a bath", "tắm", "おふろに はいる", "🛀", { q: s("Who is taking a bath?", "Ai đang tắm?", "おふろに はいってるのは どれ？") }],
+    ["bath", "take a bath", "tắm", "おふろに はいる", "🛀", { uk: "have a bath", q: { ...s("Who is taking a bath?", "Ai đang tắm?", "おふろに はいってるのは どれ？"), uk: "Who is having a bath?" } }],
     ["brush", "brush teeth", "đánh răng", "はを みがく", "🪥", { q: s("Where is brushing teeth?", "Đánh răng ở đâu?", "はみがきは どれ？") }],
     ["sing", "sing", "hát", "うたう", "🎤", { q: s("Where is singing?", "Hát ở đâu?", "うたうのは どれ？") }],
     ["read", "read", "đọc sách", "ほんを よむ", "📖", { q: s("Where is reading?", "Đọc sách ở đâu?", "ほんは どれ？") }],
@@ -263,14 +273,19 @@ export const PHRASE_LABELS: Record<PhraseKey, string> = {
   rest: "Nhắc nghỉ",
 };
 
-export type CharId = "kevin" | "mai" | "umi";
-export const CHAR_LANG: Record<CharId, Lang> = { kevin: "en", mai: "vi", umi: "ja" };
+export type CharId = "kevin" | "lily" | "mai" | "umi";
+/** Lily nói tiếng Anh giọng Anh (cùng câu chữ với Kevin, khác giọng) */
+export const CHAR_LANG: Record<CharId, Lang> = { kevin: "en", lily: "en", mai: "vi", umi: "ja" };
 
 /** Câu nói chung của một nhân vật (chuỗi rỗng = không nói, không cử động) */
 export type CharacterPhrases = Record<PhraseKey, string>;
 
+/** Câu riêng của Lily (khác Kevin) */
+const LILY_PHRASES: Partial<CharacterPhrases> = { hello: "Hello! I'm Lily!", great: "Brilliant! {name}!", finished: "Well done!" };
+
 export function defaultPhrases(c: CharId): CharacterPhrases {
-  return Object.fromEntries(PHRASE_KEYS.map((k) => [k, PHRASES[k][CHAR_LANG[c]]])) as CharacterPhrases;
+  const base = Object.fromEntries(PHRASE_KEYS.map((k) => [k, PHRASES[k][CHAR_LANG[c]]])) as CharacterPhrases;
+  return c === "lily" ? { ...base, ...LILY_PHRASES } : base;
 }
 
 /** Câu thật nhân vật nói (điền {name}); rỗng = im lặng */
@@ -286,22 +301,21 @@ export function phraseLine(phrases: CharacterPhrases, key: PhraseKey, name?: str
  */
 export function characterLines(
   categories: KidCategory[] = KID_CATEGORIES,
-  phrases: Record<CharId, CharacterPhrases> = { kevin: defaultPhrases("kevin"), mai: defaultPhrases("mai"), umi: defaultPhrases("umi") },
+  phrases: Record<CharId, CharacterPhrases> = Object.fromEntries((Object.keys(CHAR_LANG) as CharId[]).map((c) => [c, defaultPhrases(c)])) as Record<CharId, CharacterPhrases>,
 ): Record<CharId, string[]> {
   const out = {} as Record<CharId, string[]>;
   for (const c of Object.keys(CHAR_LANG) as CharId[]) {
-    const l = CHAR_LANG[c];
     const lines = new Set<string>();
     const add = (t: string) => t.trim() && lines.add(t.trim());
     for (const k of PHRASE_KEYS) if (k !== "great") add(phraseLine(phrases[c], k));
     for (const cat of categories) {
-      add(cat.name[l]);
+      add(textFor(c, cat.name));
       for (const o of cat.objects) {
-        const n = spokenName(o)[l];
+        const n = textFor(c, spokenName(o));
         add(n);
-        add(questionFor(cat, o)[l]);
+        add(textFor(c, questionFor(cat, o)));
         add(phraseLine(phrases[c], "great", n));
-        if (o.sound) add(o.sound[l]);
+        if (o.sound) add(textFor(c, o.sound));
       }
     }
     out[c] = [...lines];
