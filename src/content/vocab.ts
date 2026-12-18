@@ -5,6 +5,7 @@
  */
 import { A1_BASIC_FILLED, A1_NEW_TOPICS } from "./vocab-a1";
 import { A1_MORE_TOPICS } from "./vocab-a1-more";
+import { A2_MORE_TOPICS } from "./vocab-a2-more";
 import { A2_TOPICS } from "./vocab-a2";
 import { B1_TOPICS } from "./vocab-b1";
 import { B2_TOPICS } from "./vocab-b2";
@@ -204,6 +205,7 @@ export const VOCAB_PACKS: VocabPack[] = [
   { id: "content-a2b1-2026-12", topics: [...A2_TOPICS, ...B1_TOPICS], fillEmpty: true },
   // Đợt F: bổ sung từ vựng theo từng cấp
   { id: "more-a1-2026-12", topics: A1_MORE_TOPICS, fillEmpty: true },
+  { id: "more-a2-2026-12", topics: A2_MORE_TOPICS, fillEmpty: true },
 ];
 
 /** So sánh câu gõ lại: bỏ hoa/thường, dấu câu, khoảng trắng thừa */
