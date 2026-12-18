@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { saveAnswer, saveResult } from "@/app/actions";
 import { sameAnswer, showJa, showVi, type Explain, type VocabWord } from "@/content/vocab";
+import { exampleFor, ipaFor, wordFor, type Variety } from "@/content/accent";
+import { useAccent } from "./accent";
 import { Empty } from "./flashcards";
 import { Finish } from "./finish";
 import { Ipa, Meaning } from "./meaning";
@@ -20,7 +22,15 @@ import { speak } from "./speech";
  * Câu sai được hỏi lại một lần ở cuối lượt.
  */
 type Kind = "listen" | "meaning" | "reverse" | "ipa" | "type";
-type Question = { word: VocabWord; kind: Kind; options: VocabWord[] };
+/** Từ theo giọng chính (en, ipa, câu ví dụ); alt: cách viết của giọng kia (gõ cách nào cũng đúng) */
+type QWord = VocabWord & { alt?: string };
+type Question = { word: QWord; kind: Kind; options: QWord[] };
+
+function view(w: VocabWord, v: Variety): QWord {
+  const other = wordFor(w, v === "uk" ? "us" : "uk");
+  const en = wordFor(w, v);
+  return { ...w, en, ipa: ipaFor(w, v), example: exampleFor(w, v), alt: other !== en ? other : undefined };
+}
 
 const PROMPT: Record<Kind, string> = {
   listen: "Nghe và chọn từ đúng",
@@ -81,6 +91,9 @@ export function Quiz({
   kind?: "quiz" | "review";
   scope: string;
 }) {
+  const { primary } = useAccent();
+  const vw = useMemo(() => words.map((w) => view(w, primary)), [words, primary]);
+  const vp = useMemo(() => pool.map((w) => view(w, primary)), [pool, primary]);
   const [queue, setQueue] = useState<Question[] | null>(null);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -91,7 +104,7 @@ export function Quiz({
 
   // Tạo câu hỏi sau khi hiển thị (dùng Math.random, tránh lệch giữa server và trình duyệt)
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setQueue(words.map((w) => makeQuestion(w, pool, explain))), [words, pool, explain]);
+  useEffect(() => setQueue(vw.map((w) => makeQuestion(w, vp, explain))), [vw, vp, explain]);
 
   const q = queue?.[index];
   useEffect(() => {
@@ -111,7 +124,8 @@ export function Quiz({
   if (!q) return <Finish correct={firstTry} total={words.length} backHref={backHref} againHref={againHref} />;
 
   const answered = picked !== null;
-  const isRight = q.kind === "type" ? sameAnswer(picked ?? "", q.word.en) : picked === q.word.id;
+  const typedOk = (t: string) => sameAnswer(t, q.word.en) || (!!q.word.alt && sameAnswer(t, q.word.alt));
+  const isRight = q.kind === "type" ? typedOk(picked ?? "") : picked === q.word.id;
 
   function answer(value: string, correct: boolean) {
     if (answered || !q) return;
@@ -121,7 +135,7 @@ export function Quiz({
     if (correct && !retried.has(q.word.id)) setFirstTry((n) => n + 1);
     if (!correct && !retried.has(q.word.id)) {
       retried.add(q.word.id);
-      setQueue((qs) => [...qs!, makeQuestion(q.word, pool, explain)]);
+      setQueue((qs) => [...qs!, makeQuestion(q.word, vp, explain)]);
     }
   }
 
@@ -171,7 +185,7 @@ export function Quiz({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (typed.trim()) answer(typed, sameAnswer(typed, q.word.en));
+            if (typed.trim()) answer(typed, typedOk(typed));
           }}
           className="flex gap-2"
         >

@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { saveAnswer, saveResult } from "@/app/actions";
 import type { Explain, VocabWord } from "@/content/vocab";
 import { Finish } from "./finish";
-import { Ipa, Meaning } from "./meaning";
+import { wordFor } from "@/content/accent";
+import { ExampleText, SpeakExample, SpeakWord, useAccent, WordIpa, WordText } from "./accent";
+import { Meaning } from "./meaning";
 import { ProgressBar } from "./progress-bar";
-import { SpeakButton } from "./speak-button";
 import { speak } from "./speech";
 
 /**
@@ -23,9 +24,10 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
   const saved = useRef(false);
 
   const word = queue[index];
+  const { primary } = useAccent();
   useEffect(() => {
-    if (word) speak(word.en);
-  }, [word, index]);
+    if (word) speak(wordFor(word, primary));
+  }, [word, index, primary]);
 
   const done = words.length > 0 && !word;
   useEffect(() => {
@@ -68,9 +70,9 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
         className="card pop flex min-h-80 w-full cursor-pointer flex-col items-center justify-center gap-3 text-center"
       >
         {word.emoji && <div className="text-7xl">{word.emoji}</div>}
-        <div className="text-4xl font-extrabold">{word.en}</div>
+        <WordText w={word} className="text-4xl font-extrabold" subClassName="text-lg font-semibold text-slate-500" />
         <div className="space-x-2">
-          <Ipa ipa={word.ipa} className="text-lg" />
+          <WordIpa w={word} className="text-lg" />
           {word.pos && <span className="rounded bg-slate-100 px-1.5 text-sm text-slate-500">{word.pos}</span>}
         </div>
         {flipped ? (
@@ -79,8 +81,8 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
             {word.example && (
               <div className="space-y-1 text-slate-600">
                 <div className="flex items-center justify-center gap-2">
-                  <span className="italic">“{word.example}”</span>
-                  <SpeakButton text={word.example} rate={0.8} className="text-base" />
+                  <span className="italic">“<ExampleText w={word} />”</span>
+                  <SpeakExample w={word} />
                 </div>
                 <Meaning vi={word.exampleVi} ja={word.exampleJa} explain={explain} className="block text-sm" />
               </div>
@@ -91,7 +93,7 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
         )}
       </div>
       <div className="flex justify-center">
-        <SpeakButton text={word.en} label="🔊 Nghe lại" className="text-lg" />
+        <SpeakWord w={word} className="text-lg" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <button onClick={() => answer(false)} className="btn bg-orange-100 py-5 text-orange-700 hover:bg-orange-200">

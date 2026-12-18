@@ -6,7 +6,8 @@ import { endSession, homeFor, requireUser, startSession } from "@/lib/auth";
 import { EXPLAIN_OPTIONS, type Explain } from "@/content/vocab";
 import { addToReview, isKnownWord, QUIZ_KINDS, recordAnswer, recordPractice, saveQuizResult, type QuizKind } from "@/lib/data";
 import { verifyPassword } from "@/lib/password.mjs";
-import { getUserForLogin, saveExplain } from "@/lib/users";
+import { getUserForLogin, saveAccent, saveExplain } from "@/lib/users";
+import { ACCENT_OPTIONS, type Accent } from "@/content/accent";
 
 // Giới hạn số lần nhập sai theo IP (lưu trong bộ nhớ, đủ cho trang gia đình)
 const failures = new Map<string, { count: number; until: number }>();
@@ -64,6 +65,12 @@ export async function saveToReview(wordId: string) {
 export async function savePractice() {
   const { user } = await requireUser(["admin", "learner"]);
   recordPractice(user.id);
+}
+
+export async function saveMyAccent(v: Accent) {
+  const { user } = await requireUser(["admin", "learner"]);
+  if (!ACCENT_OPTIONS.some((o) => o.v === v)) return;
+  saveAccent(user.id, v);
 }
 
 export async function saveMyExplain(v: Explain) {

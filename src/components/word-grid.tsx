@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Explain, VocabWord } from "@/content/vocab";
 import { Emoji } from "./emoji";
-import { Ipa, Meaning } from "./meaning";
-import { SpeakButton } from "./speak-button";
+import { ExampleText, SpeakExample, SpeakWord, WordIpa, WordText } from "./accent";
+import { Meaning } from "./meaning";
 import { Stars } from "./stars";
 
 /**
@@ -45,10 +45,10 @@ export function WordGrid({ words, explain, boxes }: { words: VocabWord[]; explai
               className="flex w-full flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 hover:bg-amber-50"
             >
               {x.emoji && <Emoji e={x.emoji} className="h-9 w-9 sm:h-10 sm:w-10" />}
-              <span className="text-sm leading-tight font-bold break-words sm:text-base">{x.en}</span>
+              <WordText w={x} className="text-sm leading-tight font-bold break-words sm:text-base" subClassName="text-xs font-normal text-slate-400" />
             </button>
             <div className="mt-1 flex w-full items-center justify-between">
-              <SpeakButton text={x.en} className="px-2 py-0.5 text-base" />
+              <SpeakWord w={x} compact className="px-2 py-0.5 text-base" />
               <button type="button" onClick={() => setOpen(i)} className="rounded-full px-2 py-0.5 text-slate-400 hover:bg-slate-100" aria-label={`Mở rộng: ${x.en}`}>
                 ⋯
               </button>
@@ -70,9 +70,9 @@ export function WordGrid({ words, explain, boxes }: { words: VocabWord[]; explai
             <div className="flex items-start gap-3">
               {w.emoji && <Emoji e={w.emoji} className="h-16 w-16 shrink-0" />}
               <div className="min-w-0 flex-1">
-                <div className="text-2xl font-extrabold break-words">{w.en}</div>
+                <WordText w={w} className="block text-2xl font-extrabold break-words" subClassName="text-base font-semibold text-slate-500" />
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <Ipa ipa={w.ipa} />
+                  <WordIpa w={w} />
                   {w.pos && <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-500">{w.pos}</span>}
                 </div>
               </div>
@@ -81,16 +81,16 @@ export function WordGrid({ words, explain, boxes }: { words: VocabWord[]; explai
               </button>
             </div>
             <div className="flex items-center gap-3">
-              <SpeakButton text={w.en} />
+              <SpeakWord w={w} />
               <Meaning vi={w.vi} ja={w.ja} explain={explain} className="text-lg" />
             </div>
             {w.example && (
               <div className="flex items-start gap-2 rounded-2xl bg-amber-50 p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="italic">“{w.example}”</p>
+                  <p className="italic">“<ExampleText w={w} />”</p>
                   <Meaning vi={w.exampleVi} ja={w.exampleJa} explain={explain} className="block text-sm text-slate-600" sub="text-slate-500" />
                 </div>
-                <SpeakButton text={w.example} rate={0.8} className="px-2 py-1 text-base" />
+                <SpeakExample w={w} />
               </div>
             )}
             <div className="flex items-center justify-between gap-2 pt-1">

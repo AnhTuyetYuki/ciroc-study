@@ -137,6 +137,7 @@ Settings → Time & language → **Speech** → Add voices → chọn Vietnamese
 - Next.js 16 (App Router), React 19, Tailwind CSS 4
 - SQLite có sẵn trong Node (`node:sqlite`), một file `DATA_DIR/study.db`: không cần server DB, không cần biên dịch module
 - Hình minh họa: [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0), nhân vật vẽ bằng SVG
+- Phiên âm Anh-Anh mặc định: dựa trên từ điển [Britfone](https://github.com/JoseLlarena/Britfone) (MIT, © 2017 Jose Llarena), sinh bằng `node scripts/gen-uk.mjs <britfone.csv> <words.json>` (từ điển không có thì đoán từ phiên âm Anh-Mỹ). Sửa từng từ ở Quản lý → Từ vựng.
 - Docker image trên GHCR, deploy bằng GitHub Actions qua SSH (giống website chính)
 
 Triển khai: xem [docs/DEPLOY.md](docs/DEPLOY.md).

@@ -5,7 +5,8 @@ import { characterLines, type CharacterPhrases } from "@/content/kids";
 import { getCharacters } from "./kid-characters";
 import { listKidCategories } from "./kid-content";
 import { CHARACTER_IDS, type CharacterId } from "./kid-settings";
-import { ADULT_VOICE, audioKey, voiceKey, type VoiceConfig } from "./kid-voices.mjs";
+import { ADULT_VOICE, ADULT_VOICE_UK, audioKey, voiceKey, type VoiceConfig } from "./kid-voices.mjs";
+import { exampleFor, wordFor, type Variety } from "@/content/accent";
 import { db } from "./db";
 import { grammarLines, readingLines } from "@/content/lesson-parse";
 import { listGrammar, listReadings } from "./lessons";
@@ -121,35 +122,49 @@ export async function ensureAudio(limit = 60, only?: CharacterId): Promise<Audio
   return { created, missing: jobs.length - created, error };
 }
 
-// ── Khu người lớn: từ vựng, câu ví dụ, từ ví dụ IPA, cặp từ ─────────────────
+// ── Khu người lớn: từ vựng, câu ví dụ, từ ví dụ IPA, cặp từ (giọng Anh-Mỹ và Anh-Anh) ────────
 
 export type AdultVoice = Pick<VoiceConfig, "lang" | "languageCode" | "voice" | "pitch" | "speakingRate" | "playbackRate">;
 
-export function getAdultVoice(): AdultVoice {
-  const r = db().prepare("SELECT value FROM app_meta WHERE key = 'adult_voice'").get() as { value: string } | undefined;
-  let v: Partial<AdultVoice> = {};
+const VOICE_KEY: Record<Variety, string> = { us: "adult_voice", uk: "adult_voice_uk" };
+const VOICE_DEFAULT: Record<Variety, AdultVoice> = { us: ADULT_VOICE, uk: ADULT_VOICE_UK };
+
+export function getAdultVoice(v: Variety = "us"): AdultVoice {
+  const r = db().prepare("SELECT value FROM app_meta WHERE key = ?").get(VOICE_KEY[v]) as { value: string } | undefined;
+  let x: Partial<AdultVoice> = {};
   try {
-    v = r ? JSON.parse(r.value) : {};
+    x = r ? JSON.parse(r.value) : {};
   } catch {}
-  return { ...ADULT_VOICE, ...v, lang: "en", languageCode: "en-US" } as AdultVoice;
+  const d = VOICE_DEFAULT[v];
+  return { ...d, ...x, lang: "en", languageCode: d.languageCode } as AdultVoice;
 }
 
-export function saveAdultVoice(v: Pick<AdultVoice, "voice" | "pitch" | "speakingRate" | "playbackRate"> | null) {
-  if (!v) db().prepare("DELETE FROM app_meta WHERE key = 'adult_voice'").run();
-  else db().prepare("INSERT INTO app_meta (key, value) VALUES ('adult_voice', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(v));
+export function getAdultVoices(): Record<Variety, AdultVoice> {
+  return { uk: getAdultVoice("uk"), us: getAdultVoice("us") };
 }
 
-/** Mọi câu tiếng Anh của khu người lớn cần giọng đọc */
-export function adultLines(): string[] {
+export function saveAdultVoice(v: Pick<AdultVoice, "voice" | "pitch" | "speakingRate" | "playbackRate"> | null, variety: Variety = "us") {
+  if (!v) db().prepare("DELETE FROM app_meta WHERE key = ?").run(VOICE_KEY[variety]);
+  else
+    db()
+      .prepare("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .run(VOICE_KEY[variety], JSON.stringify(v));
+}
+
+/** Mọi câu tiếng Anh của khu người lớn cần giọng đọc, theo giọng (Anh-Anh: từ Anh-Anh, câu ví dụ đổi cách viết) */
+export function adultLines(variety: Variety = "us"): string[] {
   const set = new Set<string>();
   const add = (t?: string) => t?.trim() && set.add(t.trim());
   for (const l of listLevels({ includeHidden: true }))
     for (const t of l.topics)
       for (const w of t.words) {
-        add(w.en);
-        add(w.example);
+        add(wordFor(w, variety));
+        add(exampleFor(w, variety));
       }
-  for (const s of listIpa({ includeHidden: true })) for (const e of s.examples) add(e.en);
+  for (const s of listIpa({ includeHidden: true })) {
+    if (s.accent && s.accent !== variety) continue;
+    for (const e of s.examples) add(e.en);
+  }
   for (const p of listPairs({ includeHidden: true })) {
     add(p.a);
     add(p.b);
@@ -159,19 +174,27 @@ export function adultLines(): string[] {
   return [...set];
 }
 
-export function missingWordAudio(): { text: string; key: string }[] {
-  const v = getAdultVoice();
+type WordJob = { text: string; key: string; variety: Variety };
+
+/** Câu còn thiếu giọng AI. Giọng chính (Anh-Anh) trước, rồi Anh-Mỹ. */
+export function missingWordAudio(): WordJob[] {
   const have = new Set(listKeys(wordsAudioDir()));
-  return adultLines()
-    .map((text) => ({ text, key: voiceKey(text, v) }))
-    .filter((j) => !have.has(j.key));
+  const out: WordJob[] = [];
+  for (const variety of ["uk", "us"] as Variety[]) {
+    const v = getAdultVoice(variety);
+    for (const text of adultLines(variety)) {
+      const key = voiceKey(text, v);
+      if (!have.has(key)) out.push({ text, key, variety });
+    }
+  }
+  return out;
 }
 
 export async function ensureWordAudio(limit = 60): Promise<AudioResult> {
   const jobs = missingWordAudio();
   if (!jobs.length) return { created: 0, missing: 0 };
   if (!ttsConfigured()) return { created: 0, missing: jobs.length, error: "Chưa có GOOGLE_TTS_KEY trên server: đang dùng giọng của máy." };
-  const v = getAdultVoice();
+  const voices = getAdultVoices();
   let created = 0;
   let error: string | undefined;
   const queue = jobs.slice(0, limit);
@@ -179,7 +202,7 @@ export async function ensureWordAudio(limit = 60): Promise<AudioResult> {
   async function worker() {
     for (let j; (j = queue.shift()) && !error; ) {
       try {
-        fs.writeFileSync(path.join(/*turbopackIgnore: true*/ wordsAudioDir(), `${j.key}.mp3`), await synthesize(v, j.text));
+        fs.writeFileSync(path.join(/*turbopackIgnore: true*/ wordsAudioDir(), `${j.key}.mp3`), await synthesize(voices[j.variety], j.text));
         created++;
       } catch (e) {
         error = (e as Error).message;

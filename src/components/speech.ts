@@ -8,38 +8,55 @@ import { voiceKey } from "@/lib/kid-voices.mjs";
  */
 
 type Voice = { voice: string; pitch: number; speakingRate: number; playbackRate: number };
-let VOICE: Voice | null = null;
-/** câu không có file giọng AI (khỏi thử lại) */
+export type Variety = "uk" | "us";
+let VOICES: Partial<Record<Variety, Voice>> = {};
+/** giọng chính của người học (Anh-Anh trừ khi chọn chỉ Anh-Mỹ) */
+let PRIMARY: Variety = "uk";
+/** câu không có file giọng AI (khỏi thử lại), theo giọng */
 const missing = new Set<string>();
 
-export function setWordVoice(v: Voice | null) {
-  VOICE = v;
+export function setWordVoice(v: Partial<Record<Variety, Voice>>, primary: Variety = "uk") {
+  VOICES = v;
+  PRIMARY = primary;
+}
+
+const LANG: Record<Variety, string> = { uk: "en-GB", us: "en-US" };
+const DEVICE_PREF: Record<Variety, RegExp> = {
+  uk: /Google UK English Female|Serena|Kate|Stephanie|Libby|Sonia|Hazel|Natural/i,
+  us: /Samantha|Google|Natural|Aria|Jenny/i,
+};
+
+function pickDeviceVoice(v: Variety): SpeechSynthesisVoice | undefined {
+  const all = window.speechSynthesis.getVoices().filter((x) => x.lang.replace("_", "-").startsWith("en"));
+  const exact = all.filter((x) => x.lang.replace("_", "-") === LANG[v]);
+  return exact.find((x) => DEVICE_PREF[v].test(x.name)) ?? exact[0] ?? all[0];
 }
 
 let player: HTMLAudioElement | null = null;
 
-function deviceSpeak(text: string, rate: number) {
+function deviceSpeak(text: string, rate: number, v: Variety) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
+  u.lang = LANG[v];
   u.rate = rate;
-  const voices = synth.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("en"));
-  const voice =
-    voices.find((v) => v.lang.replace("_", "-") === "en-US" && /Samantha|Google|Natural|Aria|Jenny/i.test(v.name)) ??
-    voices.find((v) => v.lang.replace("_", "-") === "en-US") ??
-    voices[0];
+  const voice = pickDeviceVoice(v);
   if (voice) u.voice = voice;
   synth.speak(u);
 }
 
-/** rate: tốc độ khi đọc chậm (câu ví dụ); với giọng AI thì nhân vào tốc độ phát */
-export function speak(text: string, rate = 0.85) {
+/**
+ * rate: tốc độ khi đọc chậm (câu ví dụ); với giọng AI thì nhân vào tốc độ phát.
+ * variety: giọng Anh-Anh / Anh-Mỹ (mặc định: giọng chính của người học).
+ */
+export function speak(text: string, rate = 0.85, variety: Variety = PRIMARY) {
   if (typeof window === "undefined" || !text.trim()) return;
   window.speechSynthesis?.cancel();
   player?.pause();
-  if (!VOICE || missing.has(text)) return deviceSpeak(text, rate);
+  const VOICE = VOICES[variety];
+  const mkey = `${variety}|${text}`;
+  if (!VOICE || missing.has(mkey)) return deviceSpeak(text, rate, variety);
   const key = voiceKey(text, VOICE);
   player ??= new Audio();
   const a = player;
@@ -49,8 +66,8 @@ export function speak(text: string, rate = 0.85) {
   const fail = () => {
     if (failed || a.src.indexOf(key) < 0) return;
     failed = true;
-    missing.add(text);
-    deviceSpeak(text, rate);
+    missing.add(mkey);
+    deviceSpeak(text, rate, variety);
   };
   a.onerror = fail;
   a.src = `/media/audio/words/${key}.mp3`;
@@ -72,7 +89,10 @@ export function stopSpeech() {
  * Giọng AI: ước lượng vị trí theo thời gian đã phát; giọng của máy: theo sự kiện từng từ.
  * Trả về hàm dừng.
  */
-export function playLine(text: string, opts: { rate?: number; onChar?: (i: number) => void; onEnd?: () => void }): () => void {
+export function playLine(text: string, opts: { rate?: number; onChar?: (i: number) => void; onEnd?: () => void; variety?: Variety }): () => void {
+  const variety = opts.variety ?? PRIMARY;
+  const VOICE = VOICES[variety];
+  const mkey = `${variety}|${text}`;
   const rate = opts.rate ?? 1;
   let stopped = false;
   let ended = false;
@@ -86,10 +106,9 @@ export function playLine(text: string, opts: { rate?: number; onChar?: (i: numbe
     const synth = window.speechSynthesis;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
+    u.lang = LANG[variety];
     u.rate = 0.9 * rate;
-    const voices = synth.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("en-US"));
-    const voice = voices.find((v) => /Samantha|Google|Natural|Aria|Jenny/i.test(v.name)) ?? voices[0];
+    const voice = pickDeviceVoice(variety);
     if (voice) u.voice = voice;
     u.onboundary = (e) => !stopped && opts.onChar?.(e.charIndex);
     u.onend = end;
@@ -102,7 +121,7 @@ export function playLine(text: string, opts: { rate?: number; onChar?: (i: numbe
   }
   window.speechSynthesis?.cancel();
   player?.pause();
-  if (!VOICE || missing.has(text)) {
+  if (!VOICE || missing.has(mkey)) {
     device();
   } else {
     const key = voiceKey(text, VOICE);
@@ -111,7 +130,7 @@ export function playLine(text: string, opts: { rate?: number; onChar?: (i: numbe
     const fail = () => {
       if (failed || stopped) return;
       failed = true;
-      missing.add(text);
+      missing.add(mkey);
       device();
     };
     a.onerror = fail;

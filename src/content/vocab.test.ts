@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BASIC_TOPICS } from "./vocab-basic";
 import { DEFAULT_IPA, DEFAULT_LEVELS, DEFAULT_PAIRS, VOCAB_PACKS, sameAnswer, showJa, showVi } from "./vocab";
+import { UK_PACKS } from "./vocab-uk";
+import { UK_WORDS } from "./vocab-uk-words";
+import { exampleFor, ipaFor, ukSpell, wordFor } from "./accent";
 
 describe("vocab content", () => {
   it("sameAnswer bỏ qua hoa thường, dấu câu và khoảng trắng", () => {
@@ -116,5 +119,31 @@ describe("vocab content", () => {
       for (const w of words) seen.add(w.en.toLowerCase());
       for (const t of pack.topics ?? []) topicIds.add(t.id);
     }
+  });
+
+  it("Anh-Anh: mọi từ mặc định có phiên âm Anh-Anh hợp lệ, cách viết và 44 âm", () => {
+    const all = new Set(VOCAB_PACKS.flatMap((p) => (p.topics ?? []).flatMap((t) => t.words.map((w) => w.en.toLowerCase()))));
+    for (const k of all) expect(UK_WORDS[k]?.ipa, k).toBeTruthy();
+    for (const [k, v] of Object.entries(UK_WORDS)) {
+      expect(all.has(k), `${k} không có trong từ vựng`).toBe(true);
+      expect(v.ipa, k).not.toMatch(/[\/ɡɹɐɛ]/);
+    }
+    expect(UK_WORDS.apartment.en).toBe("flat");
+    expect(UK_WORDS.neighbor.en).toBe("neighbour");
+    expect(UK_WORDS.hot.ipa).toBe("hɒt");
+    const ids = new Set(DEFAULT_IPA.map((s) => s.id));
+    for (const u of UK_PACKS[0].ipa) if (u.accent !== "uk") expect(ids.has(u.id), u.id).toBe(true);
+    expect(UK_PACKS[0].ipa.some((u) => u.accent === "uk" && u.symbol === "ɒ")).toBe(true);
+  });
+
+  it("ukSpell và chọn từ theo giọng", () => {
+    expect(ukSpell("My favorite color is gray.")).toBe("My favourite colour is grey.");
+    expect(ukSpell("We organized the center.")).toBe("We organised the centre.");
+    expect(ukSpell("Check the tires.")).toBe("Check the tires.");
+    const w = { en: "apartment", enUk: "flat", ipa: "əˈpɑrtmənt", ipaUk: "flæt", example: "Our apartment has a nice color." };
+    expect(wordFor(w, "uk")).toBe("flat");
+    expect(wordFor(w, "us")).toBe("apartment");
+    expect(ipaFor(w, "uk")).toBe("flæt");
+    expect(exampleFor(w, "uk")).toBe("Our apartment has a nice colour.");
   });
 });

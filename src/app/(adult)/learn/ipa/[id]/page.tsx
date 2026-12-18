@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { primaryOf, symbolFor, varietiesOf } from "@/content/accent";
 import { IPA_KIND_LABEL, showJa, showVi } from "@/content/vocab";
+import { Flag, SpeakWord, WordIpa } from "@/components/accent";
 import { Ipa, Meaning } from "@/components/meaning";
 import { PageHead } from "@/components/page-head";
 import { SpeakButton } from "@/components/speak-button";
@@ -12,14 +14,31 @@ export default async function IpaSoundPage({ params }: PageProps<"/learn/ipa/[id
   const s = getIpa((await params).id);
   if (!s) notFound();
   const e = user.explain;
+  const vs = varietiesOf(user.accent);
+  const primary = primaryOf(user.accent);
+  const otherSym = vs.length > 1 && symbolFor(s, "us") !== symbolFor(s, "uk") ? s.symbol : "";
   const pairs = pairsForSound(s.symbol);
   const howto = (showVi(e) && s.howtoVi) || (showJa(e) && s.howtoJa);
   return (
     <div>
       <PageHead
         back={{ href: "/learn/ipa", label: "IPA" }}
-        title={<span className="font-mono text-sky-700">/{s.symbol}/</span>}
-        sub={<Meaning vi={IPA_KIND_LABEL[s.kind].vi} ja={IPA_KIND_LABEL[s.kind].ja} explain={e} />}
+        title={
+          <span className="font-mono text-sky-700">
+            /{symbolFor(s, primary)}/
+            {otherSym && (
+              <span className="ml-3 text-lg text-slate-400">
+                <Flag v="us" className="h-4 w-4" /> /{otherSym}/
+              </span>
+            )}
+          </span>
+        }
+        sub={
+          <>
+            <Meaning vi={IPA_KIND_LABEL[s.kind].vi} ja={IPA_KIND_LABEL[s.kind].ja} explain={e} />
+            {s.accent && <span className="ml-2">· <Flag v={s.accent} className="h-3.5 w-3.5" /> {s.accent === "uk" ? "chỉ có ở Anh-Anh" : "chỉ có ở Anh-Mỹ"}</span>}
+          </>
+        }
         actions={
           pairs.length > 0 && (
             <Link href={`/learn/ipa/pairs?sound=${s.id}`} className="btn bg-violet-400 px-4 py-2 text-white hover:bg-violet-500">
@@ -69,8 +88,10 @@ export default async function IpaSoundPage({ params }: PageProps<"/learn/ipa/[id
           {s.examples.map((x) => (
             <li key={x.en} className="flex items-center gap-3 py-2">
               <span className="text-lg font-bold">{x.en}</span>
-              <Ipa ipa={x.ipa} />
-              <SpeakButton text={x.en} className="ml-auto" />
+              <WordIpa w={x} />
+              <span className="ml-auto">
+                <SpeakWord w={x} />
+              </span>
             </li>
           ))}
         </ul>

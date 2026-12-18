@@ -109,6 +109,13 @@ export const MIGRATIONS = [
      note_vi TEXT NOT NULL DEFAULT '', note_ja TEXT NOT NULL DEFAULT '', grammar_ids TEXT NOT NULL DEFAULT '',
      questions TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
    CREATE INDEX readings_level ON readings(level_id, sort);`,
+
+  // 8: Anh-Anh. en_uk: từ/cách viết Anh-Anh nếu khác (flat, colour); ipa_uk: phiên âm Anh-Anh.
+  //    ipa_sounds.symbol_uk: ký hiệu Anh-Anh nếu khác; accent: '' = cả hai, 'us' = chỉ Anh-Mỹ, 'uk' = chỉ Anh-Anh.
+  `ALTER TABLE vocab_words ADD COLUMN en_uk TEXT NOT NULL DEFAULT '';
+   ALTER TABLE vocab_words ADD COLUMN ipa_uk TEXT NOT NULL DEFAULT '';
+   ALTER TABLE ipa_sounds ADD COLUMN symbol_uk TEXT NOT NULL DEFAULT '';
+   ALTER TABLE ipa_sounds ADD COLUMN accent TEXT NOT NULL DEFAULT '';`,
 ];
 
 /**

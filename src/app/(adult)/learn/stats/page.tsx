@@ -1,6 +1,6 @@
-import { Ipa, Meaning } from "@/components/meaning";
+import { SpeakWord, WordIpa, WordText } from "@/components/accent";
+import { Meaning } from "@/components/meaning";
 import { PageHead } from "@/components/page-head";
-import { SpeakButton } from "@/components/speak-button";
 import { requireUser } from "@/lib/auth";
 import { getStats, hardWords, quizHistory, type QuizKind } from "@/lib/data";
 import { getGrammar, getReading } from "@/lib/lessons";
@@ -80,13 +80,13 @@ export default async function StatsPage() {
             {hard.map(({ word: w, correct, wrong }) => (
               <li key={w.id} className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
-                  <b>{w.en}</b> <Ipa ipa={w.ipa} className="text-sm" />
+                  <WordText w={w} className="font-bold" /> <WordIpa w={w} className="text-sm" />
                   <Meaning vi={w.vi} ja={w.ja} explain={user.explain} className="block text-sm" />
                 </div>
                 <span className="shrink-0 text-sm">
                   <span className="text-rose-500">✗ {wrong}</span> <span className="text-emerald-600">✓ {correct}</span>
                 </span>
-                <SpeakButton text={w.en} />
+                <SpeakWord w={w} compact />
               </li>
             ))}
           </ul>

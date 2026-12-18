@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { Credits } from "@/components/credits";
+import { AccentPicker, AccentProvider } from "@/components/accent";
 import { ExplainPicker } from "@/components/explain-picker";
+import { primaryOf } from "@/content/accent";
 import { WordVoice } from "@/components/word-voice";
 import { requireUser } from "@/lib/auth";
-import { getAdultVoice } from "@/lib/tts-server";
+import { getAdultVoices } from "@/lib/tts-server";
 
 export default async function AdultLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser(["admin", "learner"]);
@@ -20,7 +22,7 @@ export default async function AdultLayout({ children }: { children: React.ReactN
   ];
   return (
     <>
-      <WordVoice voice={getAdultVoice()} />
+      <WordVoice voices={getAdultVoices()} primary={primaryOf(user.accent)} />
       <header className="sticky top-0 z-30 h-12 border-b border-amber-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-full max-w-[1800px] items-center gap-2 px-4 lg:px-8">
           <Link href="/home" className="flex shrink-0 items-center gap-1.5 font-extrabold" title={user.name}>
@@ -35,6 +37,7 @@ export default async function AdultLayout({ children }: { children: React.ReactN
               </Link>
             ))}
           </nav>
+          <AccentPicker value={user.accent} />
           <ExplainPicker value={user.explain} />
           <form action={logout} className="shrink-0">
             <button className="rounded-xl px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title="Đăng xuất" aria-label="Đăng xuất">
@@ -44,7 +47,9 @@ export default async function AdultLayout({ children }: { children: React.ReactN
           </form>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1800px] px-4 pb-6 lg:px-8">{children}</main>
+      <main className="mx-auto w-full max-w-[1800px] px-4 pb-6 lg:px-8">
+        <AccentProvider value={user.accent}>{children}</AccentProvider>
+      </main>
       <Credits />
     </>
   );

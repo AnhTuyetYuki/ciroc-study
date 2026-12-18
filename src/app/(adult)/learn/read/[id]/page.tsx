@@ -30,8 +30,8 @@ export default async function ReadingPage({ params }: PageProps<"/learn/read/[id
   // Từ điển cho riêng các từ có trong bài (từ vựng của trang, chỉ từ đơn)
   const index = new Map<string, DictEntry>();
   for (const { word: w } of allWords()) {
-    const k = w.en.toLowerCase();
-    if (!/\s/.test(k) && !index.has(k)) index.set(k, { id: w.id, en: w.en, ipa: w.ipa ?? "", vi: w.vi, ja: w.ja });
+    const e: DictEntry = { id: w.id, en: w.en, ipa: w.ipa ?? "", enUk: w.enUk ?? "", ipaUk: w.ipaUk ?? "", vi: w.vi, ja: w.ja };
+    for (const k of [w.en.toLowerCase(), (w.enUk ?? "").toLowerCase()]) if (k && !/\s/.test(k) && !index.has(k)) index.set(k, e);
   }
   const dict: Record<string, DictEntry> = {};
   for (const p of readerParas)

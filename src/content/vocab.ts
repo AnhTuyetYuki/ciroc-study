@@ -31,6 +31,10 @@ export type VocabWord = {
   en: string;
   /** phiên âm Anh-Mỹ, không có dấu / / */
   ipa?: string;
+  /** từ hoặc cách viết Anh-Anh nếu khác (flat, colour); trống = giống en */
+  enUk?: string;
+  /** phiên âm Anh-Anh */
+  ipaUk?: string;
   /** loại từ: n, v, adj, adv, phr v, idiom… */
   pos?: string;
   vi: string;
@@ -67,11 +71,15 @@ export const IPA_KIND_LABEL: Record<IpaKind, { vi: string; ja: string }> = {
   consonant: { vi: "Phụ âm", ja: "子音" },
 };
 
-export type IpaExample = { en: string; ipa: string };
+export type IpaExample = { en: string; ipa: string; ipaUk?: string };
 
 export type IpaSound = {
   id: string;
   symbol: string;
+  /** ký hiệu Anh-Anh nếu khác (i → iː) */
+  symbolUk?: string;
+  /** "" = cả hai giọng, "us" = chỉ Anh-Mỹ (ɚ), "uk" = chỉ Anh-Anh (ɒ) */
+  accent?: "" | "us" | "uk";
   kind: IpaKind;
   /** cách đặt miệng, lưỡi */
   howtoVi?: string;

@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, "..");
 const src = path.join(root, "node_modules/@twemoji/svg");
 const out = path.join(root, "public/twemoji");
 
-const EMOJI = /(?:[0-9#*]️?⃣)|(?:\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)/gu;
+const EMOJI = /(?:\p{Regional_Indicator}{2})|(?:[0-9#*]️?⃣)|(?:\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)/gu;
 
 function fileName(emoji) {
   const text = emoji.includes("‍") ? emoji : emoji.replace(/️/g, "");

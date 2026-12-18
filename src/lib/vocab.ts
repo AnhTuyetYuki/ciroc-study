@@ -9,6 +9,7 @@ import {
   type VocabTopic,
   type VocabWord,
 } from "@/content/vocab";
+import { UK_PACKS, type UkPack } from "@/content/vocab-uk";
 import { db, tx } from "./db";
 import { makeId } from "./kid-content";
 
@@ -22,6 +23,8 @@ type WordRow = {
   sort: number;
   en: string;
   ipa: string;
+  en_uk: string;
+  ipa_uk: string;
   pos: string;
   vi: string;
   ja: string;
@@ -42,15 +45,19 @@ type IpaRow = {
   note_ja: string;
   examples: string;
   hidden: number;
+  symbol_uk: string;
+  accent: string;
 };
 type PairRow = { id: string; sort: number; a: string; a_ipa: string; b: string; b_ipa: string; sounds: string; hidden: number };
 
-const WORD_COLS = ["en", "ipa", "pos", "vi", "ja", "emoji", "example", "example_vi", "example_ja"] as const;
+const WORD_COLS = ["en", "ipa", "en_uk", "ipa_uk", "pos", "vi", "ja", "emoji", "example", "example_vi", "example_ja"] as const;
 
 function wordValues(w: VocabWord): Record<(typeof WORD_COLS)[number], string> {
   return {
     en: w.en,
     ipa: w.ipa ?? "",
+    en_uk: w.enUk ?? "",
+    ipa_uk: w.ipaUk ?? "",
     pos: w.pos ?? "",
     vi: w.vi,
     ja: w.ja,
@@ -103,8 +110,8 @@ function applyPack(p: VocabPack) {
     const vals = [s.howtoVi ?? "", s.howtoJa ?? "", s.noteVi ?? "", s.noteJa ?? ""];
     if (!d.prepare("SELECT 1 FROM ipa_sounds WHERE id = ?").get(s.id)) {
       d.prepare(
-        "INSERT INTO ipa_sounds (id, sort, symbol, kind, howto_vi, howto_ja, note_vi, note_ja, examples, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
-      ).run(s.id, nextSort("ipa_sounds"), s.symbol, s.kind, ...vals, JSON.stringify(s.examples));
+        "INSERT INTO ipa_sounds (id, sort, symbol, kind, howto_vi, howto_ja, note_vi, note_ja, examples, hidden, symbol_uk, accent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+      ).run(s.id, nextSort("ipa_sounds"), s.symbol, s.kind, ...vals, JSON.stringify(s.examples), s.symbolUk ?? "", s.accent ?? "");
     } else if (p.fillEmpty) {
       d.prepare(
         `UPDATE ipa_sounds SET ${["howto_vi", "howto_ja", "note_vi", "note_ja"].map((c) => `${c} = CASE WHEN ${c} = '' THEN ? ELSE ${c} END`).join(", ")},
@@ -125,6 +132,39 @@ function applyPack(p: VocabPack) {
   }
 }
 
+/**
+ * Thêm phần Anh-Anh vào nội dung đã có: chỉ điền ô còn trống, theo chữ tiếng Anh (cả từ bố mẹ tự thêm nếu trùng chữ).
+ * Từ có en_uk mặc định chỉ được điền khi tiếng Anh chưa bị sửa (vẫn đúng chữ trong gói).
+ */
+function applyUk(u: UkPack) {
+  const d = db();
+  const setIpa = d.prepare("UPDATE vocab_words SET ipa_uk = ? WHERE lower(en) = ? AND ipa_uk = ''");
+  const setEn = d.prepare("UPDATE vocab_words SET en_uk = ? WHERE lower(en) = ? AND en_uk = ''");
+  for (const [en, x] of Object.entries(u.words)) {
+    if (x.ipa) setIpa.run(x.ipa, en);
+    if (x.en) setEn.run(x.en, en);
+  }
+  for (const s of u.ipa) {
+    const r = d.prepare("SELECT examples FROM ipa_sounds WHERE id = ?").get(s.id) as { examples: string } | undefined;
+    if (!r) {
+      d.prepare(
+        "INSERT INTO ipa_sounds (id, sort, symbol, kind, howto_vi, howto_ja, note_vi, note_ja, examples, hidden, symbol_uk, accent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)",
+      ).run(s.id, nextSort("ipa_sounds"), s.symbol ?? "", s.kind ?? "vowel", s.howtoVi ?? "", s.howtoJa ?? "", s.noteVi ?? "", s.noteJa ?? "", JSON.stringify(s.examples ?? []), s.symbolUk ?? "", s.accent ?? "");
+      continue;
+    }
+    // ví dụ: thêm phiên âm Anh-Anh cho ví dụ cùng chữ
+    const exs = JSON.parse(r.examples) as IpaSound["examples"];
+    const uk = new Map((s.examples ?? []).map((e) => [e.en.toLowerCase(), e.ipaUk ?? ""]));
+    for (const e of exs) if (!e.ipaUk && uk.get(e.en.toLowerCase())) e.ipaUk = uk.get(e.en.toLowerCase());
+    d.prepare("UPDATE ipa_sounds SET symbol_uk = CASE WHEN symbol_uk = '' THEN ? ELSE symbol_uk END, accent = CASE WHEN accent = '' THEN ? ELSE accent END, examples = ? WHERE id = ?").run(
+      s.symbolUk ?? "",
+      s.accent ?? "",
+      JSON.stringify(exs),
+      s.id,
+    );
+  }
+}
+
 /** Chép các gói nội dung chưa chép (mỗi gói một lần) */
 function ensureSeeded() {
   const d = db();
@@ -138,6 +178,14 @@ function ensureSeeded() {
       d.prepare("INSERT INTO app_meta (key, value) VALUES (?, ?)").run(key, String(Date.now()));
     });
   }
+  for (const u of UK_PACKS) {
+    const key = `vocab_uk:${u.id}`;
+    if (d.prepare("SELECT 1 FROM app_meta WHERE key = ?").get(key)) continue;
+    tx(() => {
+      applyUk(u);
+      d.prepare("INSERT INTO app_meta (key, value) VALUES (?, ?)").run(key, String(Date.now()));
+    });
+  }
   g.__vocabSeeded = true;
 }
 
@@ -146,6 +194,8 @@ function toWord(r: WordRow): VocabWord {
     id: r.id,
     en: r.en,
     ipa: r.ipa,
+    enUk: r.en_uk,
+    ipaUk: r.ipa_uk,
     pos: r.pos,
     vi: r.vi,
     ja: r.ja,
@@ -216,6 +266,8 @@ function toIpa(r: IpaRow): IpaSound {
   return {
     id: r.id,
     symbol: r.symbol,
+    symbolUk: r.symbol_uk,
+    accent: r.accent === "us" || r.accent === "uk" ? r.accent : "",
     kind: r.kind as IpaKind,
     howtoVi: r.howto_vi,
     howtoJa: r.howto_ja,
@@ -323,18 +375,18 @@ export function createIpa(input: IpaInput): string {
   ensureSeeded();
   const id = makeId(input.examples[0]?.en ? `${input.kind}-${input.examples[0].en}` : input.kind, taken("ipa_sounds"));
   db()
-    .prepare("INSERT INTO ipa_sounds (id, sort, symbol, kind, howto_vi, howto_ja, note_vi, note_ja, examples, hidden) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .prepare("INSERT INTO ipa_sounds (id, sort, symbol, kind, howto_vi, howto_ja, note_vi, note_ja, examples, hidden, symbol_uk, accent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
     .run(id, nextSort("ipa_sounds"), ...ipaValues(input));
   return id;
 }
 
 function ipaValues(s: IpaInput) {
-  return [s.symbol, s.kind, s.howtoVi ?? "", s.howtoJa ?? "", s.noteVi ?? "", s.noteJa ?? "", JSON.stringify(s.examples), s.hidden ? 1 : 0] as const;
+  return [s.symbol, s.kind, s.howtoVi ?? "", s.howtoJa ?? "", s.noteVi ?? "", s.noteJa ?? "", JSON.stringify(s.examples), s.hidden ? 1 : 0, s.symbolUk ?? "", s.accent ?? ""] as const;
 }
 
 export function updateIpa(id: string, input: IpaInput) {
   db()
-    .prepare("UPDATE ipa_sounds SET symbol = ?, kind = ?, howto_vi = ?, howto_ja = ?, note_vi = ?, note_ja = ?, examples = ?, hidden = ? WHERE id = ?")
+    .prepare("UPDATE ipa_sounds SET symbol = ?, kind = ?, howto_vi = ?, howto_ja = ?, note_vi = ?, note_ja = ?, examples = ?, hidden = ?, symbol_uk = ?, accent = ? WHERE id = ?")
     .run(...ipaValues(input), id);
 }
 

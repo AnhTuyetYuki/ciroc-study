@@ -106,6 +106,8 @@ export function WordForm({ topicId, word }: { topicId: string; word?: VocabWord 
     ...(word && {
       en: word.en,
       ipa: word.ipa ?? "",
+      enUk: word.enUk ?? "",
+      ipaUk: word.ipaUk ?? "",
       pos: word.pos ?? "",
       vi: word.vi,
       ja: word.ja,
@@ -123,12 +125,16 @@ export function WordForm({ topicId, word }: { topicId: string; word?: VocabWord 
       <input type="hidden" name="topicId" value={topicId} />
       <div className="grid gap-3 sm:grid-cols-[1fr_1fr_7rem_5rem]">
         <Field name="en" label="Từ / cụm từ tiếng Anh" v={v} required lang="en" />
-        <Field name="ipa" label="Phiên âm (Anh-Mỹ)" v={v} mono hint="ví dụ: ˈæpəl (không cần / /)" />
+        <Field name="ipa" label="🇺🇸 Phiên âm Anh-Mỹ" v={v} mono hint="ví dụ: ˈæpəl (không cần / /)" />
         <Field name="pos" label="Loại từ" v={v} hint="n, v, adj, phr v…" />
         <label className="block text-sm font-bold">
           Emoji
           <input name="emoji" defaultValue={v.emoji ?? ""} className={`${input} text-xl`} />
         </label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field name="enUk" label="🇬🇧 Từ Anh-Anh (nếu khác)" v={v} lang="en-GB" hint="ví dụ: flat cho apartment, colour cho color. Để trống nếu giống." />
+        <Field name="ipaUk" label="🇬🇧 Phiên âm Anh-Anh" v={v} mono hint="ví dụ: hɒt. Để trống thì dùng phiên âm Anh-Mỹ." />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field name="vi" label="Nghĩa tiếng Việt" v={v} lang="vi" />
@@ -152,12 +158,14 @@ export function IpaForm({ sound }: { sound?: IpaSound }) {
     kind: "vowel",
     ...(sound && {
       symbol: sound.symbol,
+      symbolUk: sound.symbolUk ?? "",
+      accent: sound.accent ?? "",
       kind: sound.kind,
       howtoVi: sound.howtoVi ?? "",
       howtoJa: sound.howtoJa ?? "",
       noteVi: sound.noteVi ?? "",
       noteJa: sound.noteJa ?? "",
-      examples: sound.examples.map((e) => `${e.en} /${e.ipa}/`).join("\n"),
+      examples: sound.examples.map((e) => `${e.en} /${e.ipa}/${e.ipaUk && e.ipaUk !== e.ipa ? ` /${e.ipaUk}/` : ""}`).join("\n"),
       ...on(sound.hidden),
     }),
     ...state?.values,
@@ -169,6 +177,18 @@ export function IpaForm({ sound }: { sound?: IpaSound }) {
         <label className="block text-sm font-bold">
           Ký hiệu
           <input name="symbol" required defaultValue={v.symbol ?? ""} className={`${input} max-w-28 font-mono text-2xl`} />
+        </label>
+        <label className="block text-sm font-bold">
+          🇬🇧 Ký hiệu Anh-Anh
+          <input name="symbolUk" defaultValue={v.symbolUk ?? ""} placeholder="nếu khác" className={`${input} max-w-28 font-mono text-2xl`} />
+        </label>
+        <label className="block text-sm font-bold">
+          Dùng cho
+          <select name="accent" defaultValue={v.accent ?? ""} className={input}>
+            <option value="">Cả hai giọng</option>
+            <option value="uk">Chỉ Anh-Anh</option>
+            <option value="us">Chỉ Anh-Mỹ</option>
+          </select>
         </label>
         <label className="block text-sm font-bold">
           Nhóm
@@ -187,7 +207,7 @@ export function IpaForm({ sound }: { sound?: IpaSound }) {
         <Field name="noteVi" label="Lỗi hay gặp của người Việt" v={v} lang="vi" area={3} />
         <Field name="noteJa" label="日本人によくある間違い" v={v} lang="ja" area={3} />
       </div>
-      <Field name="examples" label="Từ ví dụ (mỗi dòng: từ /phiên âm/)" v={v} area={4} mono />
+      <Field name="examples" label="Từ ví dụ (mỗi dòng: từ /phiên âm Mỹ/ /phiên âm Anh/, phần Anh không bắt buộc)" v={v} area={4} mono />
       <Hidden v={v} label="Ẩn âm này" />
       <Status state={state} />
       <Submit pending={pending} isNew={!sound} addLabel="Thêm âm" />
@@ -245,7 +265,7 @@ export function WordAudioButton({ missing }: { missing: number }) {
   );
 }
 
-export function ResetVoiceButton() {
+export function ResetVoiceButton({ variety }: { variety: "uk" | "us" }) {
   return (
     <form
       action={resetVocabVoice}
@@ -253,6 +273,7 @@ export function ResetVoiceButton() {
         if (!confirm("Dùng lại giọng mặc định?")) e.preventDefault();
       }}
     >
+      <input type="hidden" name="variety" value={variety} />
       <button className="text-sm text-slate-500 underline hover:text-slate-700">↩️ Dùng lại giọng mặc định</button>
     </form>
   );

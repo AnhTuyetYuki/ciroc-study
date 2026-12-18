@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { saveToReview } from "@/app/actions";
 import { lookupKeys, tokenize, type GlossaryItem } from "@/content/lesson-parse";
 import { showJa, showVi, type Explain } from "@/content/vocab";
-import { Ipa, Meaning } from "./meaning";
+import { SpeakWord, WordIpa, WordText } from "./accent";
+import { Meaning } from "./meaning";
 import { playLine, speak, stopSpeech } from "./speech";
 
-export type DictEntry = { id: string; en: string; ipa: string; vi: string; ja: string };
+export type DictEntry = { id: string; en: string; ipa: string; enUk?: string; ipaUk?: string; vi: string; ja: string };
 export type ReaderParagraph = { sentences: string[]; vi?: string; ja?: string };
 
 /**
@@ -139,13 +140,17 @@ export function Reader({
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <div className="text-xl font-extrabold">
-                {entry?.en ?? pop.word} <Ipa ipa={entry?.ipa} className="text-base font-normal" />
+                {entry ? <WordText w={entry} subClassName="text-sm font-normal text-slate-500" /> : pop.word} {entry && <WordIpa w={entry} className="text-base font-normal" />}
               </div>
               {entry && <Meaning vi={entry.vi} ja={entry.ja} explain={explain} className="block" />}
             </div>
-            <button onClick={() => speak(entry?.en ?? pop.word)} className="rounded-full bg-sky-100 px-3 py-1.5 text-lg" aria-label="Nghe từ">
-              🔊
-            </button>
+            {entry ? (
+              <SpeakWord w={entry} className="px-3 py-1.5 text-lg" />
+            ) : (
+              <button onClick={() => speak(pop.word)} className="rounded-full bg-sky-100 px-3 py-1.5 text-lg" aria-label="Nghe từ">
+                🔊
+              </button>
+            )}
             <button onClick={() => setPop(null)} className="rounded-full px-3 py-1 text-xl text-slate-400 hover:bg-slate-100" aria-label="Đóng">
               ✕
             </button>

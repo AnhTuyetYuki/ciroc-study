@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { Variety } from "@/content/accent";
 import type { IpaExample, IpaKind } from "@/content/vocab";
 import { requireUser } from "@/lib/auth";
 import { ensureWordAudio, getAdultVoice, saveAdultVoice, synthesize, ttsConfigured } from "@/lib/tts-server";
@@ -92,6 +93,8 @@ function readWord(f: FormData): WordInput {
   return {
     en: str(f, "en", 100),
     ipa: str(f, "ipa", 100).replace(/^\/|\/$/g, ""),
+    enUk: str(f, "enUk", 100),
+    ipaUk: str(f, "ipaUk", 100).replace(/^\/|\/$/g, ""),
     pos: str(f, "pos", 30),
     vi: str(f, "vi"),
     ja: str(f, "ja"),
@@ -127,12 +130,17 @@ export async function saveWord(_p: VocabFormState, f: FormData): Promise<VocabFo
 
 // ── IPA ─────────────────────────────────────────────────────────────────────
 
-/** Mỗi dòng: từ /phiên âm/ (dấu / có hoặc không) */
+/** Mỗi dòng: từ /phiên âm Anh-Mỹ/ /phiên âm Anh-Anh/ (phần Anh-Anh không bắt buộc) */
 function parseExamples(text: string): IpaExample[] | string {
   const out: IpaExample[] = [];
   for (const line of text.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const two = /^(.+?)\s+\/([^/]+)\/\s*\/([^/]+)\/$/.exec(line);
+    if (two) {
+      out.push({ en: two[1].trim(), ipa: two[2].trim(), ipaUk: two[3].trim() });
+      continue;
+    }
     const m = /^(.+?)\s+\/?([^/]+?)\/?$/.exec(line);
-    if (!m) return `Dòng “${line}”: viết theo dạng  từ /phiên âm/`;
+    if (!m) return `Dòng “${line}”: viết theo dạng  từ /phiên âm Mỹ/ /phiên âm Anh/`;
     out.push({ en: m[1].trim(), ipa: m[2].trim() });
   }
   return out;
@@ -146,6 +154,8 @@ export async function saveIpa(_p: VocabFormState, f: FormData): Promise<VocabFor
   if (typeof examples === "string") return { error: examples, values: values(f) };
   const input = {
     symbol: str(f, "symbol", 10).replace(/^\/|\/$/g, ""),
+    symbolUk: str(f, "symbolUk", 10).replace(/^\/|\/$/g, ""),
+    accent: (["us", "uk"].includes(str(f, "accent")) ? str(f, "accent") : "") as "" | "us" | "uk",
     kind: (["vowel", "diphthong", "consonant"].includes(kind) ? kind : "vowel") as IpaKind,
     howtoVi: str(f, "howtoVi", 3000),
     howtoJa: str(f, "howtoJa", 3000),
@@ -211,43 +221,61 @@ export async function removeVocab(f: FormData) {
 
 // ── Giọng đọc ───────────────────────────────────────────────────────────────
 
-function readVoice(f: FormData) {
+const VOICE_PREFIX: Record<Variety, string> = { us: "en-US", uk: "en-GB" };
+
+function readVoice(f: FormData, variety: Variety) {
   const voice = str(f, "voice");
   const pitch = Number(str(f, "pitch"));
   const speakingRate = Number(str(f, "speakingRate"));
   const playbackRate = Number(str(f, "playbackRate"));
-  if (!/^en-US-[\w-]+$/.test(voice)) return "Hãy chọn một giọng en-US.";
+  if (!new RegExp(`^${VOICE_PREFIX[variety]}-[\\w-]+$`).test(voice)) return `Hãy chọn một giọng ${VOICE_PREFIX[variety]}.`;
   if (!Number.isFinite(pitch) || pitch < -20 || pitch > 20) return "Cao độ phải từ -20 đến 20.";
   if (!Number.isFinite(speakingRate) || speakingRate < 0.5 || speakingRate > 1.5) return "Tốc độ đọc phải từ 0.5 đến 1.5.";
   if (!Number.isFinite(playbackRate) || playbackRate < 0.8 || playbackRate > 1.5) return "Tốc độ phát phải từ 0.8 đến 1.5.";
   return { voice, pitch, speakingRate, playbackRate };
 }
 
-export async function saveVocabVoice(_p: VocabFormState, f: FormData): Promise<VocabFormState> {
+async function saveVoiceFor(variety: Variety, f: FormData): Promise<VocabFormState> {
   await requireAdmin();
-  const v = readVoice(f);
+  const v = readVoice(f, variety);
   if (typeof v === "string") return { error: v, values: values(f) };
-  saveAdultVoice(v);
+  saveAdultVoice(v, variety);
   refresh();
   return { ok: "Đã lưu giọng. Bấm “Tạo giọng AI còn thiếu” để tạo lại file cho giọng mới." };
 }
 
-export async function previewVocabVoice(f: FormData): Promise<{ audio?: string; error?: string }> {
+async function previewVoiceFor(variety: Variety, f: FormData): Promise<{ audio?: string; error?: string }> {
   await requireAdmin();
-  const v = readVoice(f);
+  const v = readVoice(f, variety);
   if (typeof v === "string") return { error: v };
   if (!ttsConfigured()) return { error: "Chưa có GOOGLE_TTS_KEY trên server nên không nghe thử được." };
   try {
-    const buf = await synthesize({ ...v, languageCode: getAdultVoice().languageCode }, str(f, "sample", 200) || "Hello! Nice to meet you.");
+    const buf = await synthesize({ ...v, languageCode: getAdultVoice(variety).languageCode }, str(f, "sample", 200) || "Hello! Nice to meet you.");
     return { audio: buf.toString("base64") };
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) };
   }
 }
 
-export async function resetVocabVoice() {
+export async function saveVocabVoice(_p: VocabFormState, f: FormData): Promise<VocabFormState> {
+  return saveVoiceFor("us", f);
+}
+
+export async function saveVocabVoiceUk(_p: VocabFormState, f: FormData): Promise<VocabFormState> {
+  return saveVoiceFor("uk", f);
+}
+
+export async function previewVocabVoice(f: FormData): Promise<{ audio?: string; error?: string }> {
+  return previewVoiceFor("us", f);
+}
+
+export async function previewVocabVoiceUk(f: FormData): Promise<{ audio?: string; error?: string }> {
+  return previewVoiceFor("uk", f);
+}
+
+export async function resetVocabVoice(f: FormData) {
   await requireAdmin();
-  saveAdultVoice(null);
+  saveAdultVoice(null, str(f, "variety") === "uk" ? "uk" : "us");
   refresh();
 }
 

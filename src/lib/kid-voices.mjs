@@ -52,3 +52,6 @@ export function voiceKey(text, v) {
 
 /** Giọng đọc mặc định của khu người lớn (Anh-Mỹ, người lớn; đổi ở Quản lý → Từ vựng). @type {VoiceConfig} */
 export const ADULT_VOICE = { lang: "en", languageCode: "en-US", voice: "en-US-Chirp3-HD-Leda", pitch: 0, speakingRate: 0.9, playbackRate: 1 };
+
+/** Giọng đọc Anh-Anh mặc định của khu người lớn (đổi ở Quản lý → Từ vựng). @type {VoiceConfig} */
+export const ADULT_VOICE_UK = { lang: "en", languageCode: "en-GB", voice: "en-GB-Chirp3-HD-Aoede", pitch: 0, speakingRate: 0.9, playbackRate: 1 };

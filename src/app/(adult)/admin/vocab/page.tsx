@@ -2,11 +2,11 @@ import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { SaveBar } from "@/components/save-bar";
 import { requireUser } from "@/lib/auth";
-import { ADULT_VOICE } from "@/lib/kid-voices.mjs";
+import { ADULT_VOICE, ADULT_VOICE_UK } from "@/lib/kid-voices.mjs";
 import { getAdultVoice, listGoogleVoices, missingWordAudio, ttsConfigured } from "@/lib/tts-server";
 import { listIpa, listLevels, listPairs } from "@/lib/vocab";
 import { VoiceForm } from "../characters/forms";
-import { previewVocabVoice, saveVocabVoice } from "./actions";
+import { previewVocabVoice, previewVocabVoiceUk, saveVocabVoice, saveVocabVoiceUk } from "./actions";
 import { LevelForm, ResetVoiceButton, WordAudioButton } from "./forms";
 import { VocabMove } from "./move-buttons";
 
@@ -14,8 +14,9 @@ export default async function VocabAdmin() {
   await requireUser(["admin"]);
   const levels = listLevels({ includeHidden: true });
   const missing = missingWordAudio().length;
-  const voice = getAdultVoice();
-  const voices = await listGoogleVoices("en-US").catch(() => []);
+  const voice = getAdultVoice("us");
+  const voiceUk = getAdultVoice("uk");
+  const [voices, voicesUk] = await Promise.all([listGoogleVoices("en-US").catch(() => []), listGoogleVoices("en-GB").catch(() => [])]);
   const pick = (x: { voice: string; pitch: number; speakingRate: number; playbackRate: number }) => ({ voice: x.voice, pitch: x.pitch, speakingRate: x.speakingRate, playbackRate: x.playbackRate });
   return (
     <div>
@@ -39,10 +40,30 @@ export default async function VocabAdmin() {
         </p>
         {missing > 0 && ttsConfigured() && <WordAudioButton missing={missing} />}
         <details>
-          <summary className="cursor-pointer text-sm font-bold text-slate-600">Đổi giọng</summary>
+          <summary className="cursor-pointer text-sm font-bold text-slate-600">🇬🇧 Đổi giọng Anh-Anh</summary>
           <div className="mt-3 space-y-2">
             <div className="text-right">
-              <ResetVoiceButton />
+              <ResetVoiceButton variety="uk" />
+            </div>
+            <VoiceForm
+              id="adult-uk"
+              lang="en-GB"
+              current={pick(voiceUk)}
+              defaults={pick(ADULT_VOICE_UK)}
+              voices={voicesUk}
+              sample="Could you pass me the water bottle, please?"
+              save={saveVocabVoiceUk}
+              preview={previewVocabVoiceUk}
+              rateLabel="Tốc độ phát"
+              note="Đổi giọng, cao độ hoặc tốc độ đọc thì phải tạo lại mọi file giọng Anh-Anh. Chỉ đổi tốc độ phát thì không cần."
+            />
+          </div>
+        </details>
+        <details>
+          <summary className="cursor-pointer text-sm font-bold text-slate-600">🇺🇸 Đổi giọng Anh-Mỹ</summary>
+          <div className="mt-3 space-y-2">
+            <div className="text-right">
+              <ResetVoiceButton variety="us" />
             </div>
             <VoiceForm
               id="adult"
@@ -54,7 +75,7 @@ export default async function VocabAdmin() {
               save={saveVocabVoice}
               preview={previewVocabVoice}
               rateLabel="Tốc độ phát"
-              note="Đổi giọng, cao độ hoặc tốc độ đọc thì phải tạo lại mọi file giọng AI của khu người lớn. Chỉ đổi tốc độ phát thì không cần."
+              note="Đổi giọng, cao độ hoặc tốc độ đọc thì phải tạo lại mọi file giọng Anh-Mỹ. Chỉ đổi tốc độ phát thì không cần."
             />
           </div>
         </details>
