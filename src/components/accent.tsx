@@ -1,12 +1,10 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
-import { saveMyAccent } from "@/app/actions";
-import { ACCENT_OPTIONS, exampleFor, ipaFor, primaryOf, VARIETY_LABEL, varietiesOf, wordFor, type Accent, type Variety } from "@/content/accent";
+import { exampleFor, ipaFor, primaryOf, varietiesOf, wordFor, type Accent, type Variety } from "@/content/accent";
 import { Emoji } from "./emoji";
 import { speak } from "./speech";
+import { useT } from "./ui-lang";
 
 const AccentCtx = createContext<Accent>("both");
 
@@ -22,9 +20,16 @@ export function useAccent(): { accent: Accent; primary: Variety; varieties: Vari
 
 const FLAG_EMOJI: Record<Variety, string> = { uk: "🇬🇧", us: "🇺🇸" };
 
+/** Tên giọng theo ngôn ngữ trang */
+export function useVarietyLabel(): (v: Variety) => string {
+  const t = useT();
+  return (v) => (v === "uk" ? t("Anh-Anh", "イギリス英語", "British English") : t("Anh-Mỹ", "アメリカ英語", "American English"));
+}
+
 /** Cờ nhỏ (hình Twemoji, hiện được cả trên Windows) */
 export function Flag({ v, className = "h-4 w-4" }: { v: Variety; className?: string }) {
-  return <Emoji e={FLAG_EMOJI[v]} className={`align-[-0.15em] ${className}`} label={VARIETY_LABEL[v]} />;
+  const label = useVarietyLabel();
+  return <Emoji e={FLAG_EMOJI[v]} className={`align-[-0.15em] ${className}`} label={label(v)} />;
 }
 
 type W = { en: string; enUk?: string; ipa?: string; ipaUk?: string };
@@ -67,6 +72,8 @@ export function WordIpa({ w, className = "" }: { w: W; className?: string }) {
 /** Nút nghe một từ: cả hai giọng thì 2 nút 🇬🇧🔊 🇺🇸🔊, còn không thì 1 nút */
 export function SpeakWord({ w, className = "", compact = false }: { w: W; className?: string; compact?: boolean }) {
   const { varieties } = useAccent();
+  const t = useT();
+  const label = useVarietyLabel();
   const list = compact ? varieties.slice(0, 1) : varieties;
   return (
     <span className="inline-flex gap-1.5">
@@ -74,7 +81,7 @@ export function SpeakWord({ w, className = "", compact = false }: { w: W; classN
         <button
           key={v}
           type="button"
-          aria-label={`Nghe (${VARIETY_LABEL[v]}): ${wordFor(w, v)}`}
+          aria-label={`${t("Nghe", "聞く", "Listen")} (${label(v)}): ${wordFor(w, v)}`}
           onClick={(e) => {
             e.stopPropagation();
             speak(wordFor(w, v), undefined, v);
@@ -97,6 +104,8 @@ export function ExampleText({ w }: { w: W & { example?: string } }) {
 /** Nút nghe câu ví dụ: cả hai giọng thì 2 nút */
 export function SpeakExample({ w, rate = 0.8, className = "" }: { w: W & { example?: string }; rate?: number; className?: string }) {
   const { varieties } = useAccent();
+  const t = useT();
+  const label = useVarietyLabel();
   if (!w.example) return null;
   return (
     <span className="inline-flex shrink-0 flex-col gap-1">
@@ -104,7 +113,7 @@ export function SpeakExample({ w, rate = 0.8, className = "" }: { w: W & { examp
         <button
           key={v}
           type="button"
-          aria-label={`Nghe câu (${VARIETY_LABEL[v]})`}
+          aria-label={`${t("Nghe câu", "例文を聞く", "Listen to the sentence")} (${label(v)})`}
           onClick={(e) => {
             e.stopPropagation();
             speak(exampleFor(w, v), rate, v);
@@ -115,34 +124,5 @@ export function SpeakExample({ w, rate = 0.8, className = "" }: { w: W & { examp
         </button>
       ))}
     </span>
-  );
-}
-
-/** Chọn giọng trên thanh menu (lưu vào tài khoản) */
-export function AccentPicker({ value }: { value: Accent }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  return (
-    <label className="flex shrink-0 items-center gap-1 text-sm text-slate-500" title="Giọng tiếng Anh">
-      <span aria-hidden className="hidden sm:inline">🗣️</span>
-      <span className="sr-only">Giọng tiếng Anh</span>
-      <select
-        value={value}
-        disabled={pending}
-        onChange={(e) =>
-          start(async () => {
-            await saveMyAccent(e.target.value as Accent);
-            router.refresh();
-          })
-        }
-        className="rounded-lg border border-amber-200 bg-white px-1.5 py-1 text-sm"
-      >
-        {ACCENT_OPTIONS.map((o) => (
-          <option key={o.v} value={o.v} title={o.label}>
-            {o.short}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }

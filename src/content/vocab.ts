@@ -65,10 +65,10 @@ export type VocabLevel = {
 };
 
 export type IpaKind = "vowel" | "diphthong" | "consonant";
-export const IPA_KIND_LABEL: Record<IpaKind, { vi: string; ja: string }> = {
-  vowel: { vi: "Nguyên âm đơn", ja: "短母音・長母音" },
-  diphthong: { vi: "Nguyên âm đôi", ja: "二重母音" },
-  consonant: { vi: "Phụ âm", ja: "子音" },
+export const IPA_KIND_LABEL: Record<IpaKind, { vi: string; ja: string; en: string }> = {
+  vowel: { vi: "Nguyên âm đơn", ja: "短母音・長母音", en: "Vowels" },
+  diphthong: { vi: "Nguyên âm đôi", ja: "二重母音", en: "Diphthongs" },
+  consonant: { vi: "Phụ âm", ja: "子音", en: "Consonants" },
 };
 
 export type IpaExample = { en: string; ipa: string; ipaUk?: string };

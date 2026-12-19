@@ -8,6 +8,7 @@ import { showJa, showVi, type Explain } from "@/content/vocab";
 import { Finish } from "./finish";
 import { ProgressBar } from "./progress-bar";
 import { speak } from "./speech";
+import { useT } from "@/components/ui-lang";
 
 /**
  * Làm bài tập ngữ pháp / câu hỏi bài đọc. 4 dạng:
@@ -24,11 +25,11 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-const PROMPT = {
-  choice: "Chọn đáp án đúng",
-  fill: "Điền vào chỗ trống",
-  order: "Sắp xếp các từ thành câu đúng",
-  listen: "Nghe và chọn câu bạn nghe được",
+const PROMPT: Record<string, [string, string, string]> = {
+  choice: ["Chọn đáp án đúng", "正しい答えを選ぼう", "Choose the correct answer"],
+  fill: ["Điền vào chỗ trống", "空欄をうめよう", "Fill in the blank"],
+  order: ["Sắp xếp các từ thành câu đúng", "単語を並べて正しい文にしよう", "Put the words in order"],
+  listen: ["Nghe và chọn câu bạn nghe được", "聞こえた文を選ぼう", "Listen and choose what you hear"],
 } as const;
 
 type Prepared = { ex: Exercise; options: string[]; tiles: { id: number; w: string }[] };
@@ -77,6 +78,7 @@ export function ExerciseRunner({
   againHref: string;
 }) {
   // Xáo đáp án sau khi hiển thị (Math.random), tránh lệch giữa server và trình duyệt
+  const tr = useT();
   const [queue, setQueue] = useState<ReturnType<typeof prepare>[] | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setQueue(items.map(prepare)), [items]);
@@ -105,9 +107,9 @@ export function ExerciseRunner({
   if (!queue.length)
     return (
       <div className="card mx-auto mt-8 max-w-2xl text-center">
-        <p className="text-lg">Bài này chưa có câu hỏi.</p>
+        <p className="text-lg">{tr("Bài này chưa có câu hỏi.", "このレッスンにはまだ問題がありません。", "This lesson has no questions yet.")}</p>
         <Link href={backHref} className="btn mt-4 bg-slate-100">
-          Quay lại
+          {tr("Quay lại", "戻る", "Back")}
         </Link>
       </div>
     );
@@ -140,7 +142,7 @@ export function ExerciseRunner({
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-2">
       <div className="sticky top-12 z-20 -mx-2 flex items-center gap-3 bg-amber-50/95 px-2 py-2 backdrop-blur">
-        <Link href={backHref} className="text-2xl text-slate-400" aria-label="Thoát">
+        <Link href={backHref} className="text-2xl text-slate-400" aria-label={tr("Thoát", "終了", "Exit")}>
           ✕
         </Link>
         <div className="flex-1">
@@ -152,10 +154,10 @@ export function ExerciseRunner({
       </div>
 
       <div key={index} className="card pop space-y-4 text-center">
-        <p className="text-slate-500">{PROMPT[ex.kind]}</p>
+        <p className="text-slate-500">{tr(...PROMPT[ex.kind])}</p>
 
         {ex.kind === "listen" && (
-          <button onClick={() => speak(ex.answers[0], 0.9)} className="rounded-full bg-sky-100 p-6 text-5xl active:scale-90" aria-label="Nghe lại">
+          <button onClick={() => speak(ex.answers[0], 0.9)} className="rounded-full bg-sky-100 p-6 text-5xl active:scale-90" aria-label={tr("Nghe lại", "もう一度聞く", "Listen again")}>
             🔊
           </button>
         )}
@@ -182,7 +184,7 @@ export function ExerciseRunner({
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  aria-label="Đáp án"
+                  aria-label={tr("Đáp án", "答え", "Answer")}
                   className={`mx-1 w-36 rounded-lg border-b-4 bg-amber-50 px-2 text-center outline-none ${
                     answered ? (result ? "border-emerald-400 text-emerald-700" : "border-rose-400 text-rose-600 line-through") : "border-amber-400"
                   }`}
@@ -191,7 +193,7 @@ export function ExerciseRunner({
             />
             {!answered && (
               <button className="btn bg-amber-400 px-6 text-white hover:bg-amber-500 disabled:opacity-50" disabled={!typed.trim()}>
-                Kiểm tra
+                {tr("Kiểm tra", "答え合わせ", "Check")}
               </button>
             )}
           </form>
@@ -233,7 +235,7 @@ export function ExerciseRunner({
                 }}
                 className="btn bg-amber-400 px-6 text-white hover:bg-amber-500 disabled:opacity-50"
               >
-                Kiểm tra
+                {tr("Kiểm tra", "答え合わせ", "Check")}
               </button>
             )}
           </div>
@@ -269,12 +271,12 @@ export function ExerciseRunner({
             <div className="card space-y-2 py-3 text-left">
               {!result && (
                 <p>
-                  Đáp án: <b>{correctText}</b>
+                  {tr("Đáp án", "答え", "Answer")}: <b>{correctText}</b>
                 </p>
               )}
               {spokenText(ex) && (
                 <p className="flex items-center gap-2 text-slate-700">
-                  <button onClick={() => speak(spokenText(ex)!, 0.9)} className="rounded-full bg-sky-100 px-2 py-1" aria-label="Nghe câu">
+                  <button onClick={() => speak(spokenText(ex)!, 0.9)} className="rounded-full bg-sky-100 px-2 py-1" aria-label={tr("Nghe câu", "文を聞く", "Listen to the sentence")}>
                     🔊
                   </button>
                   <span className="italic">{spokenText(ex)}</span>
@@ -288,7 +290,7 @@ export function ExerciseRunner({
             </div>
           )}
           <button onClick={next} autoFocus className="btn w-full bg-amber-400 text-white hover:bg-amber-500">
-            Tiếp theo →
+            {tr("Tiếp theo", "次へ", "Next")} →
           </button>
         </div>
       )}

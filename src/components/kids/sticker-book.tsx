@@ -5,9 +5,11 @@ import { CharacterButton } from "./character";
 import { KidPicture } from "./kid-picture";
 import { useKid } from "./kid-context";
 import { KidTopBar } from "./top-bar";
+import { useT } from "@/components/ui-lang";
 
 /** Sổ nhãn dán: hình bé đã tìm đúng ngay lần đầu trong trò chơi "… ở đâu?". Chưa có thì hiện bóng mờ. */
 export function StickerBook({ categories, earned }: { categories: KidCategory[]; earned: string[] }) {
+  const t = useT();
   const { chars, say, sayPhrase, setMood } = useKid();
   const have = new Set(earned);
   return (
@@ -39,7 +41,7 @@ export function StickerBook({ categories, earned }: { categories: KidCategory[];
                       setMood(who, "happy");
                       say(who, spokenName(o));
                     }}
-                    aria-label={ok ? o.name.vi : "Chưa có"}
+                    aria-label={ok ? t(o.name.vi, o.name.ja, o.name.en) : t("Chưa có", "まだ", "Not yet")}
                     className={`flex aspect-square items-center justify-center rounded-2xl ${ok ? "bg-white shadow active:scale-90" : "bg-white/40"}`}
                   >
                     <KidPicture item={o} className={`h-3/4 w-3/4 ${ok ? "" : "opacity-15 grayscale"}`} />

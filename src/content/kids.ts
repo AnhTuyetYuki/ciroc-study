@@ -261,16 +261,17 @@ export type PhraseKey = keyof typeof PHRASES;
 export const PHRASE_KEYS = Object.keys(PHRASES) as PhraseKey[];
 
 /** Lúc nhân vật nói câu đó (hiện ở trang quản lý) */
-export const PHRASE_LABELS: Record<PhraseKey, string> = {
-  hello: "Chạm vào nhân vật (màn chọn bạn, trang chủ khu bé)",
-  letsGo: "Bấm ▶️ vào học",
-  myStickers: "Chạm vào giỏ nhãn dán",
-  collectAll: "Chạm nhân vật ở sổ nhãn dán",
-  letsPlay: "Chạm nhân vật trước khi chơi",
-  tryAgain: "Bé chọn sai",
-  great: "Bé chọn đúng ({name} = tên đồ vật)",
-  finished: "Chơi xong",
-  rest: "Nhắc nghỉ",
+/** Nhãn từng câu thoại trong trang Quản lý: [vi, ja, en] */
+export const PHRASE_LABELS: Record<PhraseKey, [string, string, string]> = {
+  hello: ["Chạm vào nhân vật (màn chọn bạn, trang chủ khu bé)", "キャラクターをタッチ（友だち選び・こどもエリアのホーム）", "Tap the character (friend picker, kids home)"],
+  letsGo: ["Bấm ▶️ vào học", "▶️ を押して学習へ", "Press ▶️ to start learning"],
+  myStickers: ["Chạm vào giỏ nhãn dán", "シールのかごをタッチ", "Tap the sticker basket"],
+  collectAll: ["Chạm nhân vật ở sổ nhãn dán", "シール帳でキャラクターをタッチ", "Tap the character in the sticker book"],
+  letsPlay: ["Chạm nhân vật trước khi chơi", "ゲーム前にキャラクターをタッチ", "Tap the character before a game"],
+  tryAgain: ["Bé chọn sai", "まちがえたとき", "Child picks wrong"],
+  great: ["Bé chọn đúng ({name} = tên đồ vật)", "正解したとき（{name} = ものの名前）", "Child picks right ({name} = object name)"],
+  finished: ["Chơi xong", "ゲーム終了", "Game finished"],
+  rest: ["Nhắc nghỉ", "休憩のお知らせ", "Break reminder"],
 };
 
 export type CharId = "kevin" | "lily" | "mai" | "umi";

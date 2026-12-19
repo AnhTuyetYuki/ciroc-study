@@ -112,6 +112,23 @@ nghe: She is a teacher. | He is a teacher. | She was a teacher.   (nghe câu đ�
 Thêm giải thích ở cuối dòng sau " // ":  … | are // Giải thích tiếng Việt | 日本語の説明
 Dòng bắt đầu bằng # được bỏ qua.`;
 
+/** Hướng dẫn nhập bài tập cho trang Quản lý bằng tiếng Nhật / tiếng Anh (từ khóa chọn: điền: xếp: nghe: giữ nguyên) */
+export const EXERCISE_HELP_JA = `1行に1問。正解を最初に書きます（表示順は自動で入れ替わります）。
+chọn: She ___ a teacher. | is | am | are     （選択問題。「chọn:」は省略可）
+điền: I ___ (be) tired. | am | 'm            （穴埋め。どの書き方も正解）
+xếp: Where do you live?                       （並べ替え）
+nghe: She is a teacher. | He is a teacher. | She was a teacher.   （最初の文を聞いて選ぶ）
+解説は行末の " // " の後に：… | are // ベトナム語の説明 | 日本語の説明
+# で始まる行は無視されます。`;
+
+export const EXERCISE_HELP_EN = `One question per line. Write the correct answer first; the page shuffles the order.
+chọn: She ___ a teacher. | is | am | are     (multiple choice; "chọn:" is optional)
+điền: I ___ (be) tired. | am | 'm            (fill in the blank; every listed spelling is accepted)
+xếp: Where do you live?                       (put the words in order)
+nghe: She is a teacher. | He is a teacher. | She was a teacher.   (listen to the first sentence, then choose)
+Add an explanation after " // " at the end:  … | are // Vietnamese explanation | Japanese explanation
+Lines starting with # are skipped.`;
+
 /** Đọc bài tập. Lỗi: trả về chuỗi mô tả dòng sai (để trang quản lý báo). */
 export function parseExercises(text: string): Exercise[] | string {
   const out: Exercise[] = [];

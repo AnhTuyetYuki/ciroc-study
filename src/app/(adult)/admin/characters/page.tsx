@@ -6,13 +6,15 @@ import { requireUser } from "@/lib/auth";
 import { getCharacters } from "@/lib/kid-characters";
 import { CHARACTER_IDS } from "@/lib/kid-settings";
 import { missingAudio } from "@/lib/tts-server";
+import { getT } from "@/lib/i18n-server";
 
 export default async function CharactersPage() {
   await requireUser(["admin"]);
+  const t = await getT();
   const chars = getCharacters();
   return (
     <div className="space-y-4">
-      <PageHead back={{ href: "/admin", label: "Quản lý" }} title="🧸 Nhân vật" sub="Đổi giọng và câu thoại. Câu để trống thì nhân vật không nói, không chuyển động." />
+      <PageHead back={{ href: "/admin", label: t("Quản lý", "管理", "Admin") }} title={t("🧸 Nhân vật", "🧸 キャラクター", "🧸 Characters")} sub={t("Đổi giọng và câu thoại. Câu để trống thì nhân vật không nói, không chuyển động.", "声とセリフを変更します。空欄のセリフでは、キャラクターは話さず動きません。", "Change voices and lines. With a blank line the character neither speaks nor moves.")} />
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {CHARACTER_IDS.map((c) => {
           const info = CHARACTER_INFO[c];
@@ -28,8 +30,8 @@ export default async function CharactersPage() {
                     {info.name} <span className="text-sm font-normal text-slate-500">· {info.label}</span>
                   </span>
                   <span className="block truncate text-sm text-slate-500">
-                    🎙️ {ch.voice.voice} · {filled}/{PHRASE_KEYS.length} câu thoại
-                    {missing > 0 && <b className="text-amber-700"> · còn {missing} câu chưa có giọng AI</b>}
+                    🎙️ {ch.voice.voice} · {filled}/{PHRASE_KEYS.length} {t("câu thoại", "セリフ", "lines")}
+                    {missing > 0 && <b className="text-amber-700"> · {t(`còn ${missing} câu chưa có giọng AI`, `AI 音声なし ${missing} 文`, `${missing} lines without AI voice`)}</b>}
                   </span>
                 </span>
                 <span className="text-slate-400">›</span>
@@ -39,9 +41,9 @@ export default async function CharactersPage() {
         })}
       </ul>
       <p className="text-sm text-slate-500">
-        Tên đồ vật, tiếng kêu và câu hỏi “… ở đâu?” sửa ở{" "}
+        {t("Tên đồ vật, tiếng kêu và câu hỏi “… ở đâu?” sửa ở", "ものの名前・鳴き声・「…はどこ？」の質問は次の場所で編集します：", "Object names, sounds and the “Where is …?” question are edited in")}{" "}
         <Link href="/admin/kids" className="underline">
-          📚 Nội dung khu bé
+          {t("📚 Nội dung khu bé", "📚 こどもエリアの内容", "📚 Kids area content")}
         </Link>
         .
       </p>

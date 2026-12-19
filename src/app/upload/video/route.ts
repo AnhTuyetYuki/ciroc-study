@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { getKidObject, setVideo } from "@/lib/kid-content";
 import { deleteVideo, sniffVideo, VIDEO_MAX_BYTES, videosDir } from "@/lib/media";
+import { getT } from "@/lib/i18n-server";
 
 /**
  * Tải video lên cho một đồ vật khu bé (trang quản lý). Thân request là nguyên file video.
@@ -13,12 +14,14 @@ import { deleteVideo, sniffVideo, VIDEO_MAX_BYTES, videosDir } from "@/lib/media
  */
 export async function POST(req: Request) {
   const s = await getSession();
-  if (!s || s.user.role !== "admin") return Response.json({ error: "Cần đăng nhập bằng tài khoản quản lý." }, { status: 403 });
+  const t = await getT();
+  if (!s || s.user.role !== "admin") return Response.json({ error: t("Cần đăng nhập bằng tài khoản quản lý.", "管理者アカウントでログインしてください。", "Log in with an admin account.") }, { status: 403 });
   const id = new URL(req.url).searchParams.get("obj") ?? "";
-  if (!getKidObject(id, { includeHidden: true })) return Response.json({ error: "Không tìm thấy đồ vật." }, { status: 404 });
-  const tooBig = { error: `Video quá lớn (tối đa ${VIDEO_MAX_BYTES / 1024 / 1024} MB). Hãy cắt ngắn hoặc giảm chất lượng video.` };
+  if (!getKidObject(id, { includeHidden: true })) return Response.json({ error: t("Không tìm thấy đồ vật.", "ものが見つかりません。", "Object not found.") }, { status: 404 });
+  const mb = VIDEO_MAX_BYTES / 1024 / 1024;
+  const tooBig = { error: t(`Video quá lớn (tối đa ${mb} MB). Hãy cắt ngắn hoặc giảm chất lượng video.`, `動画が大きすぎます（最大 ${mb} MB）。短くするか画質を下げてください。`, `The video is too large (max ${mb} MB). Trim it or lower the quality.`) };
   if (Number(req.headers.get("content-length") ?? 0) > VIDEO_MAX_BYTES) return Response.json(tooBig, { status: 413 });
-  if (!req.body) return Response.json({ error: "Chưa có file." }, { status: 400 });
+  if (!req.body) return Response.json({ error: t("Chưa có file.", "ファイルがありません。", "No file.") }, { status: 400 });
 
   fs.mkdirSync(videosDir(), { recursive: true });
   const tmp = path.join(/*turbopackIgnore: true*/ videosDir(), `.upload-${randomUUID()}`);
@@ -45,13 +48,13 @@ export async function POST(req: Request) {
     fs.renameSync(tmp, path.join(/*turbopackIgnore: true*/ videosDir(), file));
     deleteVideo(setVideo(id, file));
     revalidatePath("/", "layout");
-    return Response.json({ ok: "Đã tải video lên.", file });
+    return Response.json({ ok: t("Đã tải video lên.", "動画をアップロードしました。", "Video uploaded."), file });
   } catch (e) {
     out.destroy();
     fs.rmSync(tmp, { force: true });
     const status = (e as { status?: number }).status;
     if (status === 413) return Response.json(tooBig, { status });
-    if (status === 415) return Response.json({ error: "File không phải video MP4, WebM hoặc MOV." }, { status });
-    return Response.json({ error: "Tải lên bị gián đoạn, hãy thử lại." }, { status: 500 });
+    if (status === 415) return Response.json({ error: t("File không phải video MP4, WebM hoặc MOV.", "MP4・WebM・MOV の動画ファイルではありません。", "The file is not an MP4, WebM or MOV video.") }, { status });
+    return Response.json({ error: t("Tải lên bị gián đoạn, hãy thử lại.", "アップロードが中断されました。もう一度お試しください。", "The upload was interrupted. Please try again.") }, { status: 500 });
   }
 }

@@ -2,11 +2,13 @@ import Link from "next/link";
 import type { Title3 } from "@/content/lesson-parse";
 import type { LessonKind } from "@/lib/lessons";
 import { LessonMove } from "./forms";
+import { getT } from "@/lib/i18n-server";
 
 type Item = { id: string; levelId: string; title: Title3; emoji?: string; hidden?: boolean; info: string; warn?: string };
 
 /** Danh sách bài (quản lý), nhóm theo cấp độ, có nút đổi thứ tự */
-export function LessonAdminList({ kind, levels, items }: { kind: LessonKind; levels: { id: string; code: string }[]; items: Item[] }) {
+export async function LessonAdminList({ kind, levels, items }: { kind: LessonKind; levels: { id: string; code: string }[]; items: Item[] }) {
+  const t = await getT();
   const base = kind === "grammar" ? "/admin/grammar" : "/admin/reading";
   return (
     <div className="space-y-4">
@@ -25,7 +27,7 @@ export function LessonAdminList({ kind, levels, items }: { kind: LessonKind; lev
                   {x.emoji && <span className="text-2xl">{x.emoji}</span>}
                   <Link href={`${base}/${x.id}`} className="min-w-0 flex-1 hover:underline">
                     <div>
-                      <b>{x.title.en}</b> {x.hidden && <span className="rounded bg-slate-200 px-1.5 text-xs">đang ẩn</span>}
+                      <b>{x.title.en}</b> {x.hidden && <span className="rounded bg-slate-200 px-1.5 text-xs">{t("đang ẩn", "非表示", "hidden")}</span>}
                     </div>
                     <div className="truncate text-sm text-slate-500">
                       <code className="text-xs">{x.id}</code> · {x.title.vi} · {x.info}

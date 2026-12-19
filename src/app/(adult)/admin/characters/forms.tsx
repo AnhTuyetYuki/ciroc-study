@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState, useTransition } from "react";
 import { PHRASE_KEYS, PHRASE_LABELS, type CharacterPhrases, type PhraseKey } from "@/content/kids";
 import { generateCharacterAudio, resetPart, savePhrases, type CharFormState } from "./actions";
+import { useT } from "@/components/ui-lang";
 
 const input = "w-full rounded-xl border-2 border-amber-200 px-3 py-2 outline-none focus:border-amber-400";
 
@@ -24,8 +25,8 @@ export function VoiceForm({
   sample,
   save,
   preview,
-  note = "Đổi giọng, cao độ hoặc tốc độ đọc thì mọi câu của bạn này phải tạo lại file giọng AI (khoảng 340 câu). Chỉ đổi độ trẻ thì không cần tạo lại.",
-  rateLabel = "Độ trẻ khi phát",
+  note,
+  rateLabel,
 }: {
   id: string;
   lang: string;
@@ -38,6 +39,13 @@ export function VoiceForm({
   note?: string;
   rateLabel?: string;
 }) {
+  const t = useT();
+  note ??= t(
+    "Đổi giọng, cao độ hoặc tốc độ đọc thì mọi câu của bạn này phải tạo lại file giọng AI (khoảng 340 câu). Chỉ đổi độ trẻ thì không cần tạo lại.",
+    "声・ピッチ・読む速さを変えると、このキャラクターの全文（約340文）の AI 音声を作り直す必要があります。若さだけなら作り直しは不要です。",
+    "Changing the voice, pitch or speaking rate means remaking every AI voice file for this friend (about 340 lines). Changing only the youthfulness does not.",
+  );
+  rateLabel ??= t("Độ trẻ khi phát", "再生時の若さ", "Youthfulness on playback");
   const [state, action, pending] = useActionState(save, null);
   const v = { ...Object.fromEntries(Object.entries(current).map(([k, x]) => [k, String(x)])), ...state?.values } as Record<string, string>;
   const [rate, setRate] = useState(Number(v.playbackRate));
@@ -56,7 +64,7 @@ export function VoiceForm({
         const a = new Audio(`data:audio/mpeg;base64,${r.audio}`);
         a.preservesPitch = false;
         a.playbackRate = Number(fd.get("playbackRate")) || 1;
-        a.play().catch(() => setPreview({ error: "Trình duyệt không phát được âm thanh." }));
+        a.play().catch(() => setPreview({ error: t("Trình duyệt không phát được âm thanh.", "ブラウザで音声を再生できません。", "The browser could not play the audio.") }));
       }
     });
   }
@@ -65,26 +73,26 @@ export function VoiceForm({
     <form ref={form} action={action} key={JSON.stringify(state?.values ?? null)} data-save="" data-pending={pending} className="space-y-4">
       <input type="hidden" name="id" value={id} />
       <label className="block text-sm font-bold">
-        Giọng Google ({lang})
+        {t("Giọng Google", "Google の声", "Google voice")} ({lang})
         <select name="voice" defaultValue={v.voice} className={input}>
           {list.map((x) => (
             <option key={x.name} value={x.name}>
               {x.name}
-              {x.gender ? ` (${x.gender === "FEMALE" ? "nữ" : x.gender === "MALE" ? "nam" : x.gender})` : ""}
-              {x.name === defaults.voice ? " — mặc định" : ""}
+              {x.gender ? ` (${x.gender === "FEMALE" ? t("nữ", "女性", "female") : x.gender === "MALE" ? t("nam", "男性", "male") : x.gender})` : ""}
+              {x.name === defaults.voice ? ` — ${t("mặc định", "既定", "default")}` : ""}
             </option>
           ))}
         </select>
-        {voices.length === 0 && <span className="text-xs font-normal text-slate-500">Không lấy được danh sách giọng (chưa có GOOGLE_TTS_KEY hoặc lỗi mạng). Vẫn lưu được giọng đang có.</span>}
+        {voices.length === 0 && <span className="text-xs font-normal text-slate-500">{t("Không lấy được danh sách giọng (chưa có GOOGLE_TTS_KEY hoặc lỗi mạng). Vẫn lưu được giọng đang có.", "声の一覧を取得できませんでした（GOOGLE_TTS_KEY がないか通信エラー）。現在の声のままなら保存できます。", "Could not load the voice list (no GOOGLE_TTS_KEY or a network error). You can still save the current voice.")}</span>}
       </label>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block text-sm font-bold">
-          Cao độ khi tạo (-20 → 20)
+          {t("Cao độ khi tạo", "作成時のピッチ", "Pitch when generating")} (-20 → 20)
           <input name="pitch" type="number" step="1" min="-20" max="20" defaultValue={v.pitch} className={input} />
-          <span className="text-xs font-normal text-slate-500">Giọng Chirp3-HD không đổi cao độ được, để 0.</span>
+          <span className="text-xs font-normal text-slate-500">{t("Giọng Chirp3-HD không đổi cao độ được, để 0.", "Chirp3-HD の声はピッチを変えられません。0 のままにしてください。", "Chirp3-HD voices can’t change pitch; leave it at 0.")}</span>
         </label>
         <label className="block text-sm font-bold">
-          Tốc độ đọc (0.5 → 1.5)
+          {t("Tốc độ đọc", "読む速さ", "Speaking rate")} (0.5 → 1.5)
           <input name="speakingRate" type="number" step="0.05" min="0.5" max="1.5" defaultValue={v.speakingRate} className={input} />
         </label>
         <label className="block text-sm font-bold">
@@ -93,15 +101,15 @@ export function VoiceForm({
         </label>
       </div>
       <label className="block text-sm font-bold">
-        Câu nghe thử
+        {t("Câu nghe thử", "試聴する文", "Preview sentence")}
         <input name="sample" defaultValue={sample} className={input} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={listen} disabled={listening} className="btn bg-sky-400 px-4 py-2 text-base text-white hover:bg-sky-500 disabled:opacity-50">
-          {listening ? "Đang tạo…" : "▶️ Nghe thử"}
+          {listening ? t("Đang tạo…", "作成中…", "Making…") : t("▶️ Nghe thử", "▶️ 試聴", "▶️ Preview")}
         </button>
         <button disabled={pending} className="save-own btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
-          {pending ? "Đang lưu và tạo giọng…" : "Lưu giọng"}
+          {pending ? t("Đang lưu và tạo giọng…", "保存して音声を作成中…", "Saving and making voices…") : t("Lưu giọng", "声を保存", "Save voice")}
         </button>
       </div>
       <Status state={previewState} />
@@ -112,6 +120,7 @@ export function VoiceForm({
 }
 
 export function PhrasesForm({ id, lang, current, defaults }: { id: string; lang: string; current: CharacterPhrases; defaults: CharacterPhrases }) {
+  const t = useT();
   const [state, action, pending] = useActionState(savePhrases, null);
   const v = { ...current, ...state?.values } as Record<PhraseKey, string>;
   return (
@@ -120,15 +129,15 @@ export function PhrasesForm({ id, lang, current, defaults }: { id: string; lang:
       <div className="grid gap-3 md:grid-cols-2">
       {PHRASE_KEYS.map((k) => (
         <label key={k} className="block text-sm font-bold">
-          {PHRASE_LABELS[k]}
-          <input name={k} lang={lang} defaultValue={v[k]} placeholder="(để trống: không nói, không chuyển động)" className={input} />
-          {defaults[k] && defaults[k] !== v[k] && <span className="text-xs font-normal text-slate-500">Mặc định: {defaults[k]}</span>}
+          {t(...PHRASE_LABELS[k])}
+          <input name={k} lang={lang} defaultValue={v[k]} placeholder={t("(để trống: không nói, không chuyển động)", "（空欄：話さない・動かない）", "(blank: no speech, no movement)")} className={input} />
+          {defaults[k] && defaults[k] !== v[k] && <span className="text-xs font-normal text-slate-500">{t("Mặc định", "既定", "Default")}: {defaults[k]}</span>}
         </label>
       ))}
       </div>
       <Status state={state} />
       <button disabled={pending} className="save-own btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
-        {pending ? "Đang lưu…" : "Lưu câu thoại"}
+        {pending ? t("Đang lưu…", "保存中…", "Saving…") : t("Lưu câu thoại", "セリフを保存", "Save lines")}
       </button>
     </form>
   );
@@ -150,6 +159,7 @@ export function ResetButton({ id, part, label }: { id: string; part: "voice" | "
 }
 
 export function CharacterAudioButton({ id }: { id: string }) {
+  const t = useT();
   const [state, setState] = useState<{ ok?: string; error?: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -166,7 +176,7 @@ export function CharacterAudioButton({ id }: { id: string }) {
         }
         className="btn bg-sky-400 px-4 py-2 text-base text-white hover:bg-sky-500 disabled:opacity-50"
       >
-        {pending ? "Đang tạo giọng AI…" : "🎙️ Tạo giọng AI còn thiếu"}
+        {pending ? t("Đang tạo giọng AI…", "AI 音声を作成中…", "Making AI voices…") : t("🎙️ Tạo giọng AI còn thiếu", "🎙️ 足りない AI 音声を作成", "🎙️ Make missing AI voices")}
       </button>
       <Status state={state} />
     </div>

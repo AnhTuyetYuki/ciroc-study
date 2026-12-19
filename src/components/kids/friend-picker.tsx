@@ -7,9 +7,11 @@ import { CHARACTER_IDS, toggleCharacter, type CharacterId } from "@/lib/kid-sett
 import { Emoji } from "../emoji";
 import { CHARACTER_INFO, CharacterArt } from "./character-art";
 import { useKid } from "./kid-context";
+import { useT } from "@/components/ui-lang";
 
 /** Chọn bạn học: chạm vào bạn nào thì bạn đó chào và được chọn / bỏ chọn. Luôn giữ ít nhất 1 bạn. */
 export function FriendPicker() {
+  const t = useT();
   const router = useRouter();
   const { chars, sayPhrase, setMood, talking, mood } = useKid();
   const [picked, setPicked] = useState<CharacterId[]>(chars);
@@ -35,7 +37,7 @@ export function FriendPicker() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 px-3 py-6">
-      <p className="sr-only">Chọn bạn học cùng bé</p>
+      <p className="sr-only">{t("Chọn bạn học cùng bé", "いっしょに学ぶ友だちを選ぶ", "Choose friends to learn with")}</p>
       <div className="grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
         {CHARACTER_IDS.map((c) => {
           const on = picked.includes(c);
@@ -65,7 +67,7 @@ export function FriendPicker() {
         type="button"
         onClick={go}
         disabled={pending}
-        aria-label="Bắt đầu học"
+        aria-label={t("Bắt đầu học", "学習をはじめる", "Start learning")}
         className="flex h-28 w-28 items-center justify-center rounded-full bg-emerald-400 shadow-xl ring-8 ring-white active:scale-95 disabled:opacity-60 sm:h-36 sm:w-36"
       >
         <Emoji e="▶️" className="h-16 w-16 sm:h-20 sm:w-20" />

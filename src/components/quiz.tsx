@@ -11,6 +11,7 @@ import { Finish } from "./finish";
 import { Ipa, Meaning } from "./meaning";
 import { ProgressBar } from "./progress-bar";
 import { speak } from "./speech";
+import { useT } from "@/components/ui-lang";
 
 /**
  * Trắc nghiệm, mỗi câu một dạng (ngẫu nhiên trong các dạng làm được với từ đó):
@@ -32,12 +33,12 @@ function view(w: VocabWord, v: Variety): QWord {
   return { ...w, en, ipa: ipaFor(w, v), example: exampleFor(w, v), alt: other !== en ? other : undefined };
 }
 
-const PROMPT: Record<Kind, string> = {
-  listen: "Nghe và chọn từ đúng",
-  meaning: "Từ tiếng Anh nào có nghĩa này?",
-  reverse: "Từ này nghĩa là gì?",
-  ipa: "Chọn phiên âm đúng",
-  type: "Nghe và gõ lại từ",
+const PROMPT: Record<Kind, [string, string, string]> = {
+  listen: ["Nghe và chọn từ đúng", "聞いて正しい単語を選ぼう", "Listen and choose the word"],
+  meaning: ["Từ tiếng Anh nào có nghĩa này?", "この意味の英単語はどれ？", "Which English word means this?"],
+  reverse: ["Từ này nghĩa là gì?", "この単語の意味は？", "What does this word mean?"],
+  ipa: ["Chọn phiên âm đúng", "正しい発音記号を選ぼう", "Choose the correct phonetics"],
+  type: ["Nghe và gõ lại từ", "聞いて単語を入力しよう", "Listen and type the word"],
 };
 
 function shuffle<T>(arr: T[]): T[] {
@@ -94,6 +95,7 @@ export function Quiz({
   const { primary } = useAccent();
   const vw = useMemo(() => words.map((w) => view(w, primary)), [words, primary]);
   const vp = useMemo(() => pool.map((w) => view(w, primary)), [pool, primary]);
+  const tr = useT();
   const [queue, setQueue] = useState<Question[] | null>(null);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -150,7 +152,7 @@ export function Quiz({
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-2">
       <div className="sticky top-12 z-20 -mx-2 flex items-center gap-3 bg-amber-50/95 px-2 py-2 backdrop-blur">
-        <Link href={backHref} className="text-2xl text-slate-400" aria-label="Thoát">
+        <Link href={backHref} className="text-2xl text-slate-400" aria-label={tr("Thoát", "終了", "Exit")}>
           ✕
         </Link>
         <div className="flex-1">
@@ -159,9 +161,9 @@ export function Quiz({
       </div>
 
       <div key={index} className="card pop space-y-3 text-center">
-        <p className="text-slate-500">{PROMPT[q.kind]}</p>
+        <p className="text-slate-500">{tr(...PROMPT[q.kind])}</p>
         {(q.kind === "listen" || q.kind === "type") && (
-          <button onClick={() => speak(q.word.en)} className="rounded-full bg-sky-100 p-6 text-6xl active:scale-90" aria-label="Nghe lại">
+          <button onClick={() => speak(q.word.en)} className="rounded-full bg-sky-100 p-6 text-6xl active:scale-90" aria-label={tr("Nghe lại", "もう一度聞く", "Listen again")}>
             🔊
           </button>
         )}
@@ -174,7 +176,7 @@ export function Quiz({
         {(q.kind === "reverse" || q.kind === "ipa") && (
           <div className="flex items-center justify-center gap-2">
             <span className="text-4xl font-extrabold">{q.word.en}</span>
-            <button onClick={() => speak(q.word.en)} className="rounded-full bg-sky-100 px-3 py-2 text-xl" aria-label="Nghe">
+            <button onClick={() => speak(q.word.en)} className="rounded-full bg-sky-100 px-3 py-2 text-xl" aria-label={tr("Nghe", "聞く", "Listen")}>
               🔊
             </button>
           </div>
@@ -197,7 +199,7 @@ export function Quiz({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            aria-label="Gõ từ bạn nghe được"
+            aria-label={tr("Gõ từ bạn nghe được", "聞こえた単語を入力", "Type the word you hear")}
             className={`min-w-0 flex-1 rounded-2xl border-2 px-4 py-3 text-2xl outline-none ${
               !answered ? "border-amber-200 focus:border-amber-400" : isRight ? "border-emerald-400 bg-emerald-50" : "border-rose-300 bg-rose-50"
             }`}
@@ -243,7 +245,7 @@ export function Quiz({
             {q.word.example && <div className="text-base text-slate-600 italic">“{q.word.example}”</div>}
           </div>
           <button onClick={next} autoFocus className="btn w-full bg-amber-400 text-white hover:bg-amber-500">
-            Tiếp theo →
+            {tr("Tiếp theo", "次へ", "Next")} →
           </button>
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useT } from "@/components/ui-lang";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const DIRTY = "form[data-save][data-dirty]";
@@ -14,6 +15,7 @@ const DIRTY = "form[data-save][data-dirty]";
  * Đặt làm phần tử cuối cùng của trang.
  */
 export function SaveBar({ back }: { back?: { href: string; label?: string } }) {
+  const t = useT();
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
@@ -21,7 +23,7 @@ export function SaveBar({ back }: { back?: { href: string; label?: string } }) {
   const save = useCallback(async () => {
     const forms = [...document.querySelectorAll<HTMLFormElement>(DIRTY)];
     if (!forms.length) {
-      setMsg({ ok: "Chưa có thay đổi nào." });
+      setMsg({ ok: t("Chưa có thay đổi nào.", "変更はありません。", "No changes yet.") });
       return;
     }
     for (const f of forms) {
@@ -44,11 +46,11 @@ export function SaveBar({ back }: { back?: { href: string; label?: string } }) {
     setDirty(!!document.querySelector(DIRTY));
     if (errors.length) {
       errors[0].scrollIntoView({ block: "center", behavior: "smooth" });
-      setMsg({ error: "Chưa lưu được: xem chỗ báo đỏ." });
+      setMsg({ error: t("Chưa lưu được: xem chỗ báo đỏ.", "保存できませんでした。赤い表示を確認してください。", "Not saved: check the items in red.") });
     } else {
-      setMsg({ ok: "Đã lưu ✓" });
+      setMsg({ ok: t("Đã lưu ✓", "保存しました ✓", "Saved ✓") });
     }
-  }, []);
+  }, [t]);
 
   const saveRef = useRef(save);
   useEffect(() => {
@@ -77,7 +79,7 @@ export function SaveBar({ back }: { back?: { href: string; label?: string } }) {
     const leave = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]");
       if (!a || a.getAttribute("target") || !document.querySelector(DIRTY)) return;
-      if (!confirm("Có thay đổi chưa lưu. Rời trang mà không lưu?")) {
+      if (!confirm(t("Có thay đổi chưa lưu. Rời trang mà không lưu?", "保存していない変更があります。保存せずに移動しますか？", "You have unsaved changes. Leave without saving?"))) {
         e.preventDefault();
         e.stopPropagation();
       }
@@ -96,30 +98,30 @@ export function SaveBar({ back }: { back?: { href: string; label?: string } }) {
       document.removeEventListener("keydown", key);
       window.removeEventListener("beforeunload", unload);
     };
-  }, []);
+  }, [t]);
 
   return (
     <div className="save-bar sticky bottom-0 z-20 -mx-4 mt-6 flex items-center gap-3 border-t border-amber-200 bg-white/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur lg:-mx-8 lg:px-8">
       <div className="min-w-0 flex-1 text-sm" aria-live="polite">
         {saving ? (
-          <span className="text-slate-500">Đang lưu…</span>
+          <span className="text-slate-500">{t("Đang lưu…", "保存中…", "Saving…")}</span>
         ) : msg?.error ? (
           <span className="font-bold text-rose-600">{msg.error}</span>
         ) : dirty ? (
-          <span className="font-bold text-amber-600">● Chưa lưu</span>
+          <span className="font-bold text-amber-600">● {t("Chưa lưu", "未保存", "Unsaved")}</span>
         ) : msg?.ok ? (
           <span className="text-emerald-600">{msg.ok}</span>
         ) : (
-          <span className="hidden text-slate-400 sm:inline">Ctrl + S để lưu nhanh</span>
+          <span className="hidden text-slate-400 sm:inline">{t("Ctrl + S để lưu nhanh", "Ctrl + S で保存", "Ctrl + S to save")}</span>
         )}
       </div>
       {back && (
         <Link href={back.href} className="rounded-xl px-3 py-2 text-sm font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">
-          ← {back.label ?? "Quay lại"}
+          ← {back.label ?? t("Quay lại", "戻る", "Back")}
         </Link>
       )}
       <button type="button" onClick={() => void save()} disabled={saving} className="btn bg-amber-400 px-6 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
-        💾 Lưu
+        💾 {t("Lưu", "保存", "Save")}
       </button>
     </div>
   );

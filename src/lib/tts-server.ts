@@ -12,6 +12,7 @@ import { grammarLines, readingLines } from "@/content/lesson-parse";
 import { listGrammar, listReadings } from "./lessons";
 import { listIpa, listLevels, listPairs } from "./vocab";
 import { audioDataDir, audioPublicDir, wordsAudioDir } from "./media";
+import { getT } from "@/lib/i18n-server";
 
 /**
  * Giọng AI phía server: tạo file cho câu mới khi lưu ở trang quản lý (nội dung, nhân vật).
@@ -76,7 +77,7 @@ export async function synthesize(v: Pick<VoiceConfig, "languageCode" | "voice" |
       await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
       continue;
     }
-    throw new Error(`Google trả lỗi ${res.status}: ${json.error?.message ?? res.statusText}`);
+    throw new Error(`${(await getT())("Google trả lỗi", "Google のエラー", "Google error")} ${res.status}: ${json.error?.message ?? res.statusText}`);
   }
 }
 
@@ -101,7 +102,7 @@ export type AudioResult = { created: number; missing: number; error?: string };
 export async function ensureAudio(limit = 60, only?: CharacterId): Promise<AudioResult> {
   const jobs = missingAudio(only);
   if (!jobs.length) return { created: 0, missing: 0 };
-  if (!ttsConfigured()) return { created: 0, missing: jobs.length, error: "Chưa có GOOGLE_TTS_KEY trên server: câu mới dùng giọng của máy." };
+  if (!ttsConfigured()) return { created: 0, missing: jobs.length, error: (await getT())("Chưa có GOOGLE_TTS_KEY trên server: câu mới dùng giọng của máy.", "サーバーに GOOGLE_TTS_KEY がありません。新しい文は端末の音声で読み上げます。", "GOOGLE_TTS_KEY is not set on the server: new lines use the device voice.") };
   let created = 0;
   let error: string | undefined;
   const queue = jobs.slice(0, limit);
@@ -193,7 +194,7 @@ export function missingWordAudio(): WordJob[] {
 export async function ensureWordAudio(limit = 60): Promise<AudioResult> {
   const jobs = missingWordAudio();
   if (!jobs.length) return { created: 0, missing: 0 };
-  if (!ttsConfigured()) return { created: 0, missing: jobs.length, error: "Chưa có GOOGLE_TTS_KEY trên server: đang dùng giọng của máy." };
+  if (!ttsConfigured()) return { created: 0, missing: jobs.length, error: (await getT())("Chưa có GOOGLE_TTS_KEY trên server: đang dùng giọng của máy.", "サーバーに GOOGLE_TTS_KEY がありません。端末の音声を使っています。", "GOOGLE_TTS_KEY is not set on the server: using the device voice.") };
   const voices = getAdultVoices();
   let created = 0;
   let error: string | undefined;

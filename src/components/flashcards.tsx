@@ -10,12 +10,14 @@ import { ExampleText, SpeakExample, SpeakWord, useAccent, WordIpa, WordText } fr
 import { Meaning } from "./meaning";
 import { ProgressBar } from "./progress-bar";
 import { speak } from "./speech";
+import { useT } from "@/components/ui-lang";
 
 /**
  * Thẻ học: xem từ + phiên âm + nghe, chạm để lật xem nghĩa và câu ví dụ, rồi tự đánh giá "Nhớ rồi" / "Chưa nhớ".
  * Thẻ "Chưa nhớ" sẽ quay lại cuối lượt một lần nữa.
  */
 export function Flashcards({ words, explain, backHref, againHref, scope }: { words: VocabWord[]; explain: Explain; backHref: string; againHref: string; scope: string }) {
+  const t = useT();
   const [queue, setQueue] = useState(words);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -54,7 +56,7 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-2">
       <div className="sticky top-12 z-20 -mx-2 flex items-center gap-3 bg-amber-50/95 px-2 py-2 backdrop-blur">
-        <Link href={backHref} className="text-2xl text-slate-400" aria-label="Thoát">
+        <Link href={backHref} className="text-2xl text-slate-400" aria-label={t("Thoát", "終了", "Exit")}>
           ✕
         </Link>
         <div className="flex-1">
@@ -89,7 +91,7 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
             )}
           </div>
         ) : (
-          <div className="text-slate-400">Chạm để xem nghĩa 👆</div>
+          <div className="text-slate-400">{t("Chạm để xem nghĩa", "タップで意味を表示", "Tap to see the meaning")} 👆</div>
         )}
       </div>
       <div className="flex justify-center">
@@ -97,10 +99,10 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
       </div>
       <div className="grid grid-cols-2 gap-3">
         <button onClick={() => answer(false)} className="btn bg-orange-100 py-5 text-orange-700 hover:bg-orange-200">
-          😕 Chưa nhớ
+          😕 {t("Chưa nhớ", "まだ", "Not yet")}
         </button>
         <button onClick={() => answer(true)} className="btn bg-emerald-400 py-5 text-white hover:bg-emerald-500">
-          😀 Nhớ rồi
+          😀 {t("Nhớ rồi", "覚えた", "Got it")}
         </button>
       </div>
     </div>
@@ -108,12 +110,13 @@ export function Flashcards({ words, explain, backHref, againHref, scope }: { wor
 }
 
 export function Empty({ backHref }: { backHref: string }) {
+  const t = useT();
   return (
     <div className="card mx-auto mt-8 max-w-2xl text-center">
       <div className="text-6xl">🎉</div>
-      <p className="mt-4 text-xl font-bold">Không có từ nào cần ôn lúc này!</p>
+      <p className="mt-4 text-xl font-bold">{t("Không có từ nào cần ôn lúc này!", "今は復習する単語がありません！", "Nothing to review right now!")}</p>
       <Link href={backHref} className="btn mt-6 bg-slate-100">
-        Quay lại
+        {t("Quay lại", "戻る", "Back")}
       </Link>
     </div>
   );

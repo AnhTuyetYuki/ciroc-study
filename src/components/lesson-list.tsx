@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Title3 } from "@/content/lesson-parse";
 import type { Explain } from "@/content/vocab";
+import { getT } from "@/lib/i18n-server";
 
 export function titleSub(t: Title3, e: Explain): string {
   return e === "vi" ? t.vi : e === "ja" ? t.ja || t.vi : [t.vi, t.ja].filter(Boolean).join(" · ");
@@ -9,7 +10,7 @@ export function titleSub(t: Title3, e: Explain): string {
 type Item = { id: string; levelId: string; title: Title3; emoji?: string };
 
 /** Danh sách bài theo cấp độ (ngữ pháp / đọc hiểu), dạng lưới ô gọn */
-export function LessonList({
+export async function LessonList({
   levels,
   items,
   hrefBase,
@@ -25,7 +26,8 @@ export function LessonList({
   icon: string;
 }) {
   const groups = levels.map((l) => ({ level: l, list: items.filter((x) => x.levelId === l.id) })).filter((g) => g.list.length);
-  if (!groups.length) return <p className="text-slate-500">Chưa có bài nào.</p>;
+  const tr = await getT();
+  if (!groups.length) return <p className="text-slate-500">{tr("Chưa có bài nào.", "まだレッスンがありません。", "No lessons yet.")}</p>;
   return (
     <div className="space-y-5">
       {groups.map(({ level, list }) => {

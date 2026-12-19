@@ -6,8 +6,10 @@ import { endSession, homeFor, requireUser, startSession } from "@/lib/auth";
 import { EXPLAIN_OPTIONS, type Explain } from "@/content/vocab";
 import { addToReview, isKnownWord, QUIZ_KINDS, recordAnswer, recordPractice, saveQuizResult, type QuizKind } from "@/lib/data";
 import { verifyPassword } from "@/lib/password.mjs";
-import { getUserForLogin, saveAccent, saveExplain } from "@/lib/users";
+import { getUserForLogin, hasSavedUi, saveAccent, saveExplain, saveUi } from "@/lib/users";
 import { ACCENT_OPTIONS, type Accent } from "@/content/accent";
+import { makeT, parseUi, type UiLang } from "@/lib/i18n";
+import { getUi, rememberUi } from "@/lib/i18n-server";
 
 // Giới hạn số lần nhập sai theo IP (lưu trong bộ nhớ, đủ cho trang gia đình)
 const failures = new Map<string, { count: number; until: number }>();
@@ -21,16 +23,24 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const now = Date.now();
   const f = failures.get(ip);
   const loginId = String(formData.get("loginId") ?? "").trim();
-  if (f && f.count >= MAX_FAILURES && f.until > now) return { error: "Nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.", loginId };
+  const pageUi = await getUi();
+  const t = makeT(pageUi);
+  if (f && f.count >= MAX_FAILURES && f.until > now) return { error: t("Nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.", "間違いが多すぎます。15分後にもう一度お試しください。", "Too many failed attempts. Please try again in 15 minutes."), loginId };
 
   const password = String(formData.get("password") ?? "");
   const user = loginId ? getUserForLogin(loginId) : undefined;
   if (!user || !verifyPassword(password, user.passwordHash)) {
     failures.set(ip, { count: f && f.until > now ? f.count + 1 : 1, until: now + LOCK_MS });
-    return { error: "ID hoặc mật khẩu chưa đúng.", loginId };
+    return { error: t("ID hoặc mật khẩu chưa đúng.", "IDまたはパスワードが正しくありません。", "Incorrect ID or password."), loginId };
   }
   failures.delete(ip);
   await startSession(user.id);
+  // Lần đầu đăng nhập: tài khoản dùng ngôn ngữ đang chọn ở trang đăng nhập
+  if (hasSavedUi(user.id)) await rememberUi(user.ui);
+  else {
+    saveUi(user.id, pageUi);
+    await rememberUi(pageUi);
+  }
   redirect(homeFor(user.role));
 }
 
@@ -77,4 +87,17 @@ export async function saveMyExplain(v: Explain) {
   const { user } = await requireUser(["admin", "learner"]);
   if (!EXPLAIN_OPTIONS.some((o) => o.v === v)) return;
   saveExplain(user.id, v);
+}
+
+/** Ngôn ngữ trang: lưu vào tài khoản và nhớ trên máy này */
+export async function saveMyUi(v: UiLang) {
+  const { user, parent } = await requireUser();
+  const ui = parseUi(v);
+  saveUi((parent ?? user).id, ui);
+  await rememberUi(ui);
+}
+
+/** Trang đăng nhập: đổi ngôn ngữ trên máy này */
+export async function chooseUi(v: UiLang) {
+  await rememberUi(parseUi(v));
 }

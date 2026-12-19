@@ -10,6 +10,7 @@ import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
 import { useKid } from "./kid-context";
 import { KidTopBar } from "./top-bar";
+import { useT } from "@/components/ui-lang";
 
 const PAIRS = [2, 3, 4, 6];
 
@@ -25,6 +26,7 @@ function deal(all: KidObject[], pairs: number): Card[] {
 
 /** Trò chơi 2: lật thẻ tìm đôi. Bắt đầu 2 cặp, xong một ván thì thêm cặp. */
 export function MatchGame({ cat, initialLevel }: { cat: KidCategory; initialLevel: number }) {
+  const t = useT();
   const { chars, say, sayPhrase, setMood, cheer, play, stop } = useKid();
   const [level, setLevel] = useState(Math.min(initialLevel, PAIRS.length - 1));
   const [cards, setCards] = useState<Card[] | null>(null);
@@ -101,7 +103,7 @@ export function MatchGame({ cat, initialLevel }: { cat: KidCategory; initialLeve
           <button
             type="button"
             onClick={() => start()}
-            aria-label={done ? "Chơi lại" : "Bắt đầu"}
+            aria-label={done ? t("Chơi lại", "もう一度", "Play again") : t("Bắt đầu", "スタート", "Start")}
             className="float-in flex h-40 w-40 items-center justify-center rounded-full bg-sky-400 shadow-xl ring-8 ring-white active:scale-95 sm:h-52 sm:w-52"
           >
             <Emoji e={done ? "🔁" : "▶️"} className="h-24 w-24 sm:h-32 sm:w-32" />
@@ -122,7 +124,7 @@ export function MatchGame({ cat, initialLevel }: { cat: KidCategory; initialLeve
                   key={card.key}
                   type="button"
                   onClick={() => flip(k)}
-                  aria-label={up ? card.obj.name.vi : "Thẻ úp"}
+                  aria-label={up ? t(card.obj.name.vi, card.obj.name.ja, card.obj.name.en) : t("Thẻ úp", "裏向きのカード", "Face-down card")}
                   className={`flip-card aspect-[4/5] ${w} ${up ? "is-up" : ""} ${matched.has(card.obj.id) ? "is-matched" : ""}`}
                 >
                   <span className="flip-inner">

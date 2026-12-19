@@ -1,17 +1,14 @@
 import "server-only";
 import { db } from "./db";
 import type { Explain } from "@/content/vocab";
+import { parseUi, type UiLang } from "./i18n";
 import { parseAccent, type Accent } from "@/content/accent";
 import { DEFAULT_KID_SETTINGS, parseKidSettings, type KidSettings } from "./kid-settings";
 import { hashPassword } from "./password.mjs";
 
 export type Role = "admin" | "learner" | "kid";
 export const ROLES: Role[] = ["admin", "learner", "kid"];
-export const ROLE_LABEL: Record<Role, string> = {
-  admin: "Quản lý",
-  learner: "Người học (từ 6 tuổi)",
-  kid: "Bé (dưới 6 tuổi)",
-};
+export { ROLE_LABEL } from "./i18n";
 
 export const AVATARS = ["🐻", "🐰", "🦊", "🐼", "🐯", "🐸", "🦄", "🐧", "🐨", "🦁", "🐙", "🦖", "🐣", "🐳", "🦋", "🌸"];
 
@@ -24,6 +21,7 @@ export type User = {
   kid: KidSettings;
   /** ngôn ngữ giải thích ở khu người lớn */
   explain: Explain;
+  ui: UiLang;
   /** giọng Anh-Anh / Anh-Mỹ ở khu người lớn */
   accent: Accent;
 };
@@ -31,7 +29,7 @@ export type User = {
 type Row = { id: number; login_id: string; name: string; avatar: string; role: Role; settings: string };
 
 function toUser(r: Row): User {
-  return { id: r.id, loginId: r.login_id, name: r.name, avatar: r.avatar, role: r.role, kid: parseKidSettings(r.settings), explain: parseExplain(r.settings), accent: readAccent(r.settings) };
+  return { id: r.id, loginId: r.login_id, name: r.name, avatar: r.avatar, role: r.role, kid: parseKidSettings(r.settings), explain: parseExplain(r.settings), accent: readAccent(r.settings), ui: readUi(r.settings) };
 }
 
 const COLS = "id, login_id, name, avatar, role, settings";
@@ -125,4 +123,26 @@ function readAccent(raw: string): Accent {
 
 export function saveAccent(id: number, accent: Accent) {
   saveSetting(id, "accent", accent);
+}
+
+function readUi(raw: string): UiLang {
+  try {
+    return parseUi(JSON.parse(raw)?.ui);
+  } catch {
+    return "ja";
+  }
+}
+
+/** Tài khoản đã chọn ngôn ngữ trang chưa (chưa thì lần đăng nhập đầu lấy theo trang đăng nhập) */
+export function hasSavedUi(id: number): boolean {
+  const r = db().prepare("SELECT settings FROM users WHERE id = ?").get(id) as { settings: string } | undefined;
+  try {
+    return !!JSON.parse(r?.settings ?? "{}")?.ui;
+  } catch {
+    return false;
+  }
+}
+
+export function saveUi(id: number, ui: UiLang) {
+  saveSetting(id, "ui", ui);
 }

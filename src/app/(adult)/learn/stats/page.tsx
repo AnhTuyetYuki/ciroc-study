@@ -5,39 +5,55 @@ import { requireUser } from "@/lib/auth";
 import { getStats, hardWords, quizHistory, type QuizKind } from "@/lib/data";
 import { getGrammar, getReading } from "@/lib/lessons";
 import { getIpa, getTopic } from "@/lib/vocab";
+import { makeT, type T, type UiLang } from "@/lib/i18n";
+import { getUi } from "@/lib/i18n-server";
 
-const KIND: Record<QuizKind, string> = { quiz: "🎯 Trắc nghiệm", review: "🔁 Ôn tập", cards: "🃏 Thẻ học", pairs: "👂 Cặp từ", grammar: "📘 Ngữ pháp", reading: "📰 Đọc hiểu" };
+function kindLabel(t: T): Record<QuizKind, string> {
+  return {
+    quiz: `🎯 ${t("Trắc nghiệm", "クイズ", "Quiz")}`,
+    review: `🔁 ${t("Ôn tập", "復習", "Review")}`,
+    cards: `🃏 ${t("Thẻ học", "単語カード", "Flashcards")}`,
+    pairs: `👂 ${t("Cặp từ", "単語ペア", "Minimal pairs")}`,
+    grammar: `📘 ${t("Ngữ pháp", "文法", "Grammar")}`,
+    reading: `📰 ${t("Đọc hiểu", "読解", "Reading")}`,
+  };
+}
 
-function scopeName(scope: string): string {
-  if (scope === "review") return "Mọi chủ đề";
-  if (scope === "pairs") return "Tất cả cặp từ";
+function scopeName(scope: string, t: T): string {
+  if (scope === "review") return t("Mọi chủ đề", "すべてのトピック", "All topics");
+  if (scope === "pairs") return t("Tất cả cặp từ", "すべての単語ペア", "All minimal pairs");
   if (scope.startsWith("grammar:")) return getGrammar(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
   if (scope.startsWith("reading:")) return getReading(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
   if (scope.startsWith("ipa:")) {
     const s = getIpa(scope.slice(4));
     return s ? `/${s.symbol}/` : scope;
   }
-  const t = getTopic(scope, { includeHidden: true });
-  return t ? `${t.level.code} · ${t.topic.title.en}` : scope;
+  const found = getTopic(scope, { includeHidden: true });
+  return found ? `${found.level.code} · ${found.topic.title.en}` : scope;
 }
 
-const fmt = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Tokyo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const FMT_LOCALE: Record<UiLang, string> = { vi: "vi-VN", ja: "ja-JP", en: "en-GB" };
+const fmtOpts: Intl.DateTimeFormatOptions = { timeZone: "Asia/Tokyo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
 
 export default async function StatsPage() {
   const { user } = await requireUser(["admin", "learner"]);
+  const ui = await getUi();
+  const t = makeT(ui);
+  const KIND = kindLabel(t);
+  const fmt = new Intl.DateTimeFormat(FMT_LOCALE[ui], fmtOpts);
   const s = getStats(user.id);
   const hard = hardWords(user.id);
   const history = quizHistory(user.id);
   return (
     <div>
-      <PageHead title="📊 Thống kê" />
+      <PageHead title={`📊 ${t("Thống kê", "記録", "Progress")}`} />
       <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          ["🔥", s.streak, "ngày liên tục"],
-          ["⭐", s.totalMastered, "từ đã thuộc"],
-          ["🎯", s.accuracy === null ? "–" : `${Math.round(s.accuracy * 100)}%`, "trả lời đúng"],
-          ["✍️", s.answers, "câu đã trả lời"],
+          ["🔥", s.streak, t("ngày liên tục", "日連続", "day streak")],
+          ["⭐", s.totalMastered, t("từ đã thuộc", "覚えた単語", "words learnt")],
+          ["🎯", s.accuracy === null ? "–" : `${Math.round(s.accuracy * 100)}%`, t("trả lời đúng", "正答率", "correct")],
+          ["✍️", s.answers, t("câu đã trả lời", "回答数", "answers")],
         ].map(([icon, v, label]) => (
           <div key={label} className="card py-3 text-center">
             <div className="text-2xl font-extrabold">
@@ -50,7 +66,7 @@ export default async function StatsPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <section className="card space-y-3">
-        <h2 className="text-lg font-bold">Theo cấp độ</h2>
+        <h2 className="text-lg font-bold">{t("Theo cấp độ", "レベル別", "By level")}</h2>
         {s.levels
           .filter((l) => l.total > 0)
           .map((l) => (
@@ -58,7 +74,7 @@ export default async function StatsPage() {
               <div className="flex justify-between text-sm">
                 <b>{l.level.code}</b>
                 <span className="text-slate-500">
-                  ⭐ {l.mastered} thuộc · {l.seen} đã học · {l.total} từ
+                  ⭐ {l.mastered} {t("thuộc", "覚えた", "learnt")} · {l.seen} {t("đã học", "学習済み", "studied")} · {l.total} {t("từ", "語", "words")}
                 </span>
               </div>
               <div className="mt-1 h-3 overflow-hidden rounded-full bg-slate-100">
@@ -68,13 +84,13 @@ export default async function StatsPage() {
               </div>
             </div>
           ))}
-        <p className="text-xs text-slate-500">Xanh lá: đã thuộc (4 ⭐). Xanh nhạt: đã học nhưng chưa thuộc.</p>
+        <p className="text-xs text-slate-500">{t("Xanh lá: đã thuộc (4 ⭐). Xanh nhạt: đã học nhưng chưa thuộc.", "緑：覚えた（⭐4つ）。水色：学習済みだがまだ覚えていない。", "Green: learnt (4 ⭐). Light blue: studied but not learnt yet.")}</p>
       </section>
 
       <section className="card space-y-2">
-        <h2 className="text-lg font-bold">😵 Từ hay sai</h2>
+        <h2 className="text-lg font-bold">😵 {t("Từ hay sai", "よく間違える単語", "Tricky words")}</h2>
         {hard.length === 0 ? (
-          <p className="text-sm text-slate-500">Chưa có.</p>
+          <p className="text-sm text-slate-500">{t("Chưa có.", "まだありません。", "None yet.")}</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {hard.map(({ word: w, correct, wrong }) => (
@@ -94,9 +110,9 @@ export default async function StatsPage() {
       </section>
 
       <section className="card space-y-2">
-        <h2 className="text-lg font-bold">🕘 Lịch sử làm bài</h2>
+        <h2 className="text-lg font-bold">🕘 {t("Lịch sử làm bài", "学習履歴", "History")}</h2>
         {history.length === 0 ? (
-          <p className="text-sm text-slate-500">Chưa có.</p>
+          <p className="text-sm text-slate-500">{t("Chưa có.", "まだありません。", "None yet.")}</p>
         ) : (
           <table className="w-full text-sm">
             <tbody className="divide-y divide-slate-100">
@@ -104,7 +120,7 @@ export default async function StatsPage() {
                 <tr key={i}>
                   <td className="py-1.5 whitespace-nowrap text-slate-500">{fmt.format(h.at)}</td>
                   <td className="px-2">{KIND[h.kind] ?? h.kind}</td>
-                  <td className="text-slate-600">{scopeName(h.scope)}</td>
+                  <td className="text-slate-600">{scopeName(h.scope, t)}</td>
                   <td className={`text-right font-bold whitespace-nowrap ${h.correct / h.total >= 0.8 ? "text-emerald-600" : h.correct / h.total >= 0.5 ? "text-amber-600" : "text-rose-500"}`}>
                     {h.correct}/{h.total}
                   </td>

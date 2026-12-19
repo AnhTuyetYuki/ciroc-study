@@ -9,12 +9,14 @@ import { requireUser } from "@/lib/auth";
 import { bestScores } from "@/lib/data";
 import { getGrammar, listReadings } from "@/lib/lessons";
 import { getLevel } from "@/lib/vocab";
+import { getT } from "@/lib/i18n-server";
 
 export default async function GrammarLessonPage({ params }: PageProps<"/learn/grammar/[id]">) {
   const { user } = await requireUser(["admin", "learner"]);
   const l = getGrammar((await params).id);
   if (!l) notFound();
   const e = user.explain;
+  const tr = await getT();
   const level = getLevel(l.levelId);
   const examples = parseExamples(l.examples);
   const count = exercisesOf(l.exercises).length;
@@ -24,19 +26,19 @@ export default async function GrammarLessonPage({ params }: PageProps<"/learn/gr
     (x): x is { lang: string; t: string } => !!x,
   );
   const mistakes = [
-    showVi(e) && l.mistakesVi ? { lang: "vi", who: "🇻🇳 Người Việt hay sai", t: l.mistakesVi } : null,
-    showJa(e) && l.mistakesJa ? { lang: "ja", who: "🇯🇵 日本人によくある間違い", t: l.mistakesJa } : null,
+    showVi(e) && l.mistakesVi ? { lang: "vi", who: `🇻🇳 ${tr("Người Việt hay sai", "ベトナム人によくある間違い", "Common mistakes for Vietnamese speakers")}`, t: l.mistakesVi } : null,
+    showJa(e) && l.mistakesJa ? { lang: "ja", who: `🇯🇵 ${tr("Người Nhật hay sai", "日本人によくある間違い", "Common mistakes for Japanese speakers")}`, t: l.mistakesJa } : null,
   ].filter((x): x is { lang: string; who: string; t: string } => !!x);
   return (
     <div>
       <PageHead
-        back={{ href: "/learn/grammar", label: level?.code ?? "Ngữ pháp" }}
+        back={{ href: "/learn/grammar", label: level?.code ?? tr("Ngữ pháp", "文法", "Grammar") }}
         title={`📘 ${l.title.en}`}
         sub={titleSub(l.title, e)}
         actions={
           count > 0 && (
             <Link href={`/learn/grammar/${l.id}/practice`} className="btn bg-violet-400 px-4 py-2 text-white hover:bg-violet-500">
-              ✏️ Làm bài tập ({count}){score && <span className="ml-1 text-sm opacity-90">· cao nhất {score.best}/{score.total}</span>}
+              ✏️ {tr("Làm bài tập", "練習問題", "Practice")} ({count}){score && <span className="ml-1 text-sm opacity-90">· {tr("cao nhất", "最高", "best")} {score.best}/{score.total}</span>}
             </Link>
           )
         }
@@ -45,13 +47,13 @@ export default async function GrammarLessonPage({ params }: PageProps<"/learn/gr
         <div className="space-y-4">
           {l.structure && (
             <section className="card space-y-2 bg-sky-50">
-              <h2 className="text-lg font-bold">🧩 Cấu trúc</h2>
+              <h2 className="text-lg font-bold">🧩 {tr("Cấu trúc", "文型", "Pattern")}</h2>
               <div className="space-y-1 font-mono text-[0.95rem] whitespace-pre-line text-sky-900">{l.structure}</div>
             </section>
           )}
           {explain.length > 0 && (
             <section className="card space-y-2">
-              <h2 className="text-lg font-bold">💡 Giải thích</h2>
+              <h2 className="text-lg font-bold">💡 {tr("Giải thích", "説明", "Explanation")}</h2>
               {explain.map((x, i) => (
                 <p key={x.lang} lang={x.lang} className={`whitespace-pre-line ${i ? "text-slate-600" : ""}`}>
                   {x.t}
@@ -61,7 +63,7 @@ export default async function GrammarLessonPage({ params }: PageProps<"/learn/gr
           )}
           {mistakes.length > 0 && (
             <section className="card space-y-3">
-              <h2 className="text-lg font-bold">⚠️ Lỗi hay gặp</h2>
+              <h2 className="text-lg font-bold">⚠️ {tr("Lỗi hay gặp", "よくある間違い", "Common mistakes")}</h2>
               {mistakes.map((m) => (
                 <div key={m.lang}>
                   <div className="text-sm font-bold text-slate-500">{m.who}</div>
@@ -76,7 +78,7 @@ export default async function GrammarLessonPage({ params }: PageProps<"/learn/gr
         <div className="space-y-4">
           {examples.length > 0 && (
             <section className="card space-y-2">
-              <h2 className="text-lg font-bold">🔊 Câu ví dụ</h2>
+              <h2 className="text-lg font-bold">🔊 {tr("Câu ví dụ", "例文", "Examples")}</h2>
               <ul className="divide-y divide-slate-100">
                 {examples.map((x) => (
                   <li key={x.en} className="flex items-start gap-3 py-2">
@@ -101,7 +103,7 @@ export default async function GrammarLessonPage({ params }: PageProps<"/learn/gr
           )}
           {readings.length > 0 && (
             <section className="card space-y-2">
-              <h2 className="text-lg font-bold">📰 Đọc thêm</h2>
+              <h2 className="text-lg font-bold">📰 {tr("Đọc thêm", "関連する読み物", "Further reading")}</h2>
               <ul className="space-y-1">
                 {readings.map((r) => (
                   <li key={r.id}>
@@ -115,7 +117,7 @@ export default async function GrammarLessonPage({ params }: PageProps<"/learn/gr
           )}
           {count > 0 && (
             <Link href={`/learn/grammar/${l.id}/practice`} className="btn w-full bg-violet-400 text-white hover:bg-violet-500">
-              ✏️ Làm bài tập ({count} câu)
+              ✏️ {tr("Làm bài tập", "練習問題", "Practice")} ({count} {tr("câu", "問", "questions")})
             </Link>
           )}
         </div>

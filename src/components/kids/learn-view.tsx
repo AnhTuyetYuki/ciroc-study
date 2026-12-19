@@ -2,22 +2,102 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { spokenName, type KidCategory } from "@/content/kids";
+import { spokenName, textFor, type KidCategory } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { NameCaptions } from "./captions";
 import { youtubeEmbed } from "@/lib/youtube";
 import { KidPicture } from "./kid-picture";
 import { CharacterButton } from "./character";
+import { CHARACTER_INFO, CharacterArt } from "./character-art";
 import { useKid } from "./kid-context";
 import { KidTopBar } from "./top-bar";
+import { useT } from "@/components/ui-lang";
 
 /**
  * Màn học: mỗi lần một đối tượng gần kín màn hình.
  * Vuốt (ngón tay hoặc kéo chuột) hay phím ← → để đổi hình, nút 🔊 nghe tiếng, chạm nhân vật nghe tên.
  */
-export function LearnView({ cat }: { cat: KidCategory }) {
+export function LearnView({ cat, intro: withIntro = false }: { cat: KidCategory; intro?: boolean }) {
+  const [intro, setIntro] = useState(withIntro);
+  if (intro) return <CategoryIntro cat={cat} onDone={() => setIntro(false)} />;
+  return <LearnObjects cat={cat} />;
+}
+
+/**
+ * Màn mở đầu danh mục: hình và tên danh mục cỡ lớn.
+ * Các bạn lần lượt đọc tên danh mục (theo thứ tự hiển thị, mỗi bạn một lần, có cử động khi nói),
+ * nói xong 2 giây thì tự sang phần học. Bạn nào không có tên bằng ngôn ngữ của mình thì bỏ qua.
+ */
+function CategoryIntro({ cat, onDone }: { cat: KidCategory; onDone: () => void }) {
+  const { chars, say, setMood, stop } = useKid();
+  const t = useT();
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const next = (k: number) => {
+      if (cancelled) return;
+      if (k >= chars.length) {
+        timer = setTimeout(() => !cancelled && done.current(), 2000);
+        return;
+      }
+      const c = chars[k];
+      // Chờ tối đa 8 giây mỗi bạn, phòng khi trình duyệt không báo đã đọc xong
+      let moved = false;
+      const go = () => {
+        if (moved) return;
+        moved = true;
+        clearTimeout(timer);
+        next(k + 1);
+      };
+      if (say(c, cat.name, go)) {
+        setMood(c, "happy", 1800);
+        timer = setTimeout(go, 8000);
+      }
+    };
+    // Chờ một chút cho màn hiện ra rồi mới bắt đầu nói
+    timer = setTimeout(() => next(0), 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      stop();
+    };
+  }, [cat, chars, say, setMood, stop]);
+
+  return (
+    <div className="flex min-h-dvh flex-col pb-4">
+      <KidTopBar back="/kids" emoji={cat.emoji} />
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-3 sm:gap-6">
+        <h1 lang="en" className="float-in text-center text-6xl font-extrabold tracking-tight text-slate-800 drop-shadow-sm sm:text-8xl">
+          {cat.name.en}
+        </h1>
+        <div
+          role="img"
+          aria-label={t(cat.name.vi, cat.name.ja, cat.name.en)}
+          className="float-in flex aspect-square w-[min(72vw,42dvh)] items-center justify-center rounded-[3rem] shadow-xl ring-8 ring-white"
+          style={{ background: cat.color }}
+        >
+          <KidPicture item={cat} className="wiggle h-4/5 w-4/5 drop-shadow-lg" />
+        </div>
+        <NameCaptions name={cat.name} />
+      </div>
+      <div className="flex items-end justify-center gap-2 pt-1 sm:gap-6">
+        {chars.map((c) => (
+          <CharacterButton key={c} id={c} size={chars.length === 1 ? "lg" : "md"} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LearnObjects({ cat }: { cat: KidCategory }) {
   const objects = cat.objects;
   const { chars, say, setMood, stop } = useKid();
+  const t = useT();
   const [i, setI] = useState(0);
   const [bump, setBump] = useState(0);
   // Vị trí thẻ khi kéo (px) và có chạy hiệu ứng trượt hay không
@@ -85,21 +165,23 @@ export function LearnView({ cat }: { cat: KidCategory }) {
     if (Math.abs(moved) < 8) setBump((b) => b + 1); // chạm hình: chỉ nảy nhẹ
   }
 
-  // Nút loa: chỉ có khi đối tượng có tiếng kêu
-  function playSound() {
-    const c = chars[i % chars.length];
+  // Nút tiếng kêu theo từng bạn: chỉ hiện bạn có tiếng kêu bằng ngôn ngữ của mình
+  const sounders = chars.filter((c) => textFor(c, o.sound).trim());
+  function playSound(c: (typeof chars)[number]) {
+    stop();
     setBump((b) => b + 1);
     setMood(c, "happy");
     if (o.sound) say(c, o.sound);
   }
+  const narrow = sounders.length > 0;
 
   return (
     <div className="flex min-h-dvh flex-col pb-4">
       <KidTopBar back="/kids" emoji={cat.emoji}>
-        <Link href={`/kids/${cat.id}/find`} aria-label="Trò chơi tìm hình" className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
+        <Link href={`/kids/${cat.id}/find`} aria-label={t("Trò chơi tìm hình", "さがすゲーム", "Find game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
           <Emoji e="🔍" className="h-10 w-10 sm:h-12 sm:w-12" />
         </Link>
-        <Link href={`/kids/${cat.id}/match`} aria-label="Trò chơi lật thẻ" className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
+        <Link href={`/kids/${cat.id}/match`} aria-label={t("Trò chơi lật thẻ", "カードめくりゲーム", "Memory game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
           <Emoji e="🃏" className="h-10 w-10 sm:h-12 sm:w-12" />
         </Link>
       </KidTopBar>
@@ -110,21 +192,21 @@ export function LearnView({ cat }: { cat: KidCategory }) {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        aria-roledescription="Vuốt sang trái hoặc phải để đổi hình"
+        aria-roledescription={t("Vuốt sang trái hoặc phải để đổi hình", "左右にスワイプして切り替え", "Swipe left or right to change")}
       >
         <div
-          className="relative"
+          className="relative flex items-center gap-2 sm:gap-4"
           style={{
             transform: `translateX(${dx}px) rotate(${dx * 0.02}deg)`,
             transition: animate ? "transform 200ms ease-out" : "none",
           }}
         >
           {o.display === "video" && o.video ? (
-            <div key={o.id} data-no-drag className="w-[min(92vw,80dvh)] overflow-hidden rounded-[2rem] bg-black shadow-xl ring-8 ring-white">
+            <div key={o.id} data-no-drag className={`${narrow ? "w-[min(74vw,70dvh)]" : "w-[min(92vw,80dvh)]"} overflow-hidden rounded-[2rem] bg-black shadow-xl ring-8 ring-white`}>
               <video src={`/media/video/${o.video}`} controls playsInline preload="metadata" aria-label={o.name.vi} className="aspect-video w-full" />
             </div>
           ) : o.display === "youtube" && o.youtube ? (
-            <div key={o.id} data-no-drag className="w-[min(92vw,80dvh)] overflow-hidden rounded-[2rem] bg-black shadow-xl ring-8 ring-white">
+            <div key={o.id} data-no-drag className={`${narrow ? "w-[min(74vw,70dvh)]" : "w-[min(92vw,80dvh)]"} overflow-hidden rounded-[2rem] bg-black shadow-xl ring-8 ring-white`}>
               <iframe
                 src={youtubeEmbed(o.youtube)}
                 title={o.name.vi}
@@ -137,7 +219,7 @@ export function LearnView({ cat }: { cat: KidCategory }) {
           <div
             role="img"
             aria-label={o.name.vi}
-            className="flex aspect-square w-[min(80vw,50dvh)] items-center justify-center rounded-[3rem] shadow-xl ring-8 ring-white"
+            className={`flex aspect-square ${narrow ? "w-[min(66vw,50dvh)]" : "w-[min(80vw,50dvh)]"} items-center justify-center rounded-[3rem] shadow-xl ring-8 ring-white`}
             style={{ background: `radial-gradient(circle, white 40%, ${cat.color})` }}
           >
             <span key={bump} className={`flex h-4/5 w-4/5 items-center justify-center ${bump ? "pop" : ""}`}>
@@ -145,15 +227,29 @@ export function LearnView({ cat }: { cat: KidCategory }) {
             </span>
           </div>
           )}
-          {o.sound && <button
-            type="button"
-            data-no-drag
-            onClick={playSound}
-            aria-label="Nghe tiếng kêu"
-            className="absolute -right-3 -bottom-3 flex h-20 w-20 items-center justify-center rounded-full bg-amber-400 shadow-lg ring-4 ring-white active:scale-90 sm:h-24 sm:w-24"
-          >
-            <Emoji e="🔊" className="pointer-events-none h-11 w-11 sm:h-14 sm:w-14" />
-          </button>}
+          {narrow && (
+            <div className="flex flex-col gap-2 sm:gap-3">
+              {sounders.map((c) => {
+                const info = CHARACTER_INFO[c];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    data-no-drag
+                    onClick={() => playSound(c)}
+                    aria-label={`${info.name}: ${t("nghe tiếng kêu", "鳴き声を聞く", "hear the sound")}`}
+                    className="relative flex h-16 w-16 items-end justify-center overflow-hidden rounded-full bg-white shadow-lg ring-4 active:scale-90 sm:h-24 sm:w-24"
+                    style={{ ["--tw-ring-color" as string]: info.color }}
+                  >
+                    <CharacterArt id={c} className="pointer-events-none h-[115%] w-auto translate-y-[18%]" />
+                    <span className="absolute -right-0.5 -bottom-0.5 grid h-7 w-7 place-items-center rounded-full bg-amber-400 ring-2 ring-white sm:h-9 sm:w-9">
+                      <Emoji e="🔊" className="pointer-events-none h-4 w-4 sm:h-6 sm:w-6" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

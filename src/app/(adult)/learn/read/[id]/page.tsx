@@ -10,12 +10,14 @@ import { requireUser } from "@/lib/auth";
 import { bestScores } from "@/lib/data";
 import { getGrammar, getReading } from "@/lib/lessons";
 import { allWords, getLevel } from "@/lib/vocab";
+import { getT } from "@/lib/i18n-server";
 
 export default async function ReadingPage({ params }: PageProps<"/learn/read/[id]">) {
   const { user } = await requireUser(["admin", "learner"]);
   const r = getReading((await params).id);
   if (!r) notFound();
   const e = user.explain;
+  const tr = await getT();
   const level = getLevel(r.levelId);
   const paras = paragraphs(r.body);
   const vi = paragraphs(r.translationVi);
@@ -56,12 +58,12 @@ export default async function ReadingPage({ params }: PageProps<"/learn/read/[id
   const note = (showVi(e) && r.noteVi) || (showJa(e) && r.noteJa);
   const quiz = questions > 0 && (
     <Link href={`/learn/read/${r.id}/quiz`} className="btn bg-violet-400 px-4 py-2 text-white hover:bg-violet-500">
-      ❓ Câu hỏi ({questions}){score && <span className="ml-1 text-sm opacity-90">· cao nhất {score.best}/{score.total}</span>}
+      ❓ {tr("Câu hỏi", "問題", "Questions")} ({questions}){score && <span className="ml-1 text-sm opacity-90">· {tr("cao nhất", "最高", "best")} {score.best}/{score.total}</span>}
     </Link>
   );
   return (
     <div>
-      <PageHead back={{ href: "/learn/read", label: level?.code ?? "Đọc hiểu" }} title={`${r.emoji || "📰"} ${r.title.en}`} sub={titleSub(r.title, e)} actions={quiz} />
+      <PageHead back={{ href: "/learn/read", label: level?.code ?? tr("Đọc hiểu", "読解", "Reading") }} title={`${r.emoji || "📰"} ${r.title.en}`} sub={titleSub(r.title, e)} actions={quiz} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="card">
           <Reader paragraphs={readerParas} dict={dict} glossary={glossary} explain={e} />
@@ -69,7 +71,7 @@ export default async function ReadingPage({ params }: PageProps<"/learn/read/[id
         <div className="space-y-4">
           {glossary.length > 0 && (
             <section className="card space-y-2">
-              <h2 className="text-lg font-bold">📒 Từ mới</h2>
+              <h2 className="text-lg font-bold">📒 {tr("Từ mới", "新しい単語", "New words")}</h2>
               <ul className="space-y-1 text-sm">
                 {glossary.map((g) => (
                   <li key={g.term}>
@@ -81,7 +83,7 @@ export default async function ReadingPage({ params }: PageProps<"/learn/read/[id
           )}
           {(note || grammar.length > 0) && (
             <section className="card space-y-2">
-              <h2 className="text-lg font-bold">📘 Ghi chú ngữ pháp</h2>
+              <h2 className="text-lg font-bold">📘 {tr("Ghi chú ngữ pháp", "文法メモ", "Grammar notes")}</h2>
               {showVi(e) && r.noteVi && (
                 <p lang="vi" className="whitespace-pre-line">
                   {r.noteVi}

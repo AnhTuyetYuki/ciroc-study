@@ -8,12 +8,14 @@ import { Finish } from "./finish";
 import { Ipa } from "./meaning";
 import { ProgressBar } from "./progress-bar";
 import { speak } from "./speech";
+import { useT } from "@/components/ui-lang";
 
 const ROUNDS = 10;
 type Round = { pair: IpaPair; answer: "a" | "b" };
 
 /** Nghe một từ trong cặp dễ nhầm (ship / sheep…) và chọn đúng từ đã nghe */
 export function PairsPractice({ pairs, title, scope, backHref, againHref }: { pairs: IpaPair[]; title: string; scope: string; backHref: string; againHref: string }) {
+  const tr = useT();
   const [rounds, setRounds] = useState<Round[] | null>(null);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<"a" | "b" | null>(null);
@@ -43,9 +45,9 @@ export function PairsPractice({ pairs, title, scope, backHref, againHref }: { pa
   if (!rounds.length)
     return (
       <div className="card mx-auto mt-6 max-w-2xl text-center">
-        <p>Chưa có cặp từ nào.</p>
+        <p>{tr("Chưa có cặp từ nào.", "単語ペアがまだありません。", "No minimal pairs yet.")}</p>
         <Link href={backHref} className="btn mt-4 bg-slate-100">
-          Quay lại
+          {tr("Quay lại", "戻る", "Back")}
         </Link>
       </div>
     );
@@ -61,7 +63,7 @@ export function PairsPractice({ pairs, title, scope, backHref, againHref }: { pa
   return (
     <div className="mx-auto max-w-2xl space-y-5 pt-2">
       <div className="sticky top-12 z-20 -mx-2 flex items-center gap-3 bg-amber-50/95 px-2 py-2 backdrop-blur">
-        <Link href={backHref} className="text-2xl text-slate-400" aria-label="Thoát">
+        <Link href={backHref} className="text-2xl text-slate-400" aria-label={tr("Thoát", "終了", "Exit")}>
           ✕
         </Link>
         <div className="flex-1">
@@ -70,8 +72,8 @@ export function PairsPractice({ pairs, title, scope, backHref, againHref }: { pa
         <span className="font-mono text-sm text-slate-400">{title}</span>
       </div>
       <div key={i} className="card pop space-y-3 text-center">
-        <p className="text-slate-500">Bạn nghe thấy từ nào?</p>
-        <button onClick={() => speak(r.pair[r.answer], 0.8)} className="rounded-full bg-sky-100 p-6 text-6xl active:scale-90" aria-label="Nghe lại">
+        <p className="text-slate-500">{tr("Bạn nghe thấy từ nào?", "どちらが聞こえた？", "Which word did you hear?")}</p>
+        <button onClick={() => speak(r.pair[r.answer], 0.8)} className="rounded-full bg-sky-100 p-6 text-6xl active:scale-90" aria-label={tr("Nghe lại", "もう一度聞く", "Listen again")}>
           🔊
         </button>
       </div>
@@ -107,7 +109,7 @@ export function PairsPractice({ pairs, title, scope, backHref, againHref }: { pa
             autoFocus
             className="btn w-full bg-amber-400 text-white hover:bg-amber-500"
           >
-            Tiếp theo →
+            {tr("Tiếp theo", "次へ", "Next")} →
           </button>
         </div>
       )}

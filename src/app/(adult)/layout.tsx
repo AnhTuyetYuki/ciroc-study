@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { Credits } from "@/components/credits";
-import { AccentPicker, AccentProvider } from "@/components/accent";
-import { ExplainPicker } from "@/components/explain-picker";
+import { AccentProvider } from "@/components/accent";
+import { SettingsButton } from "@/components/settings-dialog";
+import { getT } from "@/lib/i18n-server";
 import { primaryOf } from "@/content/accent";
 import { WordVoice } from "@/components/word-voice";
 import { requireUser } from "@/lib/auth";
@@ -10,15 +11,16 @@ import { getAdultVoices } from "@/lib/tts-server";
 
 export default async function AdultLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser(["admin", "learner"]);
+  const t = await getT();
   const links = [
-    { href: "/home", icon: "🏠", label: "Trang chủ" },
-    { href: "/learn", icon: "📖", label: "Từ vựng" },
-    { href: "/learn/ipa", icon: "🔤", label: "Phát âm" },
-    { href: "/learn/grammar", icon: "📘", label: "Ngữ pháp" },
-    { href: "/learn/read", icon: "📰", label: "Đọc hiểu" },
-    { href: "/learn/stats", icon: "📊", label: "Thống kê" },
-    { href: "/kids/start", icon: "🧸", label: "Khu bé" },
-    ...(user.role === "admin" ? [{ href: "/admin", icon: "⚙️", label: "Quản lý" }] : []),
+    { href: "/home", icon: "🏠", label: t("Trang chủ", "ホーム", "Home") },
+    { href: "/learn", icon: "📖", label: t("Từ vựng", "単語", "Vocabulary") },
+    { href: "/learn/ipa", icon: "🔤", label: t("Phát âm", "発音", "Pronunciation") },
+    { href: "/learn/grammar", icon: "📘", label: t("Ngữ pháp", "文法", "Grammar") },
+    { href: "/learn/read", icon: "📰", label: t("Đọc hiểu", "読解", "Reading") },
+    { href: "/learn/stats", icon: "📊", label: t("Thống kê", "記録", "Progress") },
+    { href: "/kids/start", icon: "🧸", label: t("Khu bé", "キッズ", "Kids") },
+    ...(user.role === "admin" ? [{ href: "/admin", icon: "🛠️", label: t("Quản lý", "管理", "Admin") }] : []),
   ];
   return (
     <>
@@ -37,11 +39,10 @@ export default async function AdultLayout({ children }: { children: React.ReactN
               </Link>
             ))}
           </nav>
-          <AccentPicker value={user.accent} />
-          <ExplainPicker value={user.explain} />
+          <SettingsButton ui={user.ui} accent={user.accent} explain={user.explain} />
           <form action={logout} className="shrink-0">
-            <button className="rounded-xl px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title="Đăng xuất" aria-label="Đăng xuất">
-              <span className="hidden sm:inline">Đăng xuất</span>
+            <button className="rounded-xl px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title={t("Đăng xuất", "ログアウト", "Log out")} aria-label={t("Đăng xuất", "ログアウト", "Log out")}>
+              <span className="hidden sm:inline">{t("Đăng xuất", "ログアウト", "Log out")}</span>
               <span className="sm:hidden">⏏</span>
             </button>
           </form>

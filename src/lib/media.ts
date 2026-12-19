@@ -36,7 +36,7 @@ export function mimeOf(file: string): string {
 
 /** Lưu ảnh, trả về tên file */
 export function saveImage(data: Buffer, ext: string): string {
-  if (!MIME[ext]) throw new Error("Định dạng ảnh không hỗ trợ");
+  if (!MIME[ext]) throw new Error("Unsupported image format / 対応していない画像形式です");
   fs.mkdirSync(imagesDir(), { recursive: true });
   const file = `${randomUUID()}.${ext}`;
   fs.writeFileSync(path.join(imagesDir(), file), data);

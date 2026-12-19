@@ -6,12 +6,14 @@ import { Emoji } from "./emoji";
 import { ExampleText, SpeakExample, SpeakWord, WordIpa, WordText } from "./accent";
 import { Meaning } from "./meaning";
 import { Stars } from "./stars";
+import { useT } from "@/components/ui-lang";
 
 /**
  * Danh sách từ dạng ô gọn: chỉ hình, từ tiếng Anh và nút loa.
  * Bấm ô (hoặc ⋯) để mở cửa sổ xem phiên âm, nghĩa, câu ví dụ; ← → để xem từ trước/sau; Esc để đóng.
  */
 export function WordGrid({ words, explain, boxes }: { words: VocabWord[]; explain: Explain; boxes: Record<string, number> }) {
+  const t = useT();
   const [open, setOpen] = useState<number | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const w = open === null ? null : words[open];
@@ -41,7 +43,7 @@ export function WordGrid({ words, explain, boxes }: { words: VocabWord[]; explai
             <button
               type="button"
               onClick={() => setOpen(i)}
-              aria-label={`Xem thêm: ${x.en}`}
+              aria-label={`${t("Xem thêm", "詳しく", "More")}: ${x.en}`}
               className="flex w-full flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 hover:bg-amber-50"
             >
               {x.emoji && <Emoji e={x.emoji} className="h-9 w-9 sm:h-10 sm:w-10" />}
@@ -49,7 +51,7 @@ export function WordGrid({ words, explain, boxes }: { words: VocabWord[]; explai
             </button>
             <div className="mt-1 flex w-full items-center justify-between">
               <SpeakWord w={x} compact className="px-2 py-0.5 text-base" />
-              <button type="button" onClick={() => setOpen(i)} className="rounded-full px-2 py-0.5 text-slate-400 hover:bg-slate-100" aria-label={`Mở rộng: ${x.en}`}>
+              <button type="button" onClick={() => setOpen(i)} className="rounded-full px-2 py-0.5 text-slate-400 hover:bg-slate-100" aria-label={`${t("Mở rộng", "開く", "Open")}: ${x.en}`}>
                 ⋯
               </button>
             </div>
@@ -76,7 +78,7 @@ export function WordGrid({ words, explain, boxes }: { words: VocabWord[]; explai
                   {w.pos && <span className="rounded bg-slate-100 px-1.5 text-xs text-slate-500">{w.pos}</span>}
                 </div>
               </div>
-              <button type="button" onClick={() => setOpen(null)} className="rounded-full px-3 py-1 text-2xl text-slate-400 hover:bg-slate-100" aria-label="Đóng">
+              <button type="button" onClick={() => setOpen(null)} className="rounded-full px-3 py-1 text-2xl text-slate-400 hover:bg-slate-100" aria-label={t("Đóng", "閉じる", "Close")}>
                 ✕
               </button>
             </div>

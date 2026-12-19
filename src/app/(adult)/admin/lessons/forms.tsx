@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState } from "react";
-import { EXERCISE_HELP, type GrammarLesson, type Reading } from "@/content/lesson-parse";
+import { EXERCISE_HELP, EXERCISE_HELP_EN, EXERCISE_HELP_JA, type GrammarLesson, type Reading } from "@/content/lesson-parse";
 import type { LessonKind } from "@/lib/lessons";
 import { addLesson, moveLessonAction, saveGrammar, saveReading, type LessonFormState } from "./actions";
+import { useT } from "@/components/ui-lang";
 
 const input = "w-full rounded-xl border-2 border-amber-200 px-3 py-2 outline-none focus:border-amber-400";
 type Lv = { id: string; code: string };
@@ -30,19 +31,21 @@ function Field({ name, label, v, lang, hint, area, mono, required }: { name: str
 }
 
 function TitleFields({ v }: { v: Record<string, string> }) {
+  const t = useT();
   return (
     <>
-      <Field name="title_en" label="Tên tiếng Anh" v={v} lang="en" required />
-      <Field name="title_vi" label="Tên tiếng Việt" v={v} lang="vi" required />
-      <Field name="title_ja" label="Tên tiếng Nhật" v={v} lang="ja" />
+      <Field name="title_en" label={t("Tên tiếng Anh", "英語名", "English title")} v={v} lang="en" required />
+      <Field name="title_vi" label={t("Tên tiếng Việt", "ベトナム語名", "Vietnamese title")} v={v} lang="vi" required />
+      <Field name="title_ja" label={t("Tên tiếng Nhật", "日本語名", "Japanese title")} v={v} lang="ja" />
     </>
   );
 }
 
 function LevelSelect({ levels, value }: { levels: Lv[]; value: string }) {
+  const t = useT();
   return (
     <label className="block text-sm font-bold">
-      Cấp độ
+      {t("Cấp độ", "レベル", "Level")}
       <select name="levelId" defaultValue={value} className={input}>
         {levels.map((l) => (
           <option key={l.id} value={l.id}>
@@ -55,23 +58,26 @@ function LevelSelect({ levels, value }: { levels: Lv[]; value: string }) {
 }
 
 function HiddenBox({ checked }: { checked: boolean }) {
+  const t = useT();
   return (
     <label className="flex items-center gap-2 text-sm">
       <input type="checkbox" name="hidden" defaultChecked={checked} className="h-5 w-5 accent-amber-500" />
-      Ẩn bài này khỏi trang học
+      {t("Ẩn bài này khỏi trang học", "このレッスンを学習ページで非表示にする", "Hide this lesson from the learning pages")}
     </label>
   );
 }
 
 function SaveButton({ pending }: { pending: boolean }) {
+  const t = useT();
   return (
     <button disabled={pending} className="save-own btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
-      {pending ? "Đang lưu…" : "Lưu"}
+      {pending ? t("Đang lưu…", "保存中…", "Saving…") : t("Lưu", "保存", "Save")}
     </button>
   );
 }
 
 export function AddLessonForm({ kind, levels }: { kind: LessonKind; levels: Lv[] }) {
+  const t = useT();
   const [state, action, pending] = useActionState(addLesson, null);
   const v = state?.values ?? {};
   return (
@@ -83,13 +89,14 @@ export function AddLessonForm({ kind, levels }: { kind: LessonKind; levels: Lv[]
       </div>
       <Status state={state} />
       <button disabled={pending} className="btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
-        {pending ? "Đang thêm…" : kind === "grammar" ? "Thêm bài ngữ pháp" : "Thêm bài đọc"}
+        {pending ? t("Đang thêm…", "追加中…", "Adding…") : kind === "grammar" ? t("Thêm bài ngữ pháp", "文法レッスンを追加", "Add grammar lesson") : t("Thêm bài đọc", "読み物を追加", "Add reading")}
       </button>
     </form>
   );
 }
 
 export function GrammarForm({ lesson, levels }: { lesson: GrammarLesson; levels: Lv[] }) {
+  const t = useT();
   const [state, action, pending] = useActionState(saveGrammar, null);
   const v: Record<string, string> = {
     title_en: lesson.title.en,
@@ -115,15 +122,15 @@ export function GrammarForm({ lesson, levels }: { lesson: GrammarLesson; levels:
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3">
-          <Field name="structure" label="🧩 Cấu trúc (mỗi dòng một công thức)" v={v} area={5} mono />
-          <Field name="explainVi" label="💡 Giải thích tiếng Việt" v={v} lang="vi" area={6} />
-          <Field name="explainJa" label="💡 Giải thích tiếng Nhật" v={v} lang="ja" area={5} />
-          <Field name="mistakesVi" label="⚠️ Lỗi hay gặp của người Việt" v={v} lang="vi" area={4} />
-          <Field name="mistakesJa" label="⚠️ 日本人によくある間違い" v={v} lang="ja" area={4} />
+          <Field name="structure" label={t("🧩 Cấu trúc (mỗi dòng một công thức)", "🧩 構文（1行に1つ）", "🧩 Pattern (one per line)")} v={v} area={5} mono />
+          <Field name="explainVi" label={t("💡 Giải thích tiếng Việt", "💡 解説（ベトナム語）", "💡 Explanation (Vietnamese)")} v={v} lang="vi" area={6} />
+          <Field name="explainJa" label={t("💡 Giải thích tiếng Nhật", "💡 解説（日本語）", "💡 Explanation (Japanese)")} v={v} lang="ja" area={5} />
+          <Field name="mistakesVi" label={t("⚠️ Lỗi hay gặp của người Việt", "⚠️ ベトナム人によくある間違い", "⚠️ Common mistakes for Vietnamese speakers")} v={v} lang="vi" area={4} />
+          <Field name="mistakesJa" label={t("⚠️ 日本人によくある間違い", "⚠️ 日本人によくある間違い", "⚠️ Common mistakes for Japanese speakers")} v={v} lang="ja" area={4} />
         </div>
         <div className="space-y-3">
-          <Field name="examples" label="🔊 Câu ví dụ" hint="Mỗi dòng: câu tiếng Anh | dịch Việt | dịch Nhật" v={v} area={8} />
-          <Field name="exercises" label="✏️ Bài tập" hint={EXERCISE_HELP} v={v} area={14} mono />
+          <Field name="examples" label={t("🔊 Câu ví dụ", "🔊 例文", "🔊 Examples")} hint={t("Mỗi dòng: câu tiếng Anh | dịch Việt | dịch Nhật", "1行ずつ：英文 | ベトナム語訳 | 日本語訳", "Each line: English sentence | Vietnamese | Japanese")} v={v} area={8} />
+          <Field name="exercises" label={t("✏️ Bài tập", "✏️ 練習問題", "✏️ Exercises")} hint={t(EXERCISE_HELP, EXERCISE_HELP_JA, EXERCISE_HELP_EN)} v={v} area={14} mono />
         </div>
       </div>
       <HiddenBox checked={v.hidden === "on"} />
@@ -134,6 +141,7 @@ export function GrammarForm({ lesson, levels }: { lesson: GrammarLesson; levels:
 }
 
 export function ReadingForm({ reading, levels }: { reading: Reading; levels: Lv[] }) {
+  const t = useT();
   const [state, action, pending] = useActionState(saveReading, null);
   const v: Record<string, string> = {
     title_en: reading.title.en,
@@ -161,18 +169,18 @@ export function ReadingForm({ reading, levels }: { reading: Reading; levels: Lv[
         <TitleFields v={v} />
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
-        <Field name="body" label="📰 Bài đọc tiếng Anh" hint="Dòng trống ngăn cách các đoạn. Mỗi câu có giọng AI riêng." v={v} lang="en" area={16} />
-        <Field name="translationVi" label="Bản dịch tiếng Việt" hint="Chia đoạn giống bài đọc." v={v} lang="vi" area={16} />
-        <Field name="translationJa" label="Bản dịch tiếng Nhật" hint="Chia đoạn giống bài đọc." v={v} lang="ja" area={16} />
+        <Field name="body" label={t("📰 Bài đọc tiếng Anh", "📰 英文", "📰 English text")} hint={t("Dòng trống ngăn cách các đoạn. Mỗi câu có giọng AI riêng.", "空行で段落を区切ります。文ごとに AI 音声が作られます。", "A blank line separates paragraphs. Each sentence gets its own AI voice.")} v={v} lang="en" area={16} />
+        <Field name="translationVi" label={t("Bản dịch tiếng Việt", "ベトナム語訳", "Vietnamese translation")} hint={t("Chia đoạn giống bài đọc.", "本文と同じように段落を分けます。", "Split paragraphs the same way as the text.")} v={v} lang="vi" area={16} />
+        <Field name="translationJa" label={t("Bản dịch tiếng Nhật", "日本語訳", "Japanese translation")} hint={t("Chia đoạn giống bài đọc.", "本文と同じように段落を分けます。", "Split paragraphs the same way as the text.")} v={v} lang="ja" area={16} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3">
-          <Field name="glossary" label="📒 Từ mới" hint="Mỗi dòng: từ hoặc cụm từ | nghĩa Việt | nghĩa Nhật" v={v} area={6} />
-          <Field name="noteVi" label="📘 Ghi chú ngữ pháp (Việt)" v={v} lang="vi" area={3} />
-          <Field name="noteJa" label="📘 Ghi chú ngữ pháp (Nhật)" v={v} lang="ja" area={3} />
-          <Field name="grammarIds" label="Bài ngữ pháp liên quan" hint="Mã bài, cách nhau bằng dấu phẩy (xem ở danh sách ngữ pháp). Ví dụ: a1-be, a1-present-simple" v={v} mono />
+          <Field name="glossary" label={t("📒 Từ mới", "📒 新出単語", "📒 New words")} hint={t("Mỗi dòng: từ hoặc cụm từ | nghĩa Việt | nghĩa Nhật", "1行ずつ：単語・フレーズ | ベトナム語の意味 | 日本語の意味", "Each line: word or phrase | Vietnamese | Japanese")} v={v} area={6} />
+          <Field name="noteVi" label={t("📘 Ghi chú ngữ pháp (Việt)", "📘 文法メモ（ベトナム語）", "📘 Grammar note (Vietnamese)")} v={v} lang="vi" area={3} />
+          <Field name="noteJa" label={t("📘 Ghi chú ngữ pháp (Nhật)", "📘 文法メモ（日本語）", "📘 Grammar note (Japanese)")} v={v} lang="ja" area={3} />
+          <Field name="grammarIds" label={t("Bài ngữ pháp liên quan", "関連する文法レッスン", "Related grammar lessons")} hint={t("Mã bài, cách nhau bằng dấu phẩy (xem ở danh sách ngữ pháp). Ví dụ: a1-be, a1-present-simple", "レッスン ID をカンマ区切りで（文法一覧で確認）。例：a1-be, a1-present-simple", "Lesson IDs separated by commas (see the grammar list). E.g. a1-be, a1-present-simple")} v={v} mono />
         </div>
-        <Field name="questions" label="❓ Câu hỏi" hint={EXERCISE_HELP} v={v} area={12} mono />
+        <Field name="questions" label={t("❓ Câu hỏi", "❓ 問題", "❓ Questions")} hint={t(EXERCISE_HELP, EXERCISE_HELP_JA, EXERCISE_HELP_EN)} v={v} area={12} mono />
       </div>
       <HiddenBox checked={v.hidden === "on"} />
       <Status state={state} />
@@ -182,14 +190,15 @@ export function ReadingForm({ reading, levels }: { reading: Reading; levels: Lv[
 }
 
 export function LessonMove({ kind, id, first, last }: { kind: LessonKind; id: string; first: boolean; last: boolean }) {
+  const t = useT();
   return (
     <form action={moveLessonAction} className="flex shrink-0 flex-col">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
-      <button name="dir" value="up" disabled={first} aria-label="Lên trên" className="rounded-lg px-2 leading-6 hover:bg-amber-100 disabled:opacity-20">
+      <button name="dir" value="up" disabled={first} aria-label={t("Lên trên", "上へ", "Move up")} className="rounded-lg px-2 leading-6 hover:bg-amber-100 disabled:opacity-20">
         ▲
       </button>
-      <button name="dir" value="down" disabled={last} aria-label="Xuống dưới" className="rounded-lg px-2 leading-6 hover:bg-amber-100 disabled:opacity-20">
+      <button name="dir" value="down" disabled={last} aria-label={t("Xuống dưới", "下へ", "Move down")} className="rounded-lg px-2 leading-6 hover:bg-amber-100 disabled:opacity-20">
         ▼
       </button>
     </form>

@@ -29,9 +29,16 @@ import { deleteImage, deleteVideo, saveImage, sniffImage } from "@/lib/media";
 import { youtubeId } from "@/lib/youtube";
 import { downloadPixabay, PIXABAY_TYPES, searchPixabay, type PixabayHit, type PixabayType } from "@/lib/pixabay";
 import { ensureAudio, type AudioResult } from "@/lib/tts-server";
+import { getT } from "@/lib/i18n-server";
+import type { T } from "@/lib/i18n";
 
 export type KidFormState = { error?: string; ok?: string; values?: Record<string, string> } | null;
 export type ImageResult = { error?: string; ok?: string };
+
+async function adminT() {
+  await requireAdmin();
+  return getT();
+}
 
 async function requireAdmin() {
   return (await requireUser(["admin"])).user;
@@ -43,21 +50,21 @@ function readTri(f: FormData, prefix: string): Partial<Tri> {
   return Object.fromEntries(LANGS.map((l) => [l, str(f, `${prefix}_${l}`)]).filter(([, v]) => v)) as Partial<Tri>;
 }
 
-const LANG_NAME = { en: "tiếng Anh", vi: "tiếng Việt", ja: "tiếng Nhật" } as const;
+const LANG_NAME = { en: ["tiếng Anh", "英語", "English"], vi: ["tiếng Việt", "ベトナム語", "Vietnamese"], ja: ["tiếng Nhật", "日本語", "Japanese"] } as const;
 
 /** Đủ 3 thứ tiếng, hoặc bỏ trống cả 3 (null) */
-function fullOrNone(t: Partial<Tri>, label: string): Tri | null | string {
-  const n = Object.keys(t).length;
+function fullOrNone(t: T, v: Partial<Tri>, label: string): Tri | null | string {
+  const n = Object.keys(v).length;
   if (n === 0) return null;
-  if (n < 3) return `${label}: điền đủ cả 3 thứ tiếng, hoặc bỏ trống cả 3.`;
-  return t as Tri;
+  if (n < 3) return `${label}: ${t("điền đủ cả 3 thứ tiếng, hoặc bỏ trống cả 3.", "3言語すべて入力するか、すべて空欄にしてください。", "fill in all 3 languages, or leave all 3 blank.")}`;
+  return v as Tri;
 }
 
-function checkEmoji(e: string): string | undefined {
-  if (!e) return "Hãy nhập một emoji (dùng khi chưa có ảnh).";
-  if ([...e].length > 8) return "Ô emoji chỉ nhập 1 emoji.";
+function checkEmoji(t: T, e: string): string | undefined {
+  if (!e) return t("Hãy nhập một emoji (dùng khi chưa có ảnh).", "絵文字を入力してください（画像がないときに使用）。", "Enter an emoji (used when there is no picture).");
+  if ([...e].length > 8) return t("Ô emoji chỉ nhập 1 emoji.", "絵文字欄には絵文字を1つだけ入力してください。", "Enter only one emoji.");
   const file = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "twemoji", twemojiFile(e));
-  if (!fs.existsSync(file)) return `Emoji ${e} chưa có hình trong trang. Hãy chọn emoji khác (ví dụ một emoji đang dùng ở mục khác), hoặc cứ để emoji cũ và đổi ảnh ở bên dưới.`;
+  if (!fs.existsSync(file)) return t(`Emoji ${e} chưa có hình trong trang. Hãy chọn emoji khác (ví dụ một emoji đang dùng ở mục khác), hoặc cứ để emoji cũ và đổi ảnh ở bên dưới.`, `絵文字 ${e} の画像がこのサイトにありません。別の絵文字（ほかの項目で使っているものなど）を選ぶか、元の絵文字のまま下で画像を変更してください。`, `Emoji ${e} has no picture on this site. Choose another emoji (e.g. one used elsewhere), or keep the old one and change the picture below.`);
 }
 
 function allValues(f: FormData): Record<string, string> {
@@ -66,9 +73,9 @@ function allValues(f: FormData): Record<string, string> {
   return out;
 }
 
-function audioNote(r: AudioResult): string {
-  if (r.error) return ` Giọng AI: ${r.error}`;
-  if (r.created) return ` Đã tạo ${r.created} câu giọng AI mới.`;
+function audioNote(t: T, r: AudioResult): string {
+  if (r.error) return ` ${t("Giọng AI", "AI 音声", "AI voice")}: ${r.error}`;
+  if (r.created) return ` ${t(`Đã tạo ${r.created} câu giọng AI mới.`, `新しい AI 音声を ${r.created} 文作成しました。`, `Made ${r.created} new AI voice lines.`)}`;
   return "";
 }
 
@@ -79,7 +86,7 @@ function refresh() {
 // ── Danh mục ────────────────────────────────────────────────────────────────
 
 export async function saveCategory(_p: KidFormState, f: FormData): Promise<KidFormState> {
-  await requireAdmin();
+  const t = await adminT();
   const id = str(f, "id");
   const values = allValues(f);
   const name = readTri(f, "name");
@@ -87,11 +94,11 @@ export async function saveCategory(_p: KidFormState, f: FormData): Promise<KidFo
   const emoji = str(f, "emoji");
   const color = str(f, "color");
   const err =
-    (Object.keys(name).length < 3 ? "Tên danh mục: điền đủ cả 3 thứ tiếng." : undefined) ??
-    checkEmoji(emoji) ??
-    (/^#[0-9a-f]{6}$/i.test(color) ? undefined : "Màu nền không hợp lệ.") ??
-    (Object.keys(ask).length < 3 ? "Câu hỏi trò chơi: điền đủ cả 3 thứ tiếng." : undefined) ??
-    LANGS.map((l) => (/\{name\}/i.test(ask[l] ?? "") ? undefined : `Câu hỏi ${LANG_NAME[l]} cần có chỗ {name} để điền tên đồ vật.`)).find(Boolean);
+    (Object.keys(name).length < 3 ? t("Tên danh mục: điền đủ cả 3 thứ tiếng.", "カテゴリー名：3言語すべて入力してください。", "Category name: fill in all 3 languages.") : undefined) ??
+    checkEmoji(t, emoji) ??
+    (/^#[0-9a-f]{6}$/i.test(color) ? undefined : t("Màu nền không hợp lệ.", "背景色が正しくありません。", "Invalid background colour.")) ??
+    (Object.keys(ask).length < 3 ? t("Câu hỏi trò chơi: điền đủ cả 3 thứ tiếng.", "ゲームの質問：3言語すべて入力してください。", "Game question: fill in all 3 languages.") : undefined) ??
+    LANGS.map((l) => (/\{name\}/i.test(ask[l] ?? "") ? undefined : t(`Câu hỏi ${LANG_NAME[l][0]} cần có chỗ {name} để điền tên đồ vật.`, `${LANG_NAME[l][1]}の質問には、ものの名前が入る {name} が必要です。`, `The ${LANG_NAME[l][2]} question needs {name} where the object’s name goes.`))).find(Boolean);
   if (err) return { error: err, values };
   const input: CategoryInput = { name: name as Tri, emoji, color, ask: ask as Tri, hidden: f.get("hidden") === "on" };
   if (!id) {
@@ -99,11 +106,11 @@ export async function saveCategory(_p: KidFormState, f: FormData): Promise<KidFo
     refresh();
     redirect(`/admin/kids/${newId}`);
   }
-  if (!getKidCategory(id, { includeHidden: true })) return { error: "Không tìm thấy danh mục." };
+  if (!getKidCategory(id, { includeHidden: true })) return { error: t("Không tìm thấy danh mục.", "カテゴリーが見つかりません。", "Category not found.") };
   updateCategory(id, input);
   refresh();
   const audio = await ensureAudio();
-  return { ok: "Đã lưu." + audioNote(audio) };
+  return { ok: t("Đã lưu.", "保存しました。", "Saved.") + audioNote(t, audio) };
 }
 
 export async function removeCategory(f: FormData) {
@@ -118,20 +125,20 @@ export async function removeCategory(f: FormData) {
 // ── Đồ vật ──────────────────────────────────────────────────────────────────
 
 export async function saveObject(_p: KidFormState, f: FormData): Promise<KidFormState> {
-  await requireAdmin();
+  const t = await adminT();
   const id = str(f, "id");
   const categoryId = str(f, "categoryId");
   const values = allValues(f);
   const cat = getKidCategory(categoryId, { includeHidden: true });
-  if (!cat) return { error: "Không tìm thấy danh mục." };
+  if (!cat) return { error: t("Không tìm thấy danh mục.", "カテゴリーが見つかりません。", "Category not found.") };
   const name = readTri(f, "name");
   const emoji = str(f, "emoji");
-  const sound = fullOrNone(readTri(f, "sound"), "Tiếng kêu");
-  const q = fullOrNone(readTri(f, "q"), "Câu hỏi riêng");
+  const sound = fullOrNone(t, readTri(f, "sound"), t("Tiếng kêu", "鳴き声・音", "Sound"));
+  const q = fullOrNone(t, readTri(f, "q"), t("Câu hỏi riêng", "個別の質問", "Own question"));
   const say = readTri(f, "say");
   const err =
-    (Object.keys(name).length < 3 ? "Tên: điền đủ cả 3 thứ tiếng." : undefined) ??
-    checkEmoji(emoji) ??
+    (Object.keys(name).length < 3 ? t("Tên: điền đủ cả 3 thứ tiếng.", "名前：3言語すべて入力してください。", "Name: fill in all 3 languages.") : undefined) ??
+    checkEmoji(t, emoji) ??
     (typeof sound === "string" ? sound : undefined) ??
     (typeof q === "string" ? q : undefined);
   if (err) return { error: err, values };
@@ -153,11 +160,11 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
     await ensureAudio();
     redirect(`/admin/kids/${categoryId}/${encodeURIComponent(newId)}`);
   }
-  if (!getKidObject(id, { includeHidden: true })) return { error: "Không tìm thấy đồ vật." };
+  if (!getKidObject(id, { includeHidden: true })) return { error: t("Không tìm thấy đồ vật.", "ものが見つかりません。", "Object not found.") };
   updateObject(id, input);
   refresh();
   const audio = await ensureAudio();
-  return { ok: "Đã lưu." + audioNote(audio) };
+  return { ok: t("Đã lưu.", "保存しました。", "Saved.") + audioNote(t, audio) };
 }
 
 export async function removeObject(f: FormData) {
@@ -180,12 +187,12 @@ export async function moveItem(f: FormData) {
 // ── Giọng AI ────────────────────────────────────────────────────────────────
 
 export async function generateMissingAudio(): Promise<{ ok?: string; error?: string }> {
-  await requireAdmin();
+  const t = await adminT();
   const r = await ensureAudio(300);
   refresh();
-  if (r.error) return { error: (r.created ? `Đã tạo ${r.created} câu. ` : "") + r.error };
-  if (!r.created) return { ok: "Mọi câu đã có giọng AI." };
-  return { ok: `Đã tạo ${r.created} câu giọng AI.` + (r.missing ? ` Còn ${r.missing} câu, bấm lại để tạo tiếp.` : "") };
+  if (r.error) return { error: (r.created ? t(`Đã tạo ${r.created} câu. `, `${r.created} 文作成しました。`, `Made ${r.created} lines. `) : "") + r.error };
+  if (!r.created) return { ok: t("Mọi câu đã có giọng AI.", "すべての文に AI 音声があります。", "Every line already has an AI voice.") };
+  return { ok: t(`Đã tạo ${r.created} câu giọng AI.`, `AI 音声を ${r.created} 文作成しました。`, `Made ${r.created} AI voice lines.`) + (r.missing ? " " + t(`Còn ${r.missing} câu, bấm lại để tạo tiếp.`, `残り ${r.missing} 文。もう一度押すと続きを作成します。`, `${r.missing} left, press again to continue.`) : "") };
 }
 
 // ── Ảnh ─────────────────────────────────────────────────────────────────────
@@ -203,8 +210,8 @@ function applyImage(kind: Kind, id: string, file: string | null) {
 }
 
 export async function searchImages(q: string, type: PixabayType, page: number): Promise<{ hits?: PixabayHit[]; total?: number; error?: string }> {
-  await requireAdmin();
-  if (!q.trim()) return { error: "Hãy nhập từ khóa (tiếng Anh)." };
+  const t = await adminT();
+  if (!q.trim()) return { error: t("Hãy nhập từ khóa (tiếng Anh).", "キーワード（英語）を入力してください。", "Enter a keyword (in English).") };
   if (!PIXABAY_TYPES.includes(type)) type = "vector";
   try {
     return await searchPixabay(q.trim(), type, Math.max(1, Math.min(20, Math.floor(page) || 1)));
@@ -214,70 +221,70 @@ export async function searchImages(q: string, type: PixabayType, page: number): 
 }
 
 export async function choosePixabayImage(kind: Kind, id: string, hitId: number): Promise<ImageResult> {
-  await requireAdmin();
-  if (!targetExists(kind, id)) return { error: "Không tìm thấy mục này." };
+  const t = await adminT();
+  if (!targetExists(kind, id)) return { error: t("Không tìm thấy mục này.", "この項目が見つかりません。", "Item not found.") };
   try {
     const { data } = await downloadPixabay(Number(hitId));
     const ext = sniffImage(data);
-    if (!ext) return { error: "File tải về không phải ảnh." };
+    if (!ext) return { error: t("File tải về không phải ảnh.", "ダウンロードしたファイルは画像ではありません。", "The downloaded file is not an image.") };
     applyImage(kind, id, saveImage(data, ext));
-    return { ok: "Đã đổi ảnh." };
+    return { ok: t("Đã đổi ảnh.", "画像を変更しました。", "Picture changed.") };
   } catch (e) {
     return { error: (e as Error).message };
   }
 }
 
 export async function uploadImage(f: FormData): Promise<ImageResult> {
-  await requireAdmin();
+  const t = await adminT();
   const kind: Kind = str(f, "kind") === "category" ? "category" : "object";
   const id = str(f, "id");
   const file = f.get("file");
-  if (!targetExists(kind, id)) return { error: "Không tìm thấy mục này." };
-  if (!(file instanceof File) || !file.size) return { error: "Hãy chọn một ảnh." };
+  if (!targetExists(kind, id)) return { error: t("Không tìm thấy mục này.", "この項目が見つかりません。", "Item not found.") };
+  if (!(file instanceof File) || !file.size) return { error: t("Hãy chọn một ảnh.", "画像を選んでください。", "Choose a picture.") };
   const data = Buffer.from(await file.arrayBuffer());
   const ext = sniffImage(data);
-  if (!ext) return { error: "File này không phải ảnh PNG, JPG, WEBP hoặc GIF." };
+  if (!ext) return { error: t("File này không phải ảnh PNG, JPG, WEBP hoặc GIF.", "PNG・JPG・WEBP・GIF の画像ではありません。", "This is not a PNG, JPG, WEBP or GIF image.") };
   applyImage(kind, id, saveImage(data, ext));
-  return { ok: "Đã đổi ảnh." };
+  return { ok: t("Đã đổi ảnh.", "画像を変更しました。", "Picture changed.") };
 }
 
 export async function clearImage(kind: Kind, id: string): Promise<ImageResult> {
-  await requireAdmin();
-  if (!targetExists(kind, id)) return { error: "Không tìm thấy mục này." };
+  const t = await adminT();
+  if (!targetExists(kind, id)) return { error: t("Không tìm thấy mục này.", "この項目が見つかりません。", "Item not found.") };
   applyImage(kind, id, null);
-  return { ok: "Đã dùng lại emoji." };
+  return { ok: t("Đã dùng lại emoji.", "絵文字に戻しました。", "Back to the emoji.") };
 }
 
 // ── Video ───────────────────────────────────────────────────────────────────
 // (tải file video lên: route /upload/video, vì server action giới hạn 4 MB)
 
 export async function saveYoutube(id: string, link: string): Promise<ImageResult> {
-  await requireAdmin();
-  if (!getKidObject(id, { includeHidden: true })) return { error: "Không tìm thấy đồ vật." };
+  const t = await adminT();
+  if (!getKidObject(id, { includeHidden: true })) return { error: t("Không tìm thấy đồ vật.", "ものが見つかりません。", "Object not found.") };
   const yt = youtubeId(link);
-  if (!yt) return { error: "Link YouTube không đúng. Ví dụ: https://www.youtube.com/watch?v=… hoặc https://youtu.be/…" };
+  if (!yt) return { error: t("Link YouTube không đúng. Ví dụ: https://www.youtube.com/watch?v=… hoặc https://youtu.be/…", "YouTube のリンクが正しくありません。例：https://www.youtube.com/watch?v=… または https://youtu.be/…", "Invalid YouTube link. E.g. https://www.youtube.com/watch?v=… or https://youtu.be/…") };
   setYoutube(id, yt);
   refresh();
-  return { ok: "Đã gắn video YouTube." };
+  return { ok: t("Đã gắn video YouTube.", "YouTube 動画を設定しました。", "YouTube video added.") };
 }
 
 export async function clearVideo(id: string, which: "video" | "youtube"): Promise<ImageResult> {
-  await requireAdmin();
-  if (!getKidObject(id, { includeHidden: true })) return { error: "Không tìm thấy đồ vật." };
+  const t = await adminT();
+  if (!getKidObject(id, { includeHidden: true })) return { error: t("Không tìm thấy đồ vật.", "ものが見つかりません。", "Object not found.") };
   if (which === "video") deleteVideo(setVideo(id, null));
   else setYoutube(id, null);
   refresh();
-  return { ok: which === "video" ? "Đã xóa video." : "Đã bỏ link YouTube." };
+  return { ok: which === "video" ? t("Đã xóa video.", "動画を削除しました。", "Video deleted.") : t("Đã bỏ link YouTube.", "YouTube のリンクを外しました。", "YouTube link removed.") };
 }
 
 export async function chooseDisplay(id: string, display: string): Promise<ImageResult> {
-  await requireAdmin();
+  const t = await adminT();
   const found = getKidObject(id, { includeHidden: true });
-  if (!found) return { error: "Không tìm thấy đồ vật." };
+  if (!found) return { error: t("Không tìm thấy đồ vật.", "ものが見つかりません。", "Object not found.") };
   const o = found.object;
-  if (display === "video" && !o.video) return { error: "Chưa có video tải lên." };
-  if (display === "youtube" && !o.youtube) return { error: "Chưa có link YouTube." };
+  if (display === "video" && !o.video) return { error: t("Chưa có video tải lên.", "アップロードした動画がありません。", "No uploaded video yet.") };
+  if (display === "youtube" && !o.youtube) return { error: t("Chưa có link YouTube.", "YouTube のリンクがありません。", "No YouTube link yet.") };
   setDisplay(id, display === "video" || display === "youtube" ? display : "image");
   refresh();
-  return { ok: "Đã đổi." };
+  return { ok: t("Đã đổi.", "変更しました。", "Changed.") };
 }

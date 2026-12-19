@@ -10,6 +10,7 @@ import { CharacterButton } from "./character";
 import { Confetti } from "./confetti";
 import { useKid } from "./kid-context";
 import { KidTopBar } from "./top-bar";
+import { useT } from "@/components/ui-lang";
 
 const SIZES = [2, 3, 4, 6];
 const ROUNDS = 6;
@@ -34,6 +35,7 @@ function makeRound(all: KidObject[], size: number, avoid?: string): Round {
 
 /** Trò chơi 1 "… ở đâu?": nhân vật hỏi, bé chạm đúng hình. Bắt đầu 2 hình to, giỏi dần thì nhiều hình hơn. */
 export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel: number }) {
+  const t = useT();
   const { chars, say, sayPhrase, hasPhrase, setMood, cheer, play, stop } = useKid();
   const [started, setStarted] = useState(false);
   const [level, setLevel] = useState(Math.min(initialLevel, SIZES.length - 1));
@@ -153,7 +155,7 @@ export function FindGame({ cat, initialLevel }: { cat: KidCategory; initialLevel
           <button
             type="button"
             onClick={start}
-            aria-label={done ? "Chơi lại" : "Bắt đầu"}
+            aria-label={done ? t("Chơi lại", "もう一度", "Play again") : t("Bắt đầu", "スタート", "Start")}
             className="float-in flex h-40 w-40 items-center justify-center rounded-full bg-emerald-400 shadow-xl ring-8 ring-white active:scale-95 sm:h-52 sm:w-52"
           >
             <Emoji e={done ? "🔁" : "▶️"} className="h-24 w-24 sm:h-32 sm:w-32" />
