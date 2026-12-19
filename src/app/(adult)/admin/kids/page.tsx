@@ -8,6 +8,7 @@ import { pixabayConfigured } from "@/lib/pixabay";
 import { missingAudio, ttsConfigured } from "@/lib/tts-server";
 import { AudioButton, CategoryForm } from "./forms";
 import { MoveButtons } from "./move-buttons";
+import { Sortable } from "./sortable";
 import { getT } from "@/lib/i18n-server";
 
 export default async function KidContentPage() {
@@ -32,9 +33,15 @@ export default async function KidContentPage() {
 
       <section className="space-y-2">
         <h2 className="text-xl font-bold">{t("Danh mục", "カテゴリー", "Categories")}</h2>
-        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {categories.map((c, i) => (
-            <li key={c.id} className={`card flex items-center gap-3 py-3 ${c.hidden ? "opacity-60" : ""}`}>
+        <p className="text-sm text-slate-500">{t("Giữ nút ⠿ rồi kéo để đổi thứ tự (hoặc dùng ▲▼).", "⠿ を押したままドラッグして並べ替えます（▲▼ も使えます）。", "Hold ⠿ and drag to reorder (or use ▲▼).")}</p>
+        <Sortable
+          kind="category"
+          className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"
+          items={categories.map((c, i) => ({
+            id: c.id,
+            className: `card flex items-center gap-3 py-3 ${c.hidden ? "opacity-60" : ""}`,
+            node: (
+              <>
               <MoveButtons kind="category" id={c.id} first={i === 0} last={i === categories.length - 1} />
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl" style={{ background: c.color }}>
                 <KidPicture item={c} className="h-11 w-11" />
@@ -50,9 +57,10 @@ export default async function KidContentPage() {
               <Link href={`/admin/kids/${c.id}`} className="text-slate-400" aria-label={`${t("Sửa", "編集", "Edit")} ${t(c.name.vi, c.name.ja, c.name.en)}`}>
                 ✎
               </Link>
-            </li>
-          ))}
-        </ul>
+              </>
+            ),
+          }))}
+        />
       </section>
 
       <details className="card">

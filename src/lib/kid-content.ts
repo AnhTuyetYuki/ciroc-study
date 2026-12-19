@@ -1,5 +1,5 @@
 import "server-only";
-import { KID_CATEGORIES, type KidCategory, type KidObject, type Tri } from "@/content/kids";
+import { KID_CATEGORIES, MORE_PACK, type KidCategory, type KidObject, type Tri } from "@/content/kids";
 import { db, tx } from "./db";
 
 /**
@@ -29,7 +29,11 @@ const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
 function ensureSeeded() {
   const d = db();
   const done = d.prepare("SELECT value FROM app_meta WHERE key = 'kid_content_seeded'").get();
-  if (done) return addUkNames();
+  if (done) {
+    addUkNames();
+    addMorePack();
+    return;
+  }
   tx(() => {
     const insCat = d.prepare("INSERT OR IGNORE INTO kid_categories (id, sort, name, emoji, image, color, ask, hidden) VALUES (?, ?, ?, ?, NULL, ?, ?, 0)");
     const insObj = d.prepare(
@@ -41,6 +45,44 @@ function ensureSeeded() {
     });
     d.prepare("INSERT INTO app_meta (key, value) VALUES ('kid_content_seeded', ?)").run(String(Date.now()));
     d.prepare("INSERT OR IGNORE INTO app_meta (key, value) VALUES ('kid_content_uk', ?)").run(String(Date.now()));
+    d.prepare("INSERT OR IGNORE INTO app_meta (key, value) VALUES (?, ?)").run(`kid_pack:${MORE_PACK.id}`, String(Date.now()));
+  });
+}
+
+/**
+ * Một lần: chép gói bổ sung (src/content/kids-more.ts) vào nội dung đã có.
+ * Chỉ thêm: danh mục mới vào cuối danh sách, từ mới vào cuối danh mục cũ. Không ghi đè phần đã sửa;
+ * danh mục cũ đã bị xóa thì bỏ qua từ mới của danh mục đó.
+ */
+function addMorePack() {
+  const d = db();
+  const key = `kid_pack:${MORE_PACK.id}`;
+  if (d.prepare("SELECT 1 FROM app_meta WHERE key = ?").get(key)) return;
+  tx(() => {
+    const insCat = d.prepare("INSERT OR IGNORE INTO kid_categories (id, sort, name, emoji, image, color, ask, hidden) VALUES (?, ?, ?, ?, NULL, ?, ?, 0)");
+    const insObj = d.prepare(
+      "INSERT OR IGNORE INTO kid_objects (id, category_id, sort, name, emoji, image, sound, q, say, hidden) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0)",
+    );
+    const catExists = d.prepare("SELECT 1 FROM kid_categories WHERE id = ?");
+    const maxObj = d.prepare("SELECT COALESCE(MAX(sort), -1) AS m FROM kid_objects WHERE category_id = ?");
+    let sort = (d.prepare("SELECT COALESCE(MAX(sort), -1) AS m FROM kid_categories").get() as { m: number }).m + 1;
+    const newCats = new Set(MORE_PACK.categories);
+    const newObjs = new Set(MORE_PACK.objects);
+    for (const c of KID_CATEGORIES) {
+      if (newCats.has(c.id)) {
+        if (catExists.get(c.id)) continue;
+        insCat.run(c.id, sort++, JSON.stringify(c.name), c.emoji, c.color, JSON.stringify(c.ask));
+        c.objects.forEach((o, oi) => insObj.run(o.id, c.id, oi, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say)));
+        continue;
+      }
+      if (!catExists.get(c.id)) continue;
+      for (const o of c.objects) {
+        if (!newObjs.has(o.id)) continue;
+        const next = (maxObj.get(c.id) as { m: number }).m + 1;
+        insObj.run(o.id, c.id, next, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say));
+      }
+    }
+    d.prepare("INSERT INTO app_meta (key, value) VALUES (?, ?)").run(key, String(Date.now()));
   });
 }
 
@@ -253,4 +295,21 @@ export function move(kind: "category" | "object", id: string, dir: -1 | 1) {
 
 function collectImages(sql: string, ...args: string[]): string[] {
   return (db().prepare(sql).all(...args) as { image: string | null }[]).map((r) => r.image).filter((x): x is string => !!x);
+}
+
+/** Sắp xếp lại theo danh sách id (kéo thả ở trang quản lý). Danh sách phải đủ và đúng các id hiện có. */
+export function reorder(kind: "category" | "object", ids: string[]): boolean {
+  const d = db();
+  const table = kind === "category" ? "kid_categories" : "kid_objects";
+  return tx(() => {
+    const current =
+      kind === "category"
+        ? (d.prepare("SELECT id FROM kid_categories").all() as { id: string }[])
+        : (d.prepare("SELECT id FROM kid_objects WHERE category_id = (SELECT category_id FROM kid_objects WHERE id = ?)").all(ids[0] ?? "") as { id: string }[]);
+    const have = new Set(current.map((r) => r.id));
+    if (have.size !== ids.length || new Set(ids).size !== ids.length || ids.some((x) => !have.has(x))) return false;
+    const upd = d.prepare(`UPDATE ${table} SET sort = ? WHERE id = ?`);
+    ids.forEach((x, k) => upd.run(k, x));
+    return true;
+  });
 }

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { LANGS, twemojiFile, type Tri } from "@/content/kids";
+import { LANGS, specialPicture, twemojiFile, type Tri } from "@/content/kids";
 import { requireUser } from "@/lib/auth";
 import {
   createCategory,
@@ -23,6 +23,7 @@ import {
   updateObject,
   type CategoryInput,
   type ObjectInput,
+  reorder,
   videosOf,
 } from "@/lib/kid-content";
 import { deleteImage, deleteVideo, saveImage, sniffImage } from "@/lib/media";
@@ -61,6 +62,10 @@ function fullOrNone(t: T, v: Partial<Tri>, label: string): Tri | null | string {
 }
 
 function checkEmoji(t: T, e: string): string | undefined {
+  if (/^\[/.test(e.trim()))
+    return specialPicture(e)
+      ? undefined
+      : t("Hình đặc biệt không đúng. Ví dụ: [num:11], [clock:1:30], [shape:oval], [cal:5].", "特別な画像の書き方が違います。例：[num:11]、[clock:1:30]、[shape:oval]、[cal:5]", "Special picture is not valid. Examples: [num:11], [clock:1:30], [shape:oval], [cal:5].");
   if (!e) return t("Hãy nhập một emoji (dùng khi chưa có ảnh).", "絵文字を入力してください（画像がないときに使用）。", "Enter an emoji (used when there is no picture).");
   if ([...e].length > 8) return t("Ô emoji chỉ nhập 1 emoji.", "絵文字欄には絵文字を1つだけ入力してください。", "Enter only one emoji.");
   const file = path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "twemoji", twemojiFile(e));
@@ -133,13 +138,14 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
   if (!cat) return { error: t("Không tìm thấy danh mục.", "カテゴリーが見つかりません。", "Category not found.") };
   const name = readTri(f, "name");
   const emoji = str(f, "emoji");
-  const sound = fullOrNone(t, readTri(f, "sound"), t("Tiếng kêu", "鳴き声・音", "Sound"));
+  // Tiếng kêu: điền ngôn ngữ nào thì bạn đó kêu; bỏ trống ngôn ngữ nào thì bạn đó không hiện nút tiếng kêu
+  const soundIn = readTri(f, "sound");
+  const sound: Tri | null = Object.keys(soundIn).length ? { en: soundIn.en ?? "", vi: soundIn.vi ?? "", ja: soundIn.ja ?? "" } : null;
   const q = fullOrNone(t, readTri(f, "q"), t("Câu hỏi riêng", "個別の質問", "Own question"));
   const say = readTri(f, "say");
   const err =
     (Object.keys(name).length < 3 ? t("Tên: điền đủ cả 3 thứ tiếng.", "名前：3言語すべて入力してください。", "Name: fill in all 3 languages.") : undefined) ??
     checkEmoji(t, emoji) ??
-    (typeof sound === "string" ? sound : undefined) ??
     (typeof q === "string" ? q : undefined);
   if (err) return { error: err, values };
   const nameUk = str(f, "name_uk");
@@ -149,7 +155,7 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
   const input: ObjectInput = {
     name: name as Tri,
     emoji,
-    sound: sound as Tri | null,
+    sound,
     q: q as Tri | null,
     say: Object.keys(say).length ? say : null,
     hidden: f.get("hidden") === "on",
@@ -182,6 +188,15 @@ export async function moveItem(f: FormData) {
   const kind = str(f, "kind") === "category" ? "category" : "object";
   move(kind, str(f, "id"), str(f, "dir") === "up" ? -1 : 1);
   refresh();
+}
+
+/** Kéo thả: lưu thứ tự mới */
+export async function reorderItems(kind: "category" | "object", ids: string[]): Promise<{ error?: string }> {
+  const t = await adminT();
+  if (!Array.isArray(ids) || !ids.every((x) => typeof x === "string") || !reorder(kind === "category" ? "category" : "object", ids))
+    return { error: t("Không lưu được thứ tự, hãy tải lại trang.", "並び順を保存できませんでした。ページを再読み込みしてください。", "Could not save the order, please reload the page.") };
+  refresh();
+  return {};
 }
 
 // ── Giọng AI ────────────────────────────────────────────────────────────────

@@ -84,7 +84,10 @@ function EmojiField({ value }: { value: string }) {
   return (
     <label className="block text-sm font-bold">
       {t("Emoji (dùng khi chưa có ảnh)", "絵文字（画像がないときに使用）", "Emoji (used when there is no picture)")}
-      <input name="emoji" required defaultValue={value} className={`${input} max-w-28 text-2xl`} />
+      <input name="emoji" required defaultValue={value} className={`${input} max-w-44 text-2xl`} />
+      <span className="mt-1 block text-xs font-normal text-slate-500">
+        {t("Hình vẽ sẵn: [num:11] ô số · [clock:1:30] đồng hồ · [cal:5] tờ lịch · [shape:circle|square|triangle|rectangle|star|heart|oval|diamond] hình khối", "描画画像：[num:11] 数字 · [clock:1:30] 時計 · [cal:5] カレンダー · [shape:circle|square|triangle|rectangle|star|heart|oval|diamond] 図形", "Drawn pictures: [num:11] number · [clock:1:30] clock · [cal:5] calendar · [shape:circle|square|triangle|rectangle|star|heart|oval|diamond] shape")}
+      </span>
     </label>
   );
 }
@@ -170,7 +173,7 @@ export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValu
       <EmojiField value={v.emoji} />
       {!compact && (
         <>
-          <TriInput prefix="sound" label={t("Tiếng kêu (không bắt buộc)", "鳴き声・音（任意）", "Sound (optional)")} hint={t("Ví dụ con chó: Woof woof! / Gâu gâu! / ワンワン！", "例：犬 Woof woof! / Gâu gâu! / ワンワン！", "E.g. dog: Woof woof! / Gâu gâu! / ワンワン！")} values={v} />
+          <TriInput prefix="sound" label={t("Tiếng kêu (không bắt buộc)", "鳴き声・音（任意）", "Sound (optional)")} hint={t("Ví dụ con chó: Woof woof! / Gâu gâu! / ワンワン！ Bỏ trống ngôn ngữ nào thì bạn nói ngôn ngữ đó không kêu.", "例：犬 Woof woof! / Gâu gâu! / ワンワン！ 空欄の言語の友だちは鳴きません。", "E.g. dog: Woof woof! / Gâu gâu! / ワンワン！ Friends whose language is left blank make no sound.")} values={v} />
           <TriInput
             prefix="q"
             label={t("Câu hỏi riêng trong trò chơi (không bắt buộc)", "ゲームでの個別の質問（任意）", "Own game question (optional)")}

@@ -12,6 +12,8 @@
  * - Tiếng Nhật viết bằng hiragana (từ mượn: katakana), không dùng kanji khó, để giọng đọc đọc đúng.
  */
 
+import { MORE_CATEGORIES, MORE_OBJECTS } from "./kids-more";
+
 export type Lang = "en" | "vi" | "ja";
 export const LANGS: Lang[] = ["en", "vi", "ja"];
 /** Câu/tên theo 3 thứ tiếng; uk: tiếng Anh-Anh cho Lily khi khác tiếng Anh-Mỹ (bỏ trống thì dùng en) */
@@ -88,6 +90,8 @@ export const ASK_THE: Tri = { en: "Where is the {name}?", vi: "{Name} ở đâu?
 export const ASK_NAME: Tri = { en: "Where is {name}?", vi: "{Name} ở đâu?", ja: "{name}は どこ？" };
 const ASK_COLOR: Tri = { en: "Where is {name}?", vi: "Màu {name} ở đâu?", ja: "{name}は どこ？" };
 const ASK_NUMBER: Tri = { en: "Where is {name}?", vi: "Số {name} ở đâu?", ja: "{name}は どこ？" };
+/** Mẫu câu cho danh mục câu nói (chào hỏi, ốm đau, giờ…) */
+export const ASK_WHICH: Tri = { en: "Which one is “{name}”?", vi: "Đâu là “{name}”?", ja: "「{name}」は どれ？" };
 const whereThe = ASK_THE;
 const whereName = ASK_NAME;
 
@@ -110,8 +114,7 @@ export function textFor(c: CharId, t: Tri | undefined | null): string {
   return t[CHAR_LANG[c]] ?? "";
 }
 
-/** Nội dung mặc định (chép vào cơ sở dữ liệu ở lần chạy đầu tiên) */
-export const KID_CATEGORIES: KidCategory[] = [
+const BASE_CATEGORIES: KidCategory[] = [
   cat("animals", s("Animals", "Con vật", "どうぶつ"), "🐶", "#fde68a", whereThe, [
     ["dog", "dog", "con chó", "いぬ", "🐶", { sound: s("Woof woof!", "Gâu gâu!", "わんわん！") }],
     ["cat", "cat", "con mèo", "ねこ", "🐱", { sound: s("Meow!", "Meo meo!", "にゃーにゃー！") }],
@@ -232,6 +235,42 @@ export const KID_CATEGORIES: KidCategory[] = [
     ["read", "read", "đọc sách", "ほんを よむ", "📖", { q: s("Where is reading?", "Đọc sách ở đâu?", "ほんは どれ？") }],
   ]),
 ];
+
+const ASKS = { the: ASK_THE, name: ASK_NAME, which: ASK_WHICH } as const;
+
+/** Nội dung mặc định (chép vào cơ sở dữ liệu ở lần chạy đầu tiên; gói bổ sung: src/content/kids-more.ts) */
+export const KID_CATEGORIES: KidCategory[] = [
+  ...BASE_CATEGORIES.map((c) => ({ ...c, objects: [...c.objects, ...cat(c.id, c.name, c.emoji, c.color, c.ask, MORE_OBJECTS[c.id] ?? []).objects] })),
+  ...MORE_CATEGORIES.map((m) => cat(m.id, m.name, m.emoji, m.color, ASKS[m.ask], m.raws)),
+];
+
+/** Id các danh mục / đồ vật của gói bổ sung (để chép vào cơ sở dữ liệu đã có, một lần) */
+export const MORE_PACK = {
+  id: "more-2026-12",
+  categories: MORE_CATEGORIES.map((m) => m.id),
+  objects: Object.entries(MORE_OBJECTS).flatMap(([c, raws]) => raws.map((r) => `${c}.${r[0]}`)),
+};
+
+/** Hình đặc biệt (vẽ bằng SVG, không phải emoji): [num:11], [clock:1:05], [shape:oval], [cal:1] */
+export type SpecialPicture =
+  | { kind: "num"; n: string }
+  | { kind: "clock"; h: number; m: number }
+  | { kind: "shape"; shape: ShapeName }
+  | { kind: "cal"; n: string };
+export const SHAPES = ["circle", "square", "triangle", "rectangle", "star", "heart", "oval", "diamond"] as const;
+export type ShapeName = (typeof SHAPES)[number];
+
+export function specialPicture(e: string): SpecialPicture | null {
+  const m = /^\[(num|clock|shape|cal):([^\]]{1,12})\]$/.exec(e.trim());
+  if (!m) return null;
+  const [, kind, arg] = m;
+  if (kind === "num" || kind === "cal") return /^\d{1,3}$/.test(arg) ? { kind, n: arg } : null;
+  if (kind === "shape") return (SHAPES as readonly string[]).includes(arg) ? { kind, shape: arg as ShapeName } : null;
+  const t = /^(\d{1,2}):(\d{2})$/.exec(arg);
+  if (!t) return null;
+  const h = +t[1], mm = +t[2];
+  return h >= 1 && h <= 12 && mm < 60 ? { kind: "clock", h, m: mm } : null;
+}
 
 export function questionFor(c: KidCategory, o: KidObject): Tri {
   return o.q ?? fillAsk(c.ask, spokenName(o));

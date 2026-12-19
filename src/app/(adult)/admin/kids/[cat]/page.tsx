@@ -10,6 +10,7 @@ import { ConfirmButton } from "../../forms";
 import { removeCategory } from "../actions";
 import { CategoryForm, ImagePicker, ObjectForm } from "../forms";
 import { MoveButtons } from "../move-buttons";
+import { Sortable } from "../sortable";
 import { getT } from "@/lib/i18n-server";
 
 export default async function KidCategoryAdmin({ params }: PageProps<"/admin/kids/[cat]">) {
@@ -32,9 +33,14 @@ export default async function KidCategoryAdmin({ params }: PageProps<"/admin/kid
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section className="card space-y-3">
         <h2 className="text-xl font-bold">{t("Đồ vật", "もの", "Objects")} ({cat.objects.length})</h2>
-        <ul className="grid gap-2 md:grid-cols-2">
-          {cat.objects.map((o, i) => (
-            <li key={o.id} className={`flex items-center gap-3 rounded-2xl bg-amber-50/60 p-2 ${o.hidden ? "opacity-60" : ""}`}>
+        <Sortable
+          kind="object"
+          className="grid gap-2 md:grid-cols-2"
+          items={cat.objects.map((o, i) => ({
+            id: o.id,
+            className: `flex items-center gap-3 rounded-2xl bg-amber-50/60 p-2 ${o.hidden ? "opacity-60" : ""}`,
+            node: (
+              <>
               <MoveButtons kind="object" id={o.id} first={i === 0} last={i === cat.objects.length - 1} />
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-white">
                 <KidPicture item={o} className="h-12 w-12" />
@@ -51,9 +57,10 @@ export default async function KidCategoryAdmin({ params }: PageProps<"/admin/kid
               <Link href={`/admin/kids/${cat.id}/${encodeURIComponent(o.id)}`} className="text-slate-400" aria-label={`${t("Sửa", "編集", "Edit")} ${t(o.name.vi, o.name.ja, o.name.en)}`}>
                 ✎
               </Link>
-            </li>
-          ))}
-        </ul>
+              </>
+            ),
+          }))}
+        />
         <details className="rounded-2xl bg-slate-50 p-3">
           <summary className="cursor-pointer font-bold">{t("＋ Thêm đồ vật", "＋ ものを追加", "＋ Add object")}</summary>
           <p className="mt-2 text-sm text-slate-500">{t("Thêm xong sẽ mở trang của đồ vật để chọn ảnh và điền thêm tiếng kêu, câu hỏi.", "追加すると、そのもののページが開き、画像を選んだり鳴き声・質問を入力したりできます。", "After adding, the object’s page opens so you can pick a picture and fill in the sound and question.")}</p>
