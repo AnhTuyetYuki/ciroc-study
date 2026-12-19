@@ -1,5 +1,5 @@
 import "server-only";
-import { KID_CATEGORIES, MORE_PACK, type KidCategory, type KidObject, type Tri } from "@/content/kids";
+import { KID_CATEGORIES, MORE_PACK, SCENE_PACK, type KidCategory, type KidObject, type KidScene, type Tri } from "@/content/kids";
 import { db, tx } from "./db";
 
 /**
@@ -22,6 +22,7 @@ type ObjRow = {
   video: string | null;
   youtube: string | null;
   display: string;
+  scene: string | null;
 };
 
 const json = (v: unknown) => (v == null ? null : JSON.stringify(v));
@@ -32,20 +33,34 @@ function ensureSeeded() {
   if (done) {
     addUkNames();
     addMorePack();
+    addScenePack();
     return;
   }
   tx(() => {
     const insCat = d.prepare("INSERT OR IGNORE INTO kid_categories (id, sort, name, emoji, image, color, ask, hidden) VALUES (?, ?, ?, ?, NULL, ?, ?, 0)");
     const insObj = d.prepare(
-      "INSERT OR IGNORE INTO kid_objects (id, category_id, sort, name, emoji, image, sound, q, say, hidden) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0)",
+      "INSERT OR IGNORE INTO kid_objects (id, category_id, sort, name, emoji, image, sound, q, say, hidden, scene) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0, ?)",
     );
     KID_CATEGORIES.forEach((c, ci) => {
       insCat.run(c.id, ci, JSON.stringify(c.name), c.emoji, c.color, JSON.stringify(c.ask));
-      c.objects.forEach((o, oi) => insObj.run(o.id, c.id, oi, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say)));
+      c.objects.forEach((o, oi) => insObj.run(o.id, c.id, oi, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say), json(o.scene)));
     });
     d.prepare("INSERT INTO app_meta (key, value) VALUES ('kid_content_seeded', ?)").run(String(Date.now()));
     d.prepare("INSERT OR IGNORE INTO app_meta (key, value) VALUES ('kid_content_uk', ?)").run(String(Date.now()));
     d.prepare("INSERT OR IGNORE INTO app_meta (key, value) VALUES (?, ?)").run(`kid_pack:${MORE_PACK.id}`, String(Date.now()));
+    d.prepare("INSERT OR IGNORE INTO app_meta (key, value) VALUES (?, ?)").run(`kid_pack:${SCENE_PACK.id}`, String(Date.now()));
+  });
+}
+
+/** Một lần: thêm tình huống mặc định cho đồ vật chưa có tình huống */
+function addScenePack() {
+  const d = db();
+  const key = `kid_pack:${SCENE_PACK.id}`;
+  if (d.prepare("SELECT 1 FROM app_meta WHERE key = ?").get(key)) return;
+  tx(() => {
+    const upd = d.prepare("UPDATE kid_objects SET scene = ? WHERE id = ? AND scene IS NULL");
+    for (const [id, sc] of Object.entries(SCENE_PACK.scenes)) upd.run(JSON.stringify(sc), id);
+    d.prepare("INSERT INTO app_meta (key, value) VALUES (?, ?)").run(key, String(Date.now()));
   });
 }
 
@@ -61,7 +76,7 @@ function addMorePack() {
   tx(() => {
     const insCat = d.prepare("INSERT OR IGNORE INTO kid_categories (id, sort, name, emoji, image, color, ask, hidden) VALUES (?, ?, ?, ?, NULL, ?, ?, 0)");
     const insObj = d.prepare(
-      "INSERT OR IGNORE INTO kid_objects (id, category_id, sort, name, emoji, image, sound, q, say, hidden) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0)",
+      "INSERT OR IGNORE INTO kid_objects (id, category_id, sort, name, emoji, image, sound, q, say, hidden, scene) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0, ?)",
     );
     const catExists = d.prepare("SELECT 1 FROM kid_categories WHERE id = ?");
     const maxObj = d.prepare("SELECT COALESCE(MAX(sort), -1) AS m FROM kid_objects WHERE category_id = ?");
@@ -72,14 +87,14 @@ function addMorePack() {
       if (newCats.has(c.id)) {
         if (catExists.get(c.id)) continue;
         insCat.run(c.id, sort++, JSON.stringify(c.name), c.emoji, c.color, JSON.stringify(c.ask));
-        c.objects.forEach((o, oi) => insObj.run(o.id, c.id, oi, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say)));
+        c.objects.forEach((o, oi) => insObj.run(o.id, c.id, oi, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say), json(o.scene)));
         continue;
       }
       if (!catExists.get(c.id)) continue;
       for (const o of c.objects) {
         if (!newObjs.has(o.id)) continue;
         const next = (maxObj.get(c.id) as { m: number }).m + 1;
-        insObj.run(o.id, c.id, next, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say));
+        insObj.run(o.id, c.id, next, JSON.stringify(o.name), o.emoji, json(o.sound), json(o.q), json(o.say), json(o.scene));
       }
     }
     d.prepare("INSERT INTO app_meta (key, value) VALUES (?, ?)").run(key, String(Date.now()));
@@ -113,6 +128,7 @@ function toObject(r: ObjRow): KidObject {
   if (r.sound) o.sound = JSON.parse(r.sound);
   if (r.q) o.q = JSON.parse(r.q);
   if (r.say) o.say = JSON.parse(r.say);
+  if (r.scene) o.scene = JSON.parse(r.scene);
   o.video = r.video;
   o.youtube = r.youtube;
   o.display = r.display === "video" && r.video ? "video" : r.display === "youtube" && r.youtube ? "youtube" : "image";
@@ -157,7 +173,7 @@ export function getKidObject(id: string, { includeHidden = false } = {}): { cate
 // ── Sửa nội dung (trang quản lý) ─────────────────────────────────────────────
 
 export type CategoryInput = { name: Tri; emoji: string; color: string; ask: Tri; hidden: boolean };
-export type ObjectInput = { name: Tri; emoji: string; sound: Tri | null; q: Tri | null; say: Partial<Tri> | null; hidden: boolean };
+export type ObjectInput = { name: Tri; emoji: string; sound: Tri | null; q: Tri | null; say: Partial<Tri> | null; hidden: boolean; scene: KidScene | null };
 
 /** Tạo id dễ đọc từ tên tiếng Anh, không trùng */
 export function makeId(base: string, taken: (id: string) => boolean): string {
@@ -207,7 +223,7 @@ export function createObject(categoryId: string, input: ObjectInput): string {
   const d = db();
   const id = `${categoryId}.${makeId(input.name.en, (x) => !!d.prepare("SELECT 1 FROM kid_objects WHERE id = ?").get(`${categoryId}.${x}`))}`;
   const { m } = d.prepare("SELECT COALESCE(MAX(sort), -1) + 1 AS m FROM kid_objects WHERE category_id = ?").get(categoryId) as { m: number };
-  d.prepare("INSERT INTO kid_objects (id, category_id, sort, name, emoji, image, sound, q, say, hidden) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)").run(
+  d.prepare("INSERT INTO kid_objects (id, category_id, sort, name, emoji, image, sound, q, say, hidden, scene) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)").run(
     id,
     categoryId,
     m,
@@ -217,14 +233,15 @@ export function createObject(categoryId: string, input: ObjectInput): string {
     json(input.q),
     json(input.say),
     input.hidden ? 1 : 0,
+    json(input.scene),
   );
   return id;
 }
 
 export function updateObject(id: string, input: ObjectInput) {
   db()
-    .prepare("UPDATE kid_objects SET name = ?, emoji = ?, sound = ?, q = ?, say = ?, hidden = ? WHERE id = ?")
-    .run(JSON.stringify(input.name), input.emoji, json(input.sound), json(input.q), json(input.say), input.hidden ? 1 : 0, id);
+    .prepare("UPDATE kid_objects SET name = ?, emoji = ?, sound = ?, q = ?, say = ?, hidden = ?, scene = ? WHERE id = ?")
+    .run(JSON.stringify(input.name), input.emoji, json(input.sound), json(input.q), json(input.say), input.hidden ? 1 : 0, json(input.scene), id);
 }
 
 export function deleteObject(id: string): string[] {

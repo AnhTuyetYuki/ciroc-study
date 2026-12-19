@@ -116,6 +116,9 @@ export const MIGRATIONS = [
    ALTER TABLE vocab_words ADD COLUMN ipa_uk TEXT NOT NULL DEFAULT '';
    ALTER TABLE ipa_sounds ADD COLUMN symbol_uk TEXT NOT NULL DEFAULT '';
    ALTER TABLE ipa_sounds ADD COLUMN accent TEXT NOT NULL DEFAULT '';`,
+
+  // 9: tình huống cho trò "Bé nói gì nhỉ?" của khu bé: JSON {emoji, text: {en, vi, ja, uk?}}
+  `ALTER TABLE kid_objects ADD COLUMN scene TEXT;`,
 ];
 
 /**

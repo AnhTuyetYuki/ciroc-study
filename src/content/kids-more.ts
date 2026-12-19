@@ -382,3 +382,30 @@ export const MORE_CATEGORIES: MoreCategory[] = [
     ],
   },
 ];
+
+/** Tình huống cho trò "Bé nói gì nhỉ?": hình + câu kể (bạn đọc câu này rồi hỏi "Bé nói gì nhỉ?") */
+export const MORE_SCENES: Record<string, { emoji: string; text: Tri }> = {
+  "greetings.hello": { emoji: "🧑‍🤝‍🧑", text: s("You meet a friend.", "Bé gặp bạn.", "おともだちに あったよ。") },
+  "greetings.goodbye": { emoji: "🚶", text: s("Your friend is going home.", "Bạn về nhà rồi.", "おともだちが かえるよ。") },
+  "greetings.morning": { emoji: "🌅", text: s("You wake up in the morning.", "Bé thức dậy buổi sáng.", "あさ おきたよ。") },
+  "greetings.night": { emoji: "🌙", text: s("It's time for bed.", "Đến giờ đi ngủ rồi.", "ねる じかんだよ。") },
+  "greetings.thanks": { emoji: "🎁", text: s("You get a present.", "Bé được tặng quà.", "プレゼントを もらったよ。") },
+  "greetings.sorry": { emoji: "💦", text: s("Oops! You spilled the water.", "Ôi! Bé làm đổ nước.", "おみずを こぼしちゃった。") },
+  "greetings.please": { emoji: "🍪", text: { ...s("You want a cookie.", "Bé muốn ăn bánh quy.", "クッキーが ほしいな。"), uk: "You want a biscuit." } },
+  "greetings.eat": { emoji: "🍚", text: s("Dinner is ready.", "Cơm chín rồi.", "ごはんが できたよ。") },
+  "greetings.full": { emoji: "🥢", text: s("You finished your food.", "Bé ăn xong rồi.", "ぜんぶ たべたよ。") },
+  "greetings.home": { emoji: "🏡", text: s("You come back home.", "Bé đi chơi về nhà.", "おうちに かえってきたよ。") },
+  "greetings.welcome": { emoji: "👨‍💼", text: s("Daddy comes home from work.", "Bố đi làm về.", "おとうさんが かえってきたよ。") },
+  "greetings.love": { emoji: "👩‍👧", text: { ...s("Mommy gives you a hug.", "Mẹ ôm bé.", "おかあさんが ぎゅっと してくれたよ。"), uk: "Mummy gives you a hug." } },
+  "sick.head": { emoji: "💥", text: s("You bumped your head.", "Bé bị cụng đầu.", "あたまを ぶつけたよ。") },
+  "sick.tummy": { emoji: "🍦", text: s("You ate too much ice cream.", "Bé ăn nhiều kem quá.", "アイスを たべすぎたよ。") },
+  "sick.hand": { emoji: "🚪", text: s("You pinched your hand in the door.", "Bé bị kẹp tay vào cửa.", "てを ドアに はさんだよ。") },
+  "sick.leg": { emoji: "🏃", text: s("You fell down while running.", "Bé chạy bị ngã.", "はしって ころんだよ。") },
+  "sick.tooth": { emoji: "🍬", text: { ...s("You ate lots of candy.", "Bé ăn nhiều kẹo.", "あめを いっぱい たべたよ。"), uk: "You ate lots of sweets." } },
+  "sick.cut": { emoji: "✂️", text: s("You cut your finger with scissors.", "Bé bị kéo cắt vào tay.", "はさみで ゆびを きったよ。") },
+  "sick.fever": { emoji: "🌡️", text: s("You feel hot and tired.", "Bé thấy người nóng và mệt.", "からだが あつくて だるいよ。") },
+  "sick.cough": { emoji: "🗣️", text: s("Your throat feels funny.", "Cổ họng bé bị ngứa.", "のどが いがいが するよ。") },
+  "sick.sneeze": { emoji: "🥶", text: s("You caught a cold.", "Bé bị cảm lạnh.", "かぜを ひいたよ。") },
+  "sick.nausea": { emoji: "🚗", text: s("You feel bad in the car.", "Bé bị say xe.", "くるまに よったよ。") },
+  "sick.itchy": { emoji: "🦟", text: s("A mosquito bit you.", "Bé bị muỗi đốt.", "蚊に さされたよ。") },
+};

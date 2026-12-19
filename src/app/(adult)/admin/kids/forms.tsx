@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { KidPicture } from "@/components/kids/kid-picture";
-import type { Lang, Tri } from "@/content/kids";
+import type { KidScene, Lang, Tri } from "@/content/kids";
 import type { PixabayHit, PixabayType } from "@/lib/pixabay";
 import {
   choosePixabayImage,
@@ -150,6 +150,7 @@ export type ObjectValues = {
   q?: Tri | null;
   say?: Partial<Tri> | null;
   hidden?: boolean;
+  scene?: KidScene | null;
 };
 
 export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValues; defaultAsk?: Tri; compact?: boolean }) {
@@ -160,6 +161,8 @@ export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValu
     ...flat("sound", object.sound),
     ...flat("q", object.q),
     ...flat("say", object.say),
+    ...flat("scene", object.scene?.text),
+    ...(object.scene?.emoji ? { scene_emoji: object.scene.emoji } : {}),
     emoji: object.emoji,
     ...(object.hidden ? { hidden: "on" } : {}),
     ...state?.values,
@@ -188,6 +191,22 @@ export function ObjectForm({ object, defaultAsk, compact }: { object: ObjectValu
             hint={t("Chỉ điền khi giọng AI đọc sai. Ví dụ số 2 tiếng Nhật 「に」 đọc 「にー」.", "AI 音声が読み間違えるときだけ入力。例：数字の2「に」を「にー」と読ませる。", "Only fill in when the AI voice reads it wrong. E.g. Japanese 2 「に」 read as 「にー」.")}
             values={v}
           />
+          <fieldset className="space-y-2 rounded-2xl bg-sky-50 p-3">
+            <legend className="text-sm font-bold">{t("💬 Tình huống cho trò \"Bé nói gì nhỉ?\" (không bắt buộc)", "💬 「なんて いうの？」ゲームの場面（任意）", "💬 Situation for the \"What do you say?\" game (optional)")}</legend>
+            <p className="text-xs text-slate-500">
+              {t(
+                "Bạn kể tình huống rồi hỏi \"Bé nói gì nhỉ?\", bé chọn đồ vật này. Danh mục có từ 2 tình huống trở lên thì hiện nút 💬. Bỏ trống hình thì không dùng trong trò này.",
+                "友だちが場面を話して「なんて いうの？」と聞き、子どもがこのものを選びます。場面が2つ以上あるカテゴリーに 💬 ボタンが出ます。画像が空欄ならこのゲームでは使いません。",
+                "A friend tells the situation and asks \"What do you say?\", and the child picks this object. Categories with 2 or more situations show the 💬 button. Leave the picture blank to skip this object.",
+              )}
+            </p>
+            <label className="block text-sm font-bold">
+              {t("Hình tình huống (emoji hoặc hình vẽ sẵn)", "場面の画像（絵文字または描画画像）", "Situation picture (emoji or drawn picture)")}
+              <input name="scene_emoji" defaultValue={v.scene_emoji ?? ""} placeholder="🎁" className={`${input} max-w-44 text-2xl`} />
+            </label>
+            <TriInput prefix="scene" label={t("Câu kể tình huống", "場面の説明", "Situation sentence")} hint={t("Ví dụ: You get a present. / Bé được tặng quà. / プレゼントを もらったよ。", "例：You get a present. / Bé được tặng quà. / プレゼントを もらったよ。", "E.g. You get a present. / Bé được tặng quà. / プレゼントを もらったよ。")} values={v} />
+            <UkInput name="scene_uk" label={t("Câu kể tiếng Anh-Anh (không bắt buộc)", "イギリス英語の説明（任意）", "British English sentence (optional)")} value={v.scene_uk} placeholder={v.scene_en} hint={t("Chỉ điền khi người Anh nói khác.", "イギリスで言い方が違うときだけ入力。", "Only fill in when the British wording differs.")} />
+          </fieldset>
           <HiddenField checked={v.hidden === "on"} label={t("Ẩn đồ vật này khỏi khu bé", "このものをこどもエリアで非表示にする", "Hide this object from the kids area")} />
         </>
       )}

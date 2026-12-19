@@ -12,7 +12,7 @@
  * - Tiếng Nhật viết bằng hiragana (từ mượn: katakana), không dùng kanji khó, để giọng đọc đọc đúng.
  */
 
-import { MORE_CATEGORIES, MORE_OBJECTS } from "./kids-more";
+import { MORE_CATEGORIES, MORE_OBJECTS, MORE_SCENES } from "./kids-more";
 
 export type Lang = "en" | "vi" | "ja";
 export const LANGS: Lang[] = ["en", "vi", "ja"];
@@ -36,7 +36,11 @@ export type KidObject = {
   /** màn học hiện gì: hình (mặc định), video tải lên, hay video YouTube */
   display?: KidDisplay;
   hidden?: boolean;
+  /** tình huống cho trò "Bé nói gì nhỉ?" (hình + câu kể) */
+  scene?: KidScene | null;
 };
+
+export type KidScene = { emoji: string; text: Tri };
 
 export type KidDisplay = "image" | "video" | "youtube";
 
@@ -242,7 +246,15 @@ const ASKS = { the: ASK_THE, name: ASK_NAME, which: ASK_WHICH } as const;
 export const KID_CATEGORIES: KidCategory[] = [
   ...BASE_CATEGORIES.map((c) => ({ ...c, objects: [...c.objects, ...cat(c.id, c.name, c.emoji, c.color, c.ask, MORE_OBJECTS[c.id] ?? []).objects] })),
   ...MORE_CATEGORIES.map((m) => cat(m.id, m.name, m.emoji, m.color, ASKS[m.ask], m.raws)),
-];
+].map((c) => ({ ...c, objects: c.objects.map((o) => (MORE_SCENES[o.id] ? { ...o, scene: MORE_SCENES[o.id] } : o)) }));
+
+/** Gói tình huống mặc định (chép một lần vào dữ liệu đã có, chỉ cho đồ vật chưa có tình huống) */
+export const SCENE_PACK = { id: "scenes-2026-12", scenes: MORE_SCENES };
+
+/** Đồ vật có tình huống (trò "Bé nói gì nhỉ?" cần ít nhất 2) */
+export function sceneObjects(c: KidCategory): KidObject[] {
+  return c.objects.filter((o) => o.scene?.emoji);
+}
 
 /** Id các danh mục / đồ vật của gói bổ sung (để chép vào cơ sở dữ liệu đã có, một lần) */
 export const MORE_PACK = {
@@ -294,6 +306,8 @@ export const PHRASES = {
   great: s("Great job! {name}!", "Giỏi quá! {name}!", "すごいね！ {name}！"),
   finished: s("You did it!", "Bé làm được rồi!", "できたね！"),
   rest: s("Time for a break!", "Nghỉ ngơi một chút nhé!", "ちょっと やすもうね！"),
+  /** Trò "Bé nói gì nhỉ?": hỏi sau khi kể tình huống */
+  whatSay: s("What do you say?", "Bé nói gì nhỉ?", "なんて いうの？"),
 } satisfies Record<string, Tri>;
 
 export type PhraseKey = keyof typeof PHRASES;
@@ -311,6 +325,7 @@ export const PHRASE_LABELS: Record<PhraseKey, [string, string, string]> = {
   great: ["Bé chọn đúng ({name} = tên đồ vật)", "正解したとき（{name} = ものの名前）", "Child picks right ({name} = object name)"],
   finished: ["Chơi xong", "ゲーム終了", "Game finished"],
   rest: ["Nhắc nghỉ", "休憩のお知らせ", "Break reminder"],
+  whatSay: ["Trò \"Bé nói gì nhỉ?\": hỏi sau khi kể tình huống", "「なんて いうの？」ゲーム：場面のあとに聞く", "\"What do you say?\" game: asked after the situation"],
 };
 
 export type CharId = "kevin" | "lily" | "mai" | "umi";
@@ -356,6 +371,7 @@ export function characterLines(
         add(textFor(c, questionFor(cat, o)));
         add(phraseLine(phrases[c], "great", n));
         if (o.sound) add(textFor(c, o.sound));
+        if (o.scene?.emoji) add(textFor(c, o.scene.text));
       }
     }
     out[c] = [...lines];

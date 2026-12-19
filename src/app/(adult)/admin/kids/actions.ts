@@ -143,9 +143,14 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
   const sound: Tri | null = Object.keys(soundIn).length ? { en: soundIn.en ?? "", vi: soundIn.vi ?? "", ja: soundIn.ja ?? "" } : null;
   const q = fullOrNone(t, readTri(f, "q"), t("Câu hỏi riêng", "個別の質問", "Own question"));
   const say = readTri(f, "say");
+  // Tình huống (trò "Bé nói gì nhỉ?"): cần hình; câu kể bỏ trống ngôn ngữ nào thì bạn đó chỉ hỏi "Bé nói gì nhỉ?"
+  const sceneEmoji = str(f, "scene_emoji");
+  const sceneIn = readTri(f, "scene");
+  const sceneUk = str(f, "scene_uk");
   const err =
     (Object.keys(name).length < 3 ? t("Tên: điền đủ cả 3 thứ tiếng.", "名前：3言語すべて入力してください。", "Name: fill in all 3 languages.") : undefined) ??
     checkEmoji(t, emoji) ??
+    (sceneEmoji ? checkEmoji(t, sceneEmoji) : Object.keys(sceneIn).length ? t("Tình huống: hãy nhập hình tình huống.", "場面：場面の画像を入力してください。", "Situation: enter a situation picture.") : undefined) ??
     (typeof q === "string" ? q : undefined);
   if (err) return { error: err, values };
   const nameUk = str(f, "name_uk");
@@ -159,6 +164,9 @@ export async function saveObject(_p: KidFormState, f: FormData): Promise<KidForm
     q: q as Tri | null,
     say: Object.keys(say).length ? say : null,
     hidden: f.get("hidden") === "on",
+    scene: sceneEmoji
+      ? { emoji: sceneEmoji, text: { en: sceneIn.en ?? "", vi: sceneIn.vi ?? "", ja: sceneIn.ja ?? "", ...(sceneUk && sceneUk !== sceneIn.en ? { uk: sceneUk } : {}) } }
+      : null,
   };
   if (!id) {
     const newId = createObject(categoryId, input);

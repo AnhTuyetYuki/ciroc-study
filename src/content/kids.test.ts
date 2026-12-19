@@ -90,3 +90,17 @@ describe("gói bổ sung", () => {
     for (const c of KID_CATEGORIES) for (const o of c.objects) if (o.sound) expect(Object.values(o.sound).some((x) => x.trim()), o.id).toBe(true);
   });
 });
+
+describe("trò Bé nói gì nhỉ?", () => {
+  it("mọi câu chào hỏi có tình huống, hình tình huống có sẵn, tình huống trỏ tới đồ vật có thật", async () => {
+    const { KID_CATEGORIES, SCENE_PACK, sceneObjects, twemojiFile } = await import("./kids");
+    const g = KID_CATEGORIES.find((c) => c.id === "greetings")!;
+    expect(sceneObjects(g).length).toBe(g.objects.length);
+    const ids = new Set(KID_CATEGORIES.flatMap((c) => c.objects.map((o) => o.id)));
+    for (const [id, sc] of Object.entries(SCENE_PACK.scenes)) {
+      expect(ids.has(id), id).toBe(true);
+      expect(fs.existsSync(path.join(__dirname, "../../public/twemoji", twemojiFile(sc.emoji))), `${id} ${sc.emoji}`).toBe(true);
+      expect(sc.text.en && sc.text.vi && sc.text.ja, id).toBeTruthy();
+    }
+  });
+});

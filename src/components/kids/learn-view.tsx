@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { spokenName, textFor, type KidCategory } from "@/content/kids";
+import { spokenName, sceneObjects, textFor, type KidCategory } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { NameCaptions } from "./captions";
 import { youtubeEmbed } from "@/lib/youtube";
@@ -174,13 +174,22 @@ function LearnObjects({ cat }: { cat: KidCategory }) {
     if (o.sound) say(c, o.sound);
   }
   const narrow = sounders.length > 0;
+  const sceneCount = sceneObjects(cat).length;
 
   return (
     <div className="flex min-h-dvh flex-col pb-4">
       <KidTopBar back="/kids" emoji={cat.emoji}>
-        <Link href={`/kids/${cat.id}/find`} aria-label={t("Trò chơi tìm hình", "さがすゲーム", "Find game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
-          <Emoji e="🔍" className="h-10 w-10 sm:h-12 sm:w-12" />
-        </Link>
+        {sceneCount >= 2 && (
+          <Link href={`/kids/${cat.id}/say`} aria-label={t("Trò chơi Bé nói gì nhỉ?", "なんて いうの？ゲーム", "What do you say? game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
+            <Emoji e="💬" className="h-10 w-10 sm:h-12 sm:w-12" />
+          </Link>
+        )}
+        {/* danh mục mà mọi đồ vật đều là câu nói (chào hỏi) thì thay trò tìm hình bằng 💬 */}
+        {sceneCount < cat.objects.length && (
+          <Link href={`/kids/${cat.id}/find`} aria-label={t("Trò chơi tìm hình", "さがすゲーム", "Find game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
+            <Emoji e="🔍" className="h-10 w-10 sm:h-12 sm:w-12" />
+          </Link>
+        )}
         <Link href={`/kids/${cat.id}/match`} aria-label={t("Trò chơi lật thẻ", "カードめくりゲーム", "Memory game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
           <Emoji e="🃏" className="h-10 w-10 sm:h-12 sm:w-12" />
         </Link>
