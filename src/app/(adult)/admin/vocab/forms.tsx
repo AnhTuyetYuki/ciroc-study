@@ -278,7 +278,7 @@ export function WordAudioButton({ missing }: { missing: number }) {
   );
 }
 
-export function ResetVoiceButton({ variety }: { variety: "uk" | "us" }) {
+export function ResetVoiceButton({ variety, who = "f" }: { variety: "uk" | "us"; who?: "f" | "m" }) {
   const t = useT();
   return (
     <form
@@ -288,6 +288,7 @@ export function ResetVoiceButton({ variety }: { variety: "uk" | "us" }) {
       }}
     >
       <input type="hidden" name="variety" value={variety} />
+      <input type="hidden" name="who" value={who} />
       <button className="text-sm text-slate-500 underline hover:text-slate-700">{t("↩️ Dùng lại giọng mặc định", "↩️ 既定の声に戻す", "↩️ Reset to default voice")}</button>
     </form>
   );

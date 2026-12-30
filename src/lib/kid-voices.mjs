@@ -55,3 +55,9 @@ export const ADULT_VOICE = { lang: "en", languageCode: "en-US", voice: "en-US-Ch
 
 /** Giọng đọc Anh-Anh mặc định của khu người lớn (đổi ở Quản lý → Từ vựng). @type {VoiceConfig} */
 export const ADULT_VOICE_UK = { lang: "en", languageCode: "en-GB", voice: "en-GB-Chirp3-HD-Aoede", pitch: 0, speakingRate: 0.9, playbackRate: 1 };
+
+/** Giọng nam cho hội thoại nghe (người nói thứ hai). @type {VoiceConfig} */
+export const ADULT_VOICE_M = { lang: "en", languageCode: "en-US", voice: "en-US-Chirp3-HD-Charon", pitch: 0, speakingRate: 0.9, playbackRate: 1 };
+
+/** Giọng nam Anh-Anh cho hội thoại nghe. @type {VoiceConfig} */
+export const ADULT_VOICE_UK_M = { lang: "en", languageCode: "en-GB", voice: "en-GB-Chirp3-HD-Charon", pitch: 0, speakingRate: 0.9, playbackRate: 1 };

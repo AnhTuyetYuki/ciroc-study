@@ -1,9 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { EXERCISE_HELP, EXERCISE_HELP_EN, EXERCISE_HELP_JA, type GrammarLesson, type Reading } from "@/content/lesson-parse";
+import { EXERCISE_HELP, EXERCISE_HELP_EN, EXERCISE_HELP_JA, type Dialogue, type GrammarLesson, type Reading } from "@/content/lesson-parse";
 import type { LessonKind } from "@/lib/lessons";
-import { addLesson, moveLessonAction, saveGrammar, saveReading, type LessonFormState } from "./actions";
+import { addLesson, moveLessonAction, saveDialogue, saveGrammar, saveReading, type LessonFormState } from "./actions";
 import { useT } from "@/components/ui-lang";
 
 const input = "w-full rounded-xl border-2 border-amber-200 px-3 py-2 outline-none focus:border-amber-400";
@@ -89,7 +89,13 @@ export function AddLessonForm({ kind, levels }: { kind: LessonKind; levels: Lv[]
       </div>
       <Status state={state} />
       <button disabled={pending} className="btn bg-amber-400 px-4 py-2 text-base text-white hover:bg-amber-500 disabled:opacity-50">
-        {pending ? t("Đang thêm…", "追加中…", "Adding…") : kind === "grammar" ? t("Thêm bài ngữ pháp", "文法レッスンを追加", "Add grammar lesson") : t("Thêm bài đọc", "読み物を追加", "Add reading")}
+        {pending
+          ? t("Đang thêm…", "追加中…", "Adding…")
+          : kind === "grammar"
+            ? t("Thêm bài ngữ pháp", "文法レッスンを追加", "Add grammar lesson")
+            : kind === "listening"
+              ? t("Thêm hội thoại", "会話を追加", "Add dialogue")
+              : t("Thêm bài đọc", "読み物を追加", "Add reading")}
       </button>
     </form>
   );
@@ -180,6 +186,53 @@ export function ReadingForm({ reading, levels }: { reading: Reading; levels: Lv[
           <Field name="noteJa" label={t("📘 Ghi chú ngữ pháp (Nhật)", "📘 文法メモ（日本語）", "📘 Grammar note (Japanese)")} v={v} lang="ja" area={3} />
           <Field name="grammarIds" label={t("Bài ngữ pháp liên quan", "関連する文法レッスン", "Related grammar lessons")} hint={t("Mã bài, cách nhau bằng dấu phẩy (xem ở danh sách ngữ pháp). Ví dụ: a1-be, a1-present-simple", "レッスン ID をカンマ区切りで（文法一覧で確認）。例：a1-be, a1-present-simple", "Lesson IDs separated by commas (see the grammar list). E.g. a1-be, a1-present-simple")} v={v} mono />
         </div>
+        <Field name="questions" label={t("❓ Câu hỏi", "❓ 問題", "❓ Questions")} hint={t(EXERCISE_HELP, EXERCISE_HELP_JA, EXERCISE_HELP_EN)} v={v} area={12} mono />
+      </div>
+      <HiddenBox checked={v.hidden === "on"} />
+      <Status state={state} />
+      <SaveButton pending={pending} />
+    </form>
+  );
+}
+
+export function DialogueForm({ dialogue, levels }: { dialogue: Dialogue; levels: Lv[] }) {
+  const t = useT();
+  const [state, action, pending] = useActionState(saveDialogue, null);
+  const v: Record<string, string> = {
+    title_en: dialogue.title.en,
+    title_vi: dialogue.title.vi,
+    title_ja: dialogue.title.ja,
+    emoji: dialogue.emoji,
+    voices: dialogue.voices,
+    lines: dialogue.lines,
+    questions: dialogue.questions,
+    ...(dialogue.hidden ? { hidden: "on" } : {}),
+    levelId: dialogue.levelId,
+    ...state?.values,
+  };
+  return (
+    <form action={action} key={JSON.stringify(state?.values ?? null)} data-save="" data-pending={pending} className="space-y-4">
+      <input type="hidden" name="id" value={dialogue.id} />
+      <div className="grid gap-3 sm:grid-cols-[7rem_5rem_1fr_1fr_1fr]">
+        <LevelSelect levels={levels} value={v.levelId} />
+        <Field name="emoji" label="Emoji" v={v} />
+        <TitleFields v={v} />
+      </div>
+      <Field
+        name="voices"
+        label={t("🎙️ Giọng của người nói", "🎙️ 話し手の声", "🎙️ Speaker voices")}
+        hint={t("Ví dụ: Lan=f, Kenji=m  (f: giọng nữ, m: giọng nam). Bỏ trống: người nói đầu tiên giọng nữ, người sau giọng nam.", "例：Lan=f, Kenji=m（f：女性、m：男性）。空欄なら最初の話し手が女性、次が男性になります。", "E.g. Lan=f, Kenji=m  (f: female, m: male). Blank: the first speaker is female, the next male.")}
+        v={v}
+        mono
+      />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Field
+          name="lines"
+          label={t("💬 Lời thoại", "💬 セリフ", "💬 Lines")}
+          hint={t("Mỗi dòng: Tên: câu tiếng Anh | dịch Việt | dịch Nhật. Mỗi câu có giọng AI riêng.", "1行ずつ：名前: 英文 | ベトナム語訳 | 日本語訳。文ごとに AI 音声が作られます。", "Each line: Name: English sentence | Vietnamese | Japanese. Each sentence gets its own AI voice.")}
+          v={v}
+          area={18}
+        />
         <Field name="questions" label={t("❓ Câu hỏi", "❓ 問題", "❓ Questions")} hint={t(EXERCISE_HELP, EXERCISE_HELP_JA, EXERCISE_HELP_EN)} v={v} area={12} mono />
       </div>
       <HiddenBox checked={v.hidden === "on"} />

@@ -3,8 +3,8 @@ import { Meaning } from "@/components/meaning";
 import { PageHead } from "@/components/page-head";
 import { requireUser } from "@/lib/auth";
 import { getStats, hardWords, quizHistory, type QuizKind } from "@/lib/data";
-import { getGrammar, getReading } from "@/lib/lessons";
-import { getIpa, getTopic } from "@/lib/vocab";
+import { getDialogue, getGrammar, getReading } from "@/lib/lessons";
+import { getIpa, getLevel, getTopic } from "@/lib/vocab";
 import { makeT, type T, type UiLang } from "@/lib/i18n";
 import { getUi } from "@/lib/i18n-server";
 
@@ -16,6 +16,8 @@ function kindLabel(t: T): Record<QuizKind, string> {
     pairs: `👂 ${t("Cặp từ", "単語ペア", "Minimal pairs")}`,
     grammar: `📘 ${t("Ngữ pháp", "文法", "Grammar")}`,
     reading: `📰 ${t("Đọc hiểu", "読解", "Reading")}`,
+    listening: `🎧 ${t("Nghe", "リスニング", "Listening")}`,
+    test: `📝 ${t("Kiểm tra tổng hợp", "総合テスト", "Mixed test")}`,
   };
 }
 
@@ -24,6 +26,8 @@ function scopeName(scope: string, t: T): string {
   if (scope === "pairs") return t("Tất cả cặp từ", "すべての単語ペア", "All minimal pairs");
   if (scope.startsWith("grammar:")) return getGrammar(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
   if (scope.startsWith("reading:")) return getReading(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
+  if (scope.startsWith("listen:")) return getDialogue(scope.slice(7), { includeHidden: true })?.title.en ?? scope;
+  if (scope.startsWith("test:")) return getLevel(scope.slice(5), { includeHidden: true })?.code ?? scope;
   if (scope.startsWith("ipa:")) {
     const s = getIpa(scope.slice(4));
     return s ? `/${s.symbol}/` : scope;

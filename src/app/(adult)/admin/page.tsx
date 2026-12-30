@@ -54,6 +54,15 @@ export default async function AdminPage() {
         <span className="text-slate-400">›</span>
       </Link>
 
+      <Link href="/admin/listening" className="card flex items-center gap-3 hover:bg-amber-50">
+        <span className="text-4xl">🎧</span>
+        <span className="flex-1">
+          <span className="block text-lg font-bold">{t("Nghe hội thoại", "リスニング", "Listening")}</span>
+          <span className="block text-sm text-slate-500">{t("Hội thoại 2 người, giọng nam/nữ, bản dịch, câu hỏi", "2人の会話・男女の声・訳・問題", "Two-person dialogues, male/female voices, translations, questions")}</span>
+        </span>
+        <span className="text-slate-400">›</span>
+      </Link>
+
       <Link href="/admin/characters" className="card flex items-center gap-3 hover:bg-amber-50">
         <span className="text-4xl">🧸</span>
         <span className="flex-1">

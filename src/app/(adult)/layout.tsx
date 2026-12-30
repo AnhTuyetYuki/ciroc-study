@@ -18,13 +18,15 @@ export default async function AdultLayout({ children }: { children: React.ReactN
     { href: "/learn/ipa", icon: "🔤", label: t("Phát âm", "発音", "Pronunciation") },
     { href: "/learn/grammar", icon: "📘", label: t("Ngữ pháp", "文法", "Grammar") },
     { href: "/learn/read", icon: "📰", label: t("Đọc hiểu", "読解", "Reading") },
+    { href: "/learn/listen", icon: "🎧", label: t("Nghe", "リスニング", "Listening") },
+    { href: "/learn/test", icon: "📝", label: t("Kiểm tra", "テスト", "Test") },
     { href: "/learn/stats", icon: "📊", label: t("Thống kê", "記録", "Progress") },
     { href: "/kids/start", icon: "🧸", label: t("Khu bé", "キッズ", "Kids") },
     ...(user.role === "admin" ? [{ href: "/admin", icon: "🛠️", label: t("Quản lý", "管理", "Admin") }] : []),
   ];
   return (
     <>
-      <WordVoice voices={getAdultVoices()} primary={primaryOf(user.accent)} />
+      <WordVoice voices={getAdultVoices()} male={getAdultVoices("m")} primary={primaryOf(user.accent)} />
       <header className="sticky top-0 z-30 h-12 border-b border-amber-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-full max-w-[1800px] items-center gap-2 px-4 lg:px-8">
           <Link href="/home" className="flex shrink-0 items-center gap-1.5 font-extrabold" title={user.name}>

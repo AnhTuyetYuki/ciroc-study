@@ -9,7 +9,7 @@ type Item = { id: string; levelId: string; title: Title3; emoji?: string; hidden
 /** Danh sách bài (quản lý), nhóm theo cấp độ, có nút đổi thứ tự */
 export async function LessonAdminList({ kind, levels, items }: { kind: LessonKind; levels: { id: string; code: string }[]; items: Item[] }) {
   const t = await getT();
-  const base = kind === "grammar" ? "/admin/grammar" : "/admin/reading";
+  const base = { grammar: "/admin/grammar", reading: "/admin/reading", listening: "/admin/listening" }[kind];
   return (
     <div className="space-y-4">
       {levels.map((l) => {

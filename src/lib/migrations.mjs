@@ -119,6 +119,14 @@ export const MIGRATIONS = [
 
   // 9: tình huống cho trò "Bé nói gì nhỉ?" của khu bé: JSON {emoji, text: {en, vi, ja, uk?}}
   `ALTER TABLE kid_objects ADD COLUMN scene TEXT;`,
+
+  // 10: hội thoại nghe (khu người lớn). lines: mỗi dòng "Tên: câu tiếng Anh | dịch Việt | dịch Nhật";
+  //     voices: "Tên=f, Tên=m" (giọng nữ / nam); questions: cùng cách viết với bài tập ngữ pháp.
+  `CREATE TABLE dialogues (
+     id TEXT PRIMARY KEY, level_id TEXT NOT NULL REFERENCES vocab_levels(id) ON DELETE CASCADE, sort INTEGER NOT NULL,
+     title TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', voices TEXT NOT NULL DEFAULT '', lines TEXT NOT NULL DEFAULT '',
+     questions TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
+   CREATE INDEX dialogues_level ON dialogues(level_id, sort);`,
 ];
 
 /**

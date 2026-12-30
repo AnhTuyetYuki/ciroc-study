@@ -72,7 +72,7 @@ export function ExerciseRunner({
 }: {
   items: Exercise[];
   explain: Explain;
-  kind: "grammar" | "reading";
+  kind: "grammar" | "reading" | "listening";
   scope: string;
   backHref: string;
   againHref: string;

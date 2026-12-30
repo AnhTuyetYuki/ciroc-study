@@ -1,5 +1,5 @@
 import "server-only";
-import type { GrammarLesson, Reading, Title3 } from "@/content/lesson-parse";
+import type { Dialogue, GrammarLesson, Reading, Title3 } from "@/content/lesson-parse";
 import { LESSON_PACKS, type LessonPack } from "@/content/lessons";
 import { db, tx } from "./db";
 import { makeId } from "./kid-content";
@@ -38,6 +38,11 @@ type ReadingRow = {
   hidden: number;
 };
 
+type DialogueRow = { id: string; level_id: string; sort: number; title: string; emoji: string; voices: string; lines: string; questions: string; hidden: number };
+
+const D_COLS = ["emoji", "voices", "lines", "questions"] as const;
+const dValues = (d: Omit<Dialogue, "id" | "levelId" | "title">) => [d.emoji, d.voices, d.lines, d.questions];
+
 const G_COLS = ["structure", "explain_vi", "explain_ja", "examples", "mistakes_vi", "mistakes_ja", "exercises"] as const;
 const R_COLS = ["emoji", "body", "translation_vi", "translation_ja", "glossary", "note_vi", "note_ja", "grammar_ids", "questions"] as const;
 
@@ -65,6 +70,12 @@ function applyPack(p: LessonPack) {
     d.prepare(
       `INSERT OR IGNORE INTO readings (id, level_id, sort, title, ${R_COLS.join(", ")}, hidden) VALUES (?, ?, ?, ?, ${R_COLS.map(() => "?").join(", ")}, 0)`,
     ).run(r.id, r.levelId, nextSort("readings", r.levelId), JSON.stringify(r.title), ...rValues(r));
+  }
+  for (const x of p.dialogues ?? []) {
+    if (!levels.has(x.levelId)) continue;
+    d.prepare(
+      `INSERT OR IGNORE INTO dialogues (id, level_id, sort, title, ${D_COLS.join(", ")}, hidden) VALUES (?, ?, ?, ?, ${D_COLS.map(() => "?").join(", ")}, 0)`,
+    ).run(x.id, x.levelId, nextSort("dialogues", x.levelId), JSON.stringify(x.title), ...dValues(x));
   }
 }
 
@@ -147,6 +158,31 @@ export function getReading(id: string, opts?: { includeHidden?: boolean }): Read
   return listReadings(opts).find((r) => r.id === id);
 }
 
+const toDialogue = (r: DialogueRow): Dialogue => ({
+  id: r.id,
+  levelId: r.level_id,
+  title: JSON.parse(r.title),
+  emoji: r.emoji,
+  voices: r.voices,
+  lines: r.lines,
+  questions: r.questions,
+  hidden: !!r.hidden,
+});
+
+export function listDialogues({ includeHidden = false } = {}): Dialogue[] {
+  ensureSeeded();
+  const order = levelOrder();
+  const hiddenLevels = new Set(listLevels({ includeHidden: true }).filter((l) => l.hidden).map((l) => l.id));
+  return (db().prepare(`SELECT * FROM dialogues ${includeHidden ? "" : "WHERE hidden = 0"} ORDER BY sort, id`).all() as DialogueRow[])
+    .map(toDialogue)
+    .filter((r) => includeHidden || !hiddenLevels.has(r.levelId))
+    .sort((a, b) => (order.get(a.levelId) ?? 99) - (order.get(b.levelId) ?? 99));
+}
+
+export function getDialogue(id: string, opts?: { includeHidden?: boolean }): Dialogue | undefined {
+  return listDialogues(opts).find((r) => r.id === id);
+}
+
 // ── Sửa (trang quản lý) ──────────────────────────────────────────────────────
 
 export type GrammarInput = Omit<GrammarLesson, "id">;
@@ -186,7 +222,24 @@ export function updateReading(id: string, r: ReadingInput) {
     .run(r.levelId, JSON.stringify(r.title), ...rValues(r), r.hidden ? 1 : 0, r.levelId, old?.levelId === r.levelId ? 0 : nextSort("readings", r.levelId), id);
 }
 
-const TABLES = { grammar: "grammar_lessons", reading: "readings" } as const;
+export type DialogueInput = Omit<Dialogue, "id">;
+
+export function createDialogue(levelId: string, title: Title3): string {
+  ensureSeeded();
+  const id = makeId(`${levelId}-${title.en}`, taken("dialogues"));
+  db().prepare("INSERT INTO dialogues (id, level_id, sort, title, hidden) VALUES (?, ?, ?, ?, 0)").run(id, levelId, nextSort("dialogues", levelId), JSON.stringify(title));
+  return id;
+}
+
+export function updateDialogue(id: string, r: DialogueInput) {
+  const old = getDialogue(id, { includeHidden: true });
+  db()
+    .prepare(`UPDATE dialogues SET level_id = ?, title = ?, ${D_COLS.map((c) => `${c} = ?`).join(", ")}, hidden = ?,
+              sort = CASE WHEN level_id = ? THEN sort ELSE ? END WHERE id = ?`)
+    .run(r.levelId, JSON.stringify(r.title), ...dValues(r), r.hidden ? 1 : 0, r.levelId, old?.levelId === r.levelId ? 0 : nextSort("dialogues", r.levelId), id);
+}
+
+const TABLES = { grammar: "grammar_lessons", reading: "readings", listening: "dialogues" } as const;
 export type LessonKind = keyof typeof TABLES;
 
 export function deleteLesson(kind: LessonKind, id: string) {

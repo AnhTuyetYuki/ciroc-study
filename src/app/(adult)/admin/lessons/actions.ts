@@ -2,15 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { parseExercises, type Title3 } from "@/content/lesson-parse";
+import { parseDialogue, parseExercises, type Title3 } from "@/content/lesson-parse";
 import { requireUser } from "@/lib/auth";
 import {
+  createDialogue,
   createGrammar,
   createReading,
   deleteLesson,
+  getDialogue,
   getGrammar,
   getReading,
   moveLesson,
+  updateDialogue,
   updateGrammar,
   updateReading,
   type LessonKind,
@@ -67,6 +70,11 @@ export async function addLesson(_p: LessonFormState, f: FormData): Promise<Lesso
     const id = createGrammar(levelId, title);
     refresh();
     redirect(`/admin/grammar/${id}`);
+  }
+  if (kind === "listening") {
+    const id = createDialogue(levelId, title);
+    refresh();
+    redirect(`/admin/listening/${id}`);
   }
   const id = createReading(levelId, title);
   refresh();
@@ -133,7 +141,37 @@ export async function saveReading(_p: LessonFormState, f: FormData): Promise<Les
   return { ok: t(`Đã lưu (${q.length} câu hỏi).`, `保存しました（問題 ${q.length} 問）。`, `Saved (${q.length} questions).`) + audioNote(t, r) };
 }
 
-const KINDS: LessonKind[] = ["grammar", "reading"];
+export async function saveDialogue(_p: LessonFormState, f: FormData): Promise<LessonFormState> {
+  const t = await adminT();
+  const id = str(f, "id");
+  if (!getDialogue(id, { includeHidden: true })) return { error: t("Không tìm thấy bài.", "レッスンが見つかりません。", "Lesson not found.") };
+  const input = {
+    levelId: str(f, "levelId"),
+    title: readTitle(f),
+    emoji: str(f, "emoji", 16),
+    voices: str(f, "voices", 300),
+    lines: text(f, "lines"),
+    questions: text(f, "questions"),
+    hidden: f.get("hidden") === "on",
+  };
+  if (!input.title.en || !input.title.vi) return { error: t("Hãy nhập tên bài tiếng Anh và tiếng Việt.", "レッスン名を英語とベトナム語で入力してください。", "Enter the lesson title in English and Vietnamese."), values: values(f) };
+  if (!getLevel(input.levelId, { includeHidden: true })) return { error: t("Hãy chọn cấp độ.", "レベルを選んでください。", "Choose a level."), values: values(f) };
+  const d = parseDialogue(input.lines, input.voices);
+  if (typeof d === "string") return { error: `${t("Lời thoại", "セリフ", "Lines")}: ${d}`, values: values(f) };
+  const unknown = input.voices
+    .split(/[,\n]/)
+    .map((x) => x.split("=")[0].trim())
+    .filter((n) => n && !d.speakers.some((s) => s.name === n));
+  if (unknown.length) return { error: `${t("Giọng: không có người nói", "声：この話し手はいません", "Voices: no such speaker")} “${unknown.join(", ")}”`, values: values(f) };
+  const q = parseExercises(input.questions);
+  if (typeof q === "string") return { error: `${t("Câu hỏi", "問題", "Questions")}: ${q}`, values: values(f) };
+  updateDialogue(id, input);
+  refresh();
+  const r = await ensureWordAudio(30);
+  return { ok: t(`Đã lưu (${d.lines.length} câu thoại, ${q.length} câu hỏi).`, `保存しました（セリフ ${d.lines.length} 文、問題 ${q.length} 問）。`, `Saved (${d.lines.length} lines, ${q.length} questions).`) + audioNote(t, r) };
+}
+
+const KINDS: LessonKind[] = ["grammar", "reading", "listening"];
 
 export async function moveLessonAction(f: FormData) {
   await requireAdmin();
@@ -149,5 +187,5 @@ export async function removeLesson(f: FormData) {
   if (!KINDS.includes(kind)) return;
   deleteLesson(kind, str(f, "id"));
   refresh();
-  redirect(kind === "grammar" ? "/admin/grammar" : "/admin/reading");
+  redirect({ grammar: "/admin/grammar", reading: "/admin/reading", listening: "/admin/listening" }[kind]);
 }

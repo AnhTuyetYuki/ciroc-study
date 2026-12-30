@@ -5,11 +5,11 @@ import { characterLines, type CharacterPhrases } from "@/content/kids";
 import { getCharacters } from "./kid-characters";
 import { listKidCategories } from "./kid-content";
 import { CHARACTER_IDS, type CharacterId } from "./kid-settings";
-import { ADULT_VOICE, ADULT_VOICE_UK, audioKey, voiceKey, type VoiceConfig } from "./kid-voices.mjs";
+import { ADULT_VOICE, ADULT_VOICE_M, ADULT_VOICE_UK, ADULT_VOICE_UK_M, audioKey, voiceKey, type VoiceConfig } from "./kid-voices.mjs";
 import { exampleFor, wordFor, type Variety } from "@/content/accent";
 import { db } from "./db";
-import { grammarLines, readingLines } from "@/content/lesson-parse";
-import { listGrammar, listReadings } from "./lessons";
+import { dialogueLines, grammarLines, readingLines, type Who } from "@/content/lesson-parse";
+import { listDialogues, listGrammar, listReadings } from "./lessons";
 import { listIpa, listLevels, listPairs } from "./vocab";
 import { audioDataDir, audioPublicDir, wordsAudioDir } from "./media";
 import { getT } from "@/lib/i18n-server";
@@ -127,29 +127,36 @@ export async function ensureAudio(limit = 60, only?: CharacterId): Promise<Audio
 
 export type AdultVoice = Pick<VoiceConfig, "lang" | "languageCode" | "voice" | "pitch" | "speakingRate" | "playbackRate">;
 
-const VOICE_KEY: Record<Variety, string> = { us: "adult_voice", uk: "adult_voice_uk" };
-const VOICE_DEFAULT: Record<Variety, AdultVoice> = { us: ADULT_VOICE, uk: ADULT_VOICE_UK };
+/** Giọng nữ (f): mọi câu; giọng nam (m): người nói thứ hai trong hội thoại nghe */
+const VOICE_KEY: Record<Who, Record<Variety, string>> = {
+  f: { us: "adult_voice", uk: "adult_voice_uk" },
+  m: { us: "adult_voice_m", uk: "adult_voice_uk_m" },
+};
+const VOICE_DEFAULT: Record<Who, Record<Variety, AdultVoice>> = {
+  f: { us: ADULT_VOICE, uk: ADULT_VOICE_UK },
+  m: { us: ADULT_VOICE_M, uk: ADULT_VOICE_UK_M },
+};
 
-export function getAdultVoice(v: Variety = "us"): AdultVoice {
-  const r = db().prepare("SELECT value FROM app_meta WHERE key = ?").get(VOICE_KEY[v]) as { value: string } | undefined;
+export function getAdultVoice(v: Variety = "us", who: Who = "f"): AdultVoice {
+  const r = db().prepare("SELECT value FROM app_meta WHERE key = ?").get(VOICE_KEY[who][v]) as { value: string } | undefined;
   let x: Partial<AdultVoice> = {};
   try {
     x = r ? JSON.parse(r.value) : {};
   } catch {}
-  const d = VOICE_DEFAULT[v];
+  const d = VOICE_DEFAULT[who][v];
   return { ...d, ...x, lang: "en", languageCode: d.languageCode } as AdultVoice;
 }
 
-export function getAdultVoices(): Record<Variety, AdultVoice> {
-  return { uk: getAdultVoice("uk"), us: getAdultVoice("us") };
+export function getAdultVoices(who: Who = "f"): Record<Variety, AdultVoice> {
+  return { uk: getAdultVoice("uk", who), us: getAdultVoice("us", who) };
 }
 
-export function saveAdultVoice(v: Pick<AdultVoice, "voice" | "pitch" | "speakingRate" | "playbackRate"> | null, variety: Variety = "us") {
-  if (!v) db().prepare("DELETE FROM app_meta WHERE key = ?").run(VOICE_KEY[variety]);
+export function saveAdultVoice(v: Pick<AdultVoice, "voice" | "pitch" | "speakingRate" | "playbackRate"> | null, variety: Variety = "us", who: Who = "f") {
+  if (!v) db().prepare("DELETE FROM app_meta WHERE key = ?").run(VOICE_KEY[who][variety]);
   else
     db()
       .prepare("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-      .run(VOICE_KEY[variety], JSON.stringify(v));
+      .run(VOICE_KEY[who][variety], JSON.stringify(v));
 }
 
 /** Mọi câu tiếng Anh của khu người lớn cần giọng đọc, theo giọng (Anh-Anh: từ Anh-Anh, câu ví dụ đổi cách viết) */
@@ -172,22 +179,30 @@ export function adultLines(variety: Variety = "us"): string[] {
   }
   for (const l of listGrammar({ includeHidden: true })) grammarLines(l).forEach(add);
   for (const r of listReadings({ includeHidden: true })) readingLines(r).forEach(add);
+  for (const d of listDialogues({ includeHidden: true })) dialogueLines(d).f.forEach(add);
   return [...set];
 }
 
-type WordJob = { text: string; key: string; variety: Variety };
+/** Câu của người nói giọng nam trong hội thoại nghe */
+export function adultMaleLines(): string[] {
+  return [...new Set(listDialogues({ includeHidden: true }).flatMap((d) => dialogueLines(d).m.map((x) => x.trim())))].filter(Boolean);
+}
+
+type WordJob = { text: string; key: string; variety: Variety; who: Who };
 
 /** Câu còn thiếu giọng AI. Giọng chính (Anh-Anh) trước, rồi Anh-Mỹ. */
 export function missingWordAudio(): WordJob[] {
   const have = new Set(listKeys(wordsAudioDir()));
   const out: WordJob[] = [];
-  for (const variety of ["uk", "us"] as Variety[]) {
-    const v = getAdultVoice(variety);
-    for (const text of adultLines(variety)) {
-      const key = voiceKey(text, v);
-      if (!have.has(key)) out.push({ text, key, variety });
+  const male = adultMaleLines();
+  for (const variety of ["uk", "us"] as Variety[])
+    for (const who of ["f", "m"] as Who[]) {
+      const v = getAdultVoice(variety, who);
+      for (const text of who === "f" ? adultLines(variety) : male) {
+        const key = voiceKey(text, v);
+        if (!have.has(key)) out.push({ text, key, variety, who });
+      }
     }
-  }
   return out;
 }
 
@@ -195,7 +210,7 @@ export async function ensureWordAudio(limit = 60): Promise<AudioResult> {
   const jobs = missingWordAudio();
   if (!jobs.length) return { created: 0, missing: 0 };
   if (!ttsConfigured()) return { created: 0, missing: jobs.length, error: (await getT())("Chưa có GOOGLE_TTS_KEY trên server: đang dùng giọng của máy.", "サーバーに GOOGLE_TTS_KEY がありません。端末の音声を使っています。", "GOOGLE_TTS_KEY is not set on the server: using the device voice.") };
-  const voices = getAdultVoices();
+  const voices = { f: getAdultVoices("f"), m: getAdultVoices("m") };
   let created = 0;
   let error: string | undefined;
   const queue = jobs.slice(0, limit);
@@ -203,7 +218,7 @@ export async function ensureWordAudio(limit = 60): Promise<AudioResult> {
   async function worker() {
     for (let j; (j = queue.shift()) && !error; ) {
       try {
-        fs.writeFileSync(path.join(/*turbopackIgnore: true*/ wordsAudioDir(), `${j.key}.mp3`), await synthesize(voices[j.variety], j.text));
+        fs.writeFileSync(path.join(/*turbopackIgnore: true*/ wordsAudioDir(), `${j.key}.mp3`), await synthesize(voices[j.who][j.variety], j.text));
         created++;
       } catch (e) {
         error = (e as Error).message;

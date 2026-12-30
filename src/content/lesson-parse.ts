@@ -43,6 +43,54 @@ export type Reading = {
   hidden?: boolean;
 };
 
+export type Dialogue = {
+  id: string;
+  levelId: string;
+  title: Title3;
+  emoji: string;
+  /** Giọng của từng người nói: "Lan=f, Kenji=m" (f: nữ, m: nam). Bỏ trống: người đầu nữ, người sau nam */
+  voices: string;
+  /** Mỗi dòng: Tên: câu tiếng Anh | dịch Việt | dịch Nhật */
+  lines: string;
+  /** Câu hỏi, cùng cách viết với bài tập ngữ pháp */
+  questions: string;
+  hidden?: boolean;
+};
+
+export type Who = "f" | "m";
+export type DialogueLine = { speaker: string; who: Who; en: string; vi: string; ja: string };
+
+/** Đọc lời thoại. Lỗi: trả về chuỗi mô tả dòng sai (để trang quản lý báo). */
+export function parseDialogue(linesText: string, voicesText: string): { speakers: { name: string; who: Who }[]; lines: DialogueLine[] } | string {
+  const set: Record<string, Who> = {};
+  for (const part of voicesText.split(/[,\n]/)) {
+    const m = /^\s*([^=]+?)\s*=\s*([fmFM])\s*$/.exec(part);
+    if (part.trim() && !m) return `Giọng “${part.trim()}”: viết theo dạng  Tên=f  hoặc  Tên=m`;
+    if (m) set[m[1]] = m[2].toLowerCase() as Who;
+  }
+  const speakers: { name: string; who: Who }[] = [];
+  const out: DialogueLine[] = [];
+  for (const raw of lines(linesText)) {
+    const m = /^([^:|]{1,30}):\s*(.+)$/.exec(raw);
+    if (!m) return `Dòng “${raw.slice(0, 60)}”: viết theo dạng  Tên: câu tiếng Anh | dịch Việt | dịch Nhật`;
+    const name = m[1].trim();
+    const [en = "", vi = "", ja = ""] = m[2].split("|").map((x) => x.trim());
+    if (!en) return `Dòng “${raw.slice(0, 60)}”: thiếu câu tiếng Anh`;
+    let sp = speakers.find((s) => s.name === name);
+    if (!sp) {
+      sp = { name, who: set[name] ?? (speakers.length === 0 ? "f" : "m") };
+      speakers.push(sp);
+    }
+    out.push({ speaker: name, who: sp.who, en, vi, ja });
+  }
+  return { speakers, lines: out };
+}
+
+export function dialogueOf(d: Pick<Dialogue, "lines" | "voices">): { speakers: { name: string; who: Who }[]; lines: DialogueLine[] } {
+  const r = parseDialogue(d.lines, d.voices);
+  return typeof r === "string" ? { speakers: [], lines: [] } : r;
+}
+
 // ── Câu ví dụ, chú giải ──────────────────────────────────────────────────────
 
 export type Example = { en: string; vi: string; ja: string };
@@ -264,6 +312,15 @@ export function lookupKeys(word: string): string[] {
 /** Mọi câu tiếng Anh cần giọng đọc của một bài ngữ pháp / bài đọc */
 export function grammarLines(l: Pick<GrammarLesson, "examples" | "exercises">): string[] {
   return [...parseExamples(l.examples).map((e) => e.en), ...exercisesOf(l.exercises).map(spokenText)].filter((x): x is string => !!x);
+}
+
+/** Câu cần giọng đọc của một hội thoại: giọng nữ (kèm câu hỏi dạng nghe) và giọng nam */
+export function dialogueLines(d: Pick<Dialogue, "lines" | "voices" | "questions">): Record<Who, string[]> {
+  const { lines: ls } = dialogueOf(d);
+  return {
+    f: [...ls.filter((l) => l.who === "f").map((l) => l.en), ...exercisesOf(d.questions).map(spokenText)].filter((x): x is string => !!x),
+    m: ls.filter((l) => l.who === "m").map((l) => l.en),
+  };
 }
 
 export function readingLines(r: Pick<Reading, "body" | "questions">): string[] {

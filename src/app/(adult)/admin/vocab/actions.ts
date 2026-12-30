@@ -247,11 +247,11 @@ function readVoice(t: T, f: FormData, variety: Variety) {
   return { voice, pitch, speakingRate, playbackRate };
 }
 
-async function saveVoiceFor(variety: Variety, f: FormData): Promise<VocabFormState> {
+async function saveVoiceFor(variety: Variety, f: FormData, who: "f" | "m" = "f"): Promise<VocabFormState> {
   const t = await adminT();
   const v = readVoice(t, f, variety);
   if (typeof v === "string") return { error: v, values: values(f) };
-  saveAdultVoice(v, variety);
+  saveAdultVoice(v, variety, who);
   refresh();
   return { ok: t("Đã lưu giọng. Bấm “Tạo giọng AI còn thiếu” để tạo lại file cho giọng mới.", "声を保存しました。「足りない AI 音声を作成」を押すと新しい声でファイルを作り直します。", "Voice saved. Press “Make missing AI voices” to remake the files with the new voice.") };
 }
@@ -285,9 +285,18 @@ export async function previewVocabVoiceUk(f: FormData): Promise<{ audio?: string
   return previewVoiceFor("uk", f);
 }
 
+/** Giọng nam (người nói thứ hai của hội thoại nghe) */
+export async function saveVocabVoiceM(_p: VocabFormState, f: FormData): Promise<VocabFormState> {
+  return saveVoiceFor("us", f, "m");
+}
+
+export async function saveVocabVoiceUkM(_p: VocabFormState, f: FormData): Promise<VocabFormState> {
+  return saveVoiceFor("uk", f, "m");
+}
+
 export async function resetVocabVoice(f: FormData) {
   await requireAdmin();
-  saveAdultVoice(null, str(f, "variety") === "uk" ? "uk" : "us");
+  saveAdultVoice(null, str(f, "variety") === "uk" ? "uk" : "us", str(f, "who") === "m" ? "m" : "f");
   refresh();
 }
 

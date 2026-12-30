@@ -112,8 +112,8 @@ export function isKnownWord(id: string): boolean {
 
 // ── Kết quả bài làm ──────────────────────────────────────────────────────────
 
-export type QuizKind = "quiz" | "review" | "cards" | "pairs" | "grammar" | "reading";
-export const QUIZ_KINDS: QuizKind[] = ["quiz", "review", "cards", "pairs", "grammar", "reading"];
+export type QuizKind = "quiz" | "review" | "cards" | "pairs" | "grammar" | "reading" | "listening" | "test";
+export const QUIZ_KINDS: QuizKind[] = ["quiz", "review", "cards", "pairs", "grammar", "reading", "listening", "test"];
 
 export function saveQuizResult(userId: number, kind: QuizKind, scope: string, total: number, correct: number, now = Date.now()) {
   db().prepare("INSERT INTO quiz_results (user_id, kind, scope, total, correct, at) VALUES (?, ?, ?, ?, ?, ?)").run(userId, kind, scope, total, correct, now);
@@ -134,6 +134,18 @@ export function bestScores(userId: number, kind: QuizKind): Map<string, { best: 
     )
     .all(userId, kind) as { scope: string; ratio: number; times: number; total: number }[];
   return new Map(rows.map((r) => [r.scope, { best: Math.round(r.ratio * r.total), total: r.total, times: r.times }]));
+}
+
+/** Kiểm tra tổng hợp theo cấp độ (scope "test:<cấp độ>"): số lần làm, điểm cao nhất (tỷ lệ), lần gần nhất */
+export function testStats(userId: number): Map<string, { times: number; best: number; last: number; lastRatio: number }> {
+  const rows = db()
+    .prepare(
+      `SELECT scope, COUNT(*) AS times, MAX(CAST(correct AS REAL) / total) AS best, MAX(at) AS last,
+              (SELECT CAST(correct AS REAL) / total FROM quiz_results q2 WHERE q2.user_id = q.user_id AND q2.kind = 'test' AND q2.scope = q.scope ORDER BY at DESC LIMIT 1) AS lastRatio
+       FROM quiz_results q WHERE user_id = ? AND kind = 'test' GROUP BY scope`,
+    )
+    .all(userId) as { scope: string; times: number; best: number; last: number; lastRatio: number }[];
+  return new Map(rows.map((r) => [r.scope.replace(/^test:/, ""), { times: r.times, best: r.best, last: r.last, lastRatio: r.lastRatio }]));
 }
 
 /** Thêm một từ vào ôn tập (gặp trong bài đọc): chưa học thì đưa vào hàng đợi ôn ngay */

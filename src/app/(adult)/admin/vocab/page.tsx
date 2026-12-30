@@ -2,11 +2,11 @@ import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { SaveBar } from "@/components/save-bar";
 import { requireUser } from "@/lib/auth";
-import { ADULT_VOICE, ADULT_VOICE_UK } from "@/lib/kid-voices.mjs";
+import { ADULT_VOICE, ADULT_VOICE_M, ADULT_VOICE_UK, ADULT_VOICE_UK_M } from "@/lib/kid-voices.mjs";
 import { getAdultVoice, listGoogleVoices, missingWordAudio, ttsConfigured } from "@/lib/tts-server";
 import { listIpa, listLevels, listPairs } from "@/lib/vocab";
 import { VoiceForm } from "../characters/forms";
-import { previewVocabVoice, previewVocabVoiceUk, saveVocabVoice, saveVocabVoiceUk } from "./actions";
+import { previewVocabVoice, previewVocabVoiceUk, saveVocabVoice, saveVocabVoiceM, saveVocabVoiceUk, saveVocabVoiceUkM } from "./actions";
 import { LevelForm, ResetVoiceButton, WordAudioButton } from "./forms";
 import { VocabMove } from "./move-buttons";
 import { getT } from "@/lib/i18n-server";
@@ -18,6 +18,8 @@ export default async function VocabAdmin() {
   const missing = missingWordAudio().length;
   const voice = getAdultVoice("us");
   const voiceUk = getAdultVoice("uk");
+  const voiceM = getAdultVoice("us", "m");
+  const voiceUkM = getAdultVoice("uk", "m");
   const [voices, voicesUk] = await Promise.all([listGoogleVoices("en-US").catch(() => []), listGoogleVoices("en-GB").catch(() => [])]);
   const pick = (x: { voice: string; pitch: number; speakingRate: number; playbackRate: number }) => ({ voice: x.voice, pitch: x.pitch, speakingRate: x.speakingRate, playbackRate: x.playbackRate });
   return (
@@ -81,6 +83,33 @@ export default async function VocabAdmin() {
             />
           </div>
         </details>
+        {(
+          [
+            ["uk", "adult-uk-m", "en-GB", voiceUkM, ADULT_VOICE_UK_M, voicesUk, saveVocabVoiceUkM, t("🇬🇧 Giọng nam Anh-Anh (hội thoại nghe)", "🇬🇧 イギリス英語の男性の声（リスニング）", "🇬🇧 British male voice (listening)")],
+            ["us", "adult-m", "en-US", voiceM, ADULT_VOICE_M, voices, saveVocabVoiceM, t("🇺🇸 Giọng nam Anh-Mỹ (hội thoại nghe)", "🇺🇸 アメリカ英語の男性の声（リスニング）", "🇺🇸 American male voice (listening)")],
+          ] as const
+        ).map(([variety, id, lang, cur, def, list, save, label]) => (
+          <details key={id}>
+            <summary className="cursor-pointer text-sm font-bold text-slate-600">{label}</summary>
+            <div className="mt-3 space-y-2">
+              <div className="text-right">
+                <ResetVoiceButton variety={variety} who="m" />
+              </div>
+              <VoiceForm
+                id={id}
+                lang={lang}
+                current={pick(cur)}
+                defaults={pick(def)}
+                voices={list}
+                sample="Sorry, could you say that again, please?"
+                save={save}
+                preview={variety === "uk" ? previewVocabVoiceUk : previewVocabVoice}
+                rateLabel={t("Tốc độ phát", "再生速度", "Playback speed")}
+                note={t("Dùng cho người nói giọng nam trong hội thoại nghe. Đổi giọng thì bấm “Tạo giọng AI còn thiếu” để tạo lại file.", "リスニングの会話で男性の話し手に使います。声を変えたら「足りない AI 音声を作成」を押してファイルを作り直してください。", "Used for male speakers in listening dialogues. After changing it, press “Make missing AI voices” to remake the files.")}
+              />
+            </div>
+          </details>
+        ))}
       </section>
 
       <section className="space-y-2">
