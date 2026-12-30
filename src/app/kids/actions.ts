@@ -4,9 +4,16 @@ import { redirect } from "next/navigation";
 import { getKidCategory, getKidObject } from "@/lib/kid-content";
 import { endSession, exitKidMode, homeFor, requireUser } from "@/lib/auth";
 import { normalizeCharacters, parseKidSettings, type CharacterId, type KidSettings } from "@/lib/kid-settings";
-import { addSticker, KID_GAMES, setLevel, type KidGame } from "@/lib/kids-data";
+import { addFamilyBasket, addSticker, familyBasket, KID_GAMES, setLevel, type KidGame } from "@/lib/kids-data";
 import { saveKidSettings } from "@/lib/users";
 import { addKidMinute } from "@/lib/family";
+
+/** Học cùng con: cho số hình tìm được vào giỏ chung của cả nhà. Trả về tổng mới. */
+export async function addTogether(n: number): Promise<number> {
+  await requireUser();
+  if (!Number.isInteger(n) || n < 0 || n > 20) return familyBasket();
+  return addFamilyBasket(n);
+}
 
 /** Khu bé đang mở: cộng 1 phút chơi (chỉ tài khoản bé), cho trang tiến độ cả nhà */
 export async function kidTick() {

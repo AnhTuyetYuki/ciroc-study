@@ -42,3 +42,17 @@ export function stickerCounts(): Map<number, number> {
   const rows = db().prepare("SELECT user_id, COUNT(*) AS n FROM kid_stickers GROUP BY user_id").all() as { user_id: number; n: number }[];
   return new Map(rows.map((r) => [r.user_id, r.n]));
 }
+
+/** Giỏ chung của cả nhà (trò "Học cùng con"): tổng số hình cả nhà đã tìm được */
+export function familyBasket(): number {
+  const r = db().prepare("SELECT value FROM app_meta WHERE key = 'family_basket'").get() as { value: string } | undefined;
+  return Number(r?.value) || 0;
+}
+
+export function addFamilyBasket(n: number): number {
+  const total = familyBasket() + n;
+  db()
+    .prepare("INSERT INTO app_meta (key, value) VALUES ('family_basket', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value")
+    .run(String(total));
+  return total;
+}

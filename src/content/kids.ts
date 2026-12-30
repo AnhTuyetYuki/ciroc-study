@@ -256,6 +256,27 @@ export function sceneObjects(c: KidCategory): KidObject[] {
   return c.objects.filter((o) => o.scene?.emoji);
 }
 
+/** Đồ vật dùng cho trò "Học cùng con" (bỏ các câu nói / tình huống, vì không có hình đồ vật rõ ràng) */
+export function togetherObjects(c: KidCategory): KidObject[] {
+  return c.objects.filter((o) => !o.scene?.emoji);
+}
+
+/**
+ * Câu hỏi tiếng Anh đầy đủ hơn cho lượt của bố mẹ (Kevin / Lily hỏi), ví dụ "Which one says Meow?".
+ * Có tiếng kêu thì hỏi theo tiếng kêu; không thì một trong ba mẫu câu (cố định theo đồ vật, để có sẵn giọng AI).
+ */
+export function parentAsk(c: CharId, o: KidObject, categoryId = ""): string {
+  const name = textFor(c, spokenName(o)).trim();
+  const sound = textFor(c, o.sound).trim().replace(/[!?.。！]+$/u, "");
+  if (sound) return `Which one says "${sound}"?`;
+  // màu, số, cảm xúc, hành động, thứ, giờ, tên riêng…: không thêm "the"
+  if (NO_ARTICLE.has(categoryId) || specialPicture(o.emoji) || /^[A-Z0-9]/.test(name)) return `Which one is "${name}"?`;
+  const k = [...o.id].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 3;
+  return [`Can you find the ${name}?`, `Show me the ${name}, please.`, `Which picture is the ${name}?`][k];
+}
+
+const NO_ARTICLE = new Set(["colors", "numbers", "feelings", "actions", "shapes", "days", "months", "dates", "time"]);
+
 /** Id các danh mục / đồ vật của gói bổ sung (để chép vào cơ sở dữ liệu đã có, một lần) */
 export const MORE_PACK = {
   id: "more-2026-12",
@@ -372,6 +393,7 @@ export function characterLines(
         add(phraseLine(phrases[c], "great", n));
         if (o.sound) add(textFor(c, o.sound));
         if (o.scene?.emoji) add(textFor(c, o.scene.text));
+        else if (CHAR_LANG[c] === "en") add(parentAsk(c, o, cat.id));
       }
     }
     out[c] = [...lines];

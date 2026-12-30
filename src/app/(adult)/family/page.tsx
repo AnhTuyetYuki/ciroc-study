@@ -6,6 +6,7 @@ import { makeT, type UiLang } from "@/lib/i18n";
 import { getUi } from "@/lib/i18n-server";
 import { listUsers, type User } from "@/lib/users";
 import { listLevels } from "@/lib/vocab";
+import { familyBasket } from "@/lib/kids-data";
 
 const FMT_LOCALE: Record<UiLang, string> = { vi: "vi-VN", ja: "ja-JP", en: "en-GB" };
 
@@ -22,6 +23,7 @@ export default async function FamilyPage() {
   const dateOf = (d: string) => new Date(`${d}T12:00:00+09:00`);
   const codeOf = new Map(listLevels({ includeHidden: true }).map((l) => [l.id, l.code]));
   const rows: Row[] = listUsers().map((u) => (u.role === "kid" ? { user: u, kind: "kid", s: kidSummary(u.id, days) } : { user: u, kind: "adult", s: adultSummary(u.id, days) }));
+  const basket = familyBasket();
   const mins = (n: number) => t(`${n} phút`, `${n}分`, `${n} min`);
 
   return (
@@ -31,6 +33,21 @@ export default async function FamilyPage() {
         sub={t("Cùng nhau cố gắng mỗi ngày một chút!", "毎日少しずつ、みんなでがんばろう！", "A little every day, together!")}
       />
       <div className="space-y-4">
+        <section className="card flex flex-wrap items-center gap-x-4 gap-y-1 bg-orange-50 ring-2 ring-orange-200">
+          <span className="text-4xl">🧺</span>
+          <div className="min-w-0 flex-1">
+            <div className="text-xl font-extrabold">
+              {t("Giỏ chung của cả nhà", "家族みんなのかご", "Family basket")}: {basket}
+            </div>
+            <div className="text-sm text-slate-600">
+              {t(
+                "Mỗi hình tìm được trong trò 👨‍👩‍👧 Học cùng con (ở khu bé, trong từng danh mục) được bỏ vào giỏ này.",
+                "キッズの各カテゴリーにある 👨‍👩‍👧「親子であそぼう」で見つけた絵が、このかごに入ります。",
+                "Every picture found in 👨‍👩‍👧 Play together (in each kids' category) goes into this basket.",
+              )}
+            </div>
+          </div>
+        </section>
         <section className="card overflow-x-auto">
           <h2 className="mb-2 text-lg font-bold">📅 {t("7 ngày gần nhất", "最近の7日間", "Last 7 days")}</h2>
           <table className="w-full min-w-[36rem] text-center text-sm">

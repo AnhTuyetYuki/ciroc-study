@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { spokenName, sceneObjects, textFor, type KidCategory } from "@/content/kids";
+import { spokenName, sceneObjects, togetherObjects, textFor, type KidCategory } from "@/content/kids";
 import { Emoji } from "../emoji";
 import { NameCaptions } from "./captions";
 import { youtubeEmbed } from "@/lib/youtube";
@@ -175,6 +175,7 @@ function LearnObjects({ cat }: { cat: KidCategory }) {
   }
   const narrow = sounders.length > 0;
   const sceneCount = sceneObjects(cat).length;
+  const togetherCount = togetherObjects(cat).length;
 
   return (
     <div className="flex min-h-dvh flex-col pb-4">
@@ -188,6 +189,11 @@ function LearnObjects({ cat }: { cat: KidCategory }) {
         {sceneCount < cat.objects.length && (
           <Link href={`/kids/${cat.id}/find`} aria-label={t("Trò chơi tìm hình", "さがすゲーム", "Find game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
             <Emoji e="🔍" className="h-10 w-10 sm:h-12 sm:w-12" />
+          </Link>
+        )}
+        {togetherCount >= 3 && (
+          <Link href={`/kids/${cat.id}/together`} aria-label={t("Học cùng con", "親子であそぼう", "Play together")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
+            <Emoji e="👨‍👩‍👧" className="h-10 w-10 sm:h-12 sm:w-12" />
           </Link>
         )}
         <Link href={`/kids/${cat.id}/match`} aria-label={t("Trò chơi lật thẻ", "カードめくりゲーム", "Memory game")} className="rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-black/5 active:scale-90">
