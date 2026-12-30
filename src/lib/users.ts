@@ -24,12 +24,14 @@ export type User = {
   ui: UiLang;
   /** giọng Anh-Anh / Anh-Mỹ ở khu người lớn */
   accent: Accent;
+  /** cấp độ hiện tại (id cấp độ từ vựng) cho nhiệm vụ mỗi ngày; "" = chưa chọn */
+  level: string;
 };
 
 type Row = { id: number; login_id: string; name: string; avatar: string; role: Role; settings: string };
 
 function toUser(r: Row): User {
-  return { id: r.id, loginId: r.login_id, name: r.name, avatar: r.avatar, role: r.role, kid: parseKidSettings(r.settings), explain: parseExplain(r.settings), accent: readAccent(r.settings), ui: readUi(r.settings) };
+  return { id: r.id, loginId: r.login_id, name: r.name, avatar: r.avatar, role: r.role, kid: parseKidSettings(r.settings), explain: parseExplain(r.settings), accent: readAccent(r.settings), ui: readUi(r.settings), level: readLevel(r.settings) };
 }
 
 const COLS = "id, login_id, name, avatar, role, settings";
@@ -145,4 +147,17 @@ export function hasSavedUi(id: number): boolean {
 
 export function saveUi(id: number, ui: UiLang) {
   saveSetting(id, "ui", ui);
+}
+
+function readLevel(raw: string): string {
+  try {
+    const v = JSON.parse(raw)?.level;
+    return typeof v === "string" && /^[a-z0-9-]{1,40}$/.test(v) ? v : "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveLevel(id: number, level: string) {
+  saveSetting(id, "level", level);
 }

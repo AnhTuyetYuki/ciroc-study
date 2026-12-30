@@ -112,8 +112,8 @@ export function isKnownWord(id: string): boolean {
 
 // ── Kết quả bài làm ──────────────────────────────────────────────────────────
 
-export type QuizKind = "quiz" | "review" | "cards" | "pairs" | "grammar" | "reading" | "listening" | "test";
-export const QUIZ_KINDS: QuizKind[] = ["quiz", "review", "cards", "pairs", "grammar", "reading", "listening", "test"];
+export type QuizKind = "quiz" | "review" | "cards" | "pairs" | "grammar" | "reading" | "listening" | "test" | "mission";
+export const QUIZ_KINDS: QuizKind[] = ["quiz", "review", "cards", "pairs", "grammar", "reading", "listening", "test", "mission"];
 
 export function saveQuizResult(userId: number, kind: QuizKind, scope: string, total: number, correct: number, now = Date.now()) {
   db().prepare("INSERT INTO quiz_results (user_id, kind, scope, total, correct, at) VALUES (?, ?, ?, ?, ?, ?)").run(userId, kind, scope, total, correct, now);

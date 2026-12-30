@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { getStats, hardWords, quizHistory, type QuizKind } from "@/lib/data";
 import { getDialogue, getGrammar, getReading } from "@/lib/lessons";
 import { getIpa, getLevel, getTopic } from "@/lib/vocab";
+import { getUser } from "@/lib/users";
 import { makeT, type T, type UiLang } from "@/lib/i18n";
 import { getUi } from "@/lib/i18n-server";
 
@@ -18,11 +19,13 @@ function kindLabel(t: T): Record<QuizKind, string> {
     reading: `📰 ${t("Đọc hiểu", "読解", "Reading")}`,
     listening: `🎧 ${t("Nghe", "リスニング", "Listening")}`,
     test: `📝 ${t("Kiểm tra tổng hợp", "総合テスト", "Mixed test")}`,
+    mission: `⏱️ ${t("Nhiệm vụ hôm nay", "今日のミッション", "Today's mission")}`,
   };
 }
 
 function scopeName(scope: string, t: T): string {
   if (scope === "review") return t("Mọi chủ đề", "すべてのトピック", "All topics");
+  if (scope === "mission") return t("5 phút mỗi ngày", "毎日5分", "5 minutes a day");
   if (scope === "pairs") return t("Tất cả cặp từ", "すべての単語ペア", "All minimal pairs");
   if (scope.startsWith("grammar:")) return getGrammar(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
   if (scope.startsWith("reading:")) return getReading(scope.slice(8), { includeHidden: true })?.title.en ?? scope;
@@ -39,8 +42,11 @@ function scopeName(scope: string, t: T): string {
 const FMT_LOCALE: Record<UiLang, string> = { vi: "vi-VN", ja: "ja-JP", en: "en-GB" };
 const fmtOpts: Intl.DateTimeFormatOptions = { timeZone: "Asia/Tokyo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" };
 
-export default async function StatsPage() {
-  const { user } = await requireUser(["admin", "learner"]);
+export default async function StatsPage({ searchParams }: PageProps<"/learn/stats">) {
+  const { user: me } = await requireUser(["admin", "learner"]);
+  // Người quản lý xem được thống kê của người lớn khác (từ trang Tiến độ cả nhà)
+  const other = me.role === "admin" ? getUser(Number((await searchParams).u)) : undefined;
+  const user = other && other.role !== "kid" ? other : me;
   const ui = await getUi();
   const t = makeT(ui);
   const KIND = kindLabel(t);
@@ -50,7 +56,10 @@ export default async function StatsPage() {
   const history = quizHistory(user.id);
   return (
     <div>
-      <PageHead title={`📊 ${t("Thống kê", "記録", "Progress")}`} />
+      <PageHead
+        title={`📊 ${t("Thống kê", "記録", "Progress")}${user.id !== me.id ? ` · ${user.avatar} ${user.name}` : ""}`}
+        back={user.id !== me.id ? { href: "/family", label: t("Cả nhà", "家族", "Family") } : undefined}
+      />
       <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[

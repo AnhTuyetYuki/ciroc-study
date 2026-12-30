@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { saveMyAccent, saveMyExplain, saveMyUi } from "@/app/actions";
+import { saveMyAccent, saveMyExplain, saveMyLevel, saveMyUi } from "@/app/actions";
 import type { Accent } from "@/content/accent";
 import type { Explain } from "@/content/vocab";
 import { UI_LANGS, type UiLang } from "@/lib/i18n";
@@ -34,7 +34,9 @@ function Group<V extends string>({ name, title, hint, value, options, onChange, 
 }
 
 /** Nút ⚙️ trên thanh menu: mở popup chọn ngôn ngữ trang, giọng tiếng Anh, ngôn ngữ nghĩa và bản dịch */
-export function SettingsButton({ ui, accent, explain }: { ui: UiLang; accent: Accent; explain: Explain }) {
+export type LevelOption = { id: string; code: string; name: { vi: string; ja: string } };
+
+export function SettingsButton({ ui, accent, explain, level, levels }: { ui: UiLang; accent: Accent; explain: Explain; level: string; levels: LevelOption[] }) {
   const t = useT();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -116,6 +118,21 @@ export function SettingsButton({ ui, accent, explain }: { ui: UiLang; accent: Ac
             disabled={pending}
             onChange={(v) => save(() => saveMyExplain(v))}
           />
+          {levels.length > 0 && (
+            <Group
+              name="level"
+              title={`🎯 ${t("Cấp độ hiện tại", "今のレベル", "Current level")}`}
+              hint={t(
+                "Nhiệm vụ 5 phút mỗi ngày lấy từ mới, câu ngữ pháp và câu nghe theo cấp này. Từ đến hạn ôn thì luôn được ôn trước.",
+                "「毎日5分」のミッションは、このレベルの新しい単語・文法・リスニングから出題します。復習の時期が来た単語はいつも先に出ます。",
+                "Your 5-minute daily mission takes new words, grammar and listening from this level. Words due for review always come first.",
+              )}
+              value={level}
+              options={levels.map((l) => ({ v: l.id, label: l.code, hint: explain === "ja" ? l.name.ja : l.name.vi }))}
+              disabled={pending}
+              onChange={(v) => save(() => saveMyLevel(v))}
+            />
+          )}
           {pending && <p className="text-sm text-slate-500">{t("Đang lưu…", "保存中…", "Saving…")}</p>}
         </div>
       </dialog>

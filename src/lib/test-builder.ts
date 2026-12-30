@@ -88,10 +88,14 @@ const usable = (ex: Exercise) => (ex.kind === "choice" || ex.kind === "listen") 
 
 type Maker = () => TestQuestion | null;
 
-function vocabMakers(c: TestContent, v: Variety, e: Explain, rand: Rand): Maker[] {
-  const words = c.words.filter((w) => w.en && w.vi);
+function vocabMakers(c: TestContent, v: Variety, e: Explain, rand: Rand, targets?: VocabWord[]): Maker[] {
+  const ok = (w: VocabWord) => !!(w.en && w.vi);
+  const pool = new Map([...c.words, ...(targets ?? [])].filter(ok).map((w) => [w.id, w]));
+  const words = [...pool.values()];
   if (words.length < 4) return [];
-  return shuffle(words, rand).map((w, i) => () => {
+  // targets: từ cần hỏi theo đúng thứ tự (nhiệm vụ mỗi ngày); không có thì hỏi ngẫu nhiên trong cả nhóm
+  const asked = targets ? targets.filter(ok) : shuffle(words, rand);
+  return asked.map((w, i) => () => {
     const others = shuffle(
       words.filter((x) => x.id !== w.id),
       rand,
@@ -203,11 +207,27 @@ function listeningMakers(c: TestContent, rand: Rand): Maker[] {
   });
 }
 
+type MixOpts = { variety: Variety; explain: Explain; rand?: Rand };
+
 /** Tạo đề: đủ số câu theo kế hoạch; phần nào thiếu câu thì bù bằng phần khác. Thứ tự câu ngẫu nhiên. */
-export function buildTest(c: TestContent, n: TestLength, opts: { variety: Variety; explain: Explain; rand?: Rand }): TestQuestion[] {
+export function buildTest(c: TestContent, n: TestLength, opts: MixOpts): TestQuestion[] {
   const rand = opts.rand ?? Math.random;
+  return shuffle(buildMix(c, PLAN[n], { ...opts, rand }), rand);
+}
+
+/** Nhiệm vụ 5 phút mỗi ngày: 5 từ (đến hạn ôn trước), 1 phiên âm, 1 câu ngữ pháp, 1 câu nghe */
+export const MISSION_PLAN: Record<Section, number> = { vocab: 5, ipa: 1, grammar: 1, reading: 0, listening: 1 };
+
+export function buildMission(c: TestContent, words: VocabWord[], opts: MixOpts): TestQuestion[] {
+  // giữ thứ tự: từ vựng trước, rồi phát âm, ngữ pháp, nghe
+  return buildMix(c, { ...MISSION_PLAN, vocab: Math.min(MISSION_PLAN.vocab, words.length) }, opts, words);
+}
+
+function buildMix(c: TestContent, plan: Record<Section, number>, opts: MixOpts, targets?: VocabWord[]): TestQuestion[] {
+  const rand = opts.rand ?? Math.random;
+  const n = Object.values(plan).reduce((a, b) => a + b, 0);
   const makers: Record<Section, Maker[]> = {
-    vocab: vocabMakers(c, opts.variety, opts.explain, rand),
+    vocab: vocabMakers(c, opts.variety, opts.explain, rand, targets),
     ipa: ipaMakers(c, opts.variety, rand),
     grammar: grammarMakers(c, rand),
     reading: readingMakers(c, rand),
@@ -222,10 +242,11 @@ export function buildTest(c: TestContent, n: TestLength, opts: { variety: Variet
     return out;
   };
   const picked: TestQuestion[] = [];
-  for (const s of SECTIONS) picked.push(...take(s, PLAN[n][s]));
-  // bù phần thiếu (cấp độ ít nội dung)
-  for (const s of ["vocab", "grammar", "reading", "listening", "ipa"] as Section[]) if (picked.length < n) picked.push(...take(s, n - picked.length));
-  return shuffle(picked, rand);
+  for (const s of SECTIONS) picked.push(...take(s, plan[s]));
+  // bù phần thiếu (cấp độ ít nội dung); nhiệm vụ mỗi ngày chỉ bù bằng câu ngữ pháp / nghe / phiên âm
+  const fill: Section[] = targets ? ["grammar", "listening", "ipa"] : ["vocab", "grammar", "reading", "listening", "ipa"];
+  for (const s of fill) if (picked.length < n) picked.push(...take(s, n - picked.length));
+  return picked;
 }
 
 export function parseLength(v: unknown): TestLength {

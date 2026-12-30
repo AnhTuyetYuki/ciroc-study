@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DIALOGUES } from "@/content/lessons-dialogues";
 import { LESSON_PACKS } from "@/content/lessons";
 import { VOCAB_PACKS } from "@/content/vocab";
-import { buildTest, parseLength, SECTIONS, TEST_LENGTHS } from "./test-builder";
+import { buildMission, buildTest, parseLength, SECTIONS, TEST_LENGTHS } from "./test-builder";
 
 /** Bộ sinh số giả ngẫu nhiên cố định (kết quả lặp lại được) */
 function seeded(seed: number) {
@@ -64,6 +64,23 @@ describe("kiểm tra tổng hợp", () => {
     const m = qs.find((q) => q.ask === "meaning");
     expect(m).toBeTruthy();
     expect(m!.options.join("")).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+  });
+
+  it("nhiệm vụ mỗi ngày: 5 từ đúng thứ tự, rồi phát âm, ngữ pháp, nghe", () => {
+    for (const lv of ["a1", "b2", "c1"]) {
+      const c = contentOf(lv);
+      const targets = c.words.slice(10, 15);
+      const qs = buildMission(c, targets, { variety: "uk", explain: "both", rand: seeded(11) });
+      expect(qs.map((q) => q.section), lv).toEqual(["vocab", "vocab", "vocab", "vocab", "vocab", "ipa", "grammar", "listening"]);
+      expect(qs.slice(0, 5).map((q) => q.wordId)).toEqual(targets.map((w) => w.id));
+      for (const q of qs) expect(q.answer).toBeLessThan(q.options.length);
+    }
+    // ít từ: bù bằng ngữ pháp / nghe, không bao giờ có đọc hiểu
+    const c = contentOf("a1");
+    const qs = buildMission(c, c.words.slice(0, 2), { variety: "us", explain: "vi", rand: seeded(5) });
+    expect(qs.filter((q) => q.section === "vocab")).toHaveLength(2);
+    expect(qs).toHaveLength(5);
+    expect(qs.some((q) => q.section === "reading")).toBe(false);
   });
 
   it("độ dài bài", () => {

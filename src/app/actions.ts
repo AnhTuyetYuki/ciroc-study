@@ -6,7 +6,8 @@ import { endSession, homeFor, requireUser, startSession } from "@/lib/auth";
 import { EXPLAIN_OPTIONS, type Explain } from "@/content/vocab";
 import { addToReview, isKnownWord, QUIZ_KINDS, recordAnswer, recordPractice, saveQuizResult, type QuizKind } from "@/lib/data";
 import { verifyPassword } from "@/lib/password.mjs";
-import { getUserForLogin, hasSavedUi, saveAccent, saveExplain, saveUi } from "@/lib/users";
+import { getUserForLogin, hasSavedUi, saveAccent, saveExplain, saveLevel, saveUi } from "@/lib/users";
+import { completeMission, levelsWithWords } from "@/lib/mission";
 import { ACCENT_OPTIONS, type Accent } from "@/content/accent";
 import { makeT, parseUi, type UiLang } from "@/lib/i18n";
 import { getUi, rememberUi } from "@/lib/i18n-server";
@@ -87,6 +88,20 @@ export async function saveMyExplain(v: Explain) {
   const { user } = await requireUser(["admin", "learner"]);
   if (!EXPLAIN_OPTIONS.some((o) => o.v === v)) return;
   saveExplain(user.id, v);
+}
+
+/** Cấp độ hiện tại (cho nhiệm vụ mỗi ngày) */
+export async function saveMyLevel(levelId: string) {
+  const { user } = await requireUser(["admin", "learner"]);
+  if (typeof levelId !== "string" || !levelsWithWords().some((l) => l.id === levelId)) return;
+  saveLevel(user.id, levelId);
+}
+
+/** Làm xong nhiệm vụ 5 phút hôm nay */
+export async function finishMission(total: number, correct: number) {
+  const { user } = await requireUser(["admin", "learner"]);
+  if (!Number.isInteger(total) || !Number.isInteger(correct) || total < 1 || total > 50 || correct < 0 || correct > total) return;
+  completeMission(user.id, total, correct);
 }
 
 /** Ngôn ngữ trang: lưu vào tài khoản và nhớ trên máy này */

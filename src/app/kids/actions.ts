@@ -6,6 +6,13 @@ import { endSession, exitKidMode, homeFor, requireUser } from "@/lib/auth";
 import { normalizeCharacters, parseKidSettings, type CharacterId, type KidSettings } from "@/lib/kid-settings";
 import { addSticker, KID_GAMES, setLevel, type KidGame } from "@/lib/kids-data";
 import { saveKidSettings } from "@/lib/users";
+import { addKidMinute } from "@/lib/family";
+
+/** Khu bé đang mở: cộng 1 phút chơi (chỉ tài khoản bé), cho trang tiến độ cả nhà */
+export async function kidTick() {
+  const { user } = await requireUser();
+  if (user.role === "kid") addKidMinute(user.id);
+}
 
 /** Bé tìm đúng: tìm đúng ngay lần đầu thì được nhãn dán. Trả về true nếu là nhãn dán mới. */
 export async function recordFind(objectId: string, firstTry: boolean): Promise<boolean> {

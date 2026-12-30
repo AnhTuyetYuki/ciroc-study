@@ -8,6 +8,7 @@ import { primaryOf } from "@/content/accent";
 import { WordVoice } from "@/components/word-voice";
 import { requireUser } from "@/lib/auth";
 import { getAdultVoices } from "@/lib/tts-server";
+import { currentLevel, levelsWithWords } from "@/lib/mission";
 
 export default async function AdultLayout({ children }: { children: React.ReactNode }) {
   const { user } = await requireUser(["admin", "learner"]);
@@ -21,6 +22,7 @@ export default async function AdultLayout({ children }: { children: React.ReactN
     { href: "/learn/listen", icon: "🎧", label: t("Nghe", "リスニング", "Listening") },
     { href: "/learn/test", icon: "📝", label: t("Kiểm tra", "テスト", "Test") },
     { href: "/learn/stats", icon: "📊", label: t("Thống kê", "記録", "Progress") },
+    { href: "/family", icon: "🏆", label: t("Cả nhà", "家族", "Family") },
     { href: "/kids/start", icon: "🧸", label: t("Khu bé", "キッズ", "Kids") },
     ...(user.role === "admin" ? [{ href: "/admin", icon: "🛠️", label: t("Quản lý", "管理", "Admin") }] : []),
   ];
@@ -41,7 +43,13 @@ export default async function AdultLayout({ children }: { children: React.ReactN
               </Link>
             ))}
           </nav>
-          <SettingsButton ui={user.ui} accent={user.accent} explain={user.explain} />
+          <SettingsButton
+            ui={user.ui}
+            accent={user.accent}
+            explain={user.explain}
+            level={currentLevel(user)?.id ?? ""}
+            levels={levelsWithWords().map((l) => ({ id: l.id, code: l.code, name: l.name }))}
+          />
           <form action={logout} className="shrink-0">
             <button className="rounded-xl px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100" title={t("Đăng xuất", "ログアウト", "Log out")} aria-label={t("Đăng xuất", "ログアウト", "Log out")}>
               <span className="hidden sm:inline">{t("Đăng xuất", "ログアウト", "Log out")}</span>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { saveAnswer, saveResult } from "@/app/actions";
+import { finishMission, saveAnswer, saveResult } from "@/app/actions";
 import { showJa, showVi, type Explain } from "@/content/vocab";
 import type { Section, TestQuestion } from "@/lib/test-builder";
 import { ProgressBar } from "./progress-bar";
@@ -232,7 +232,8 @@ function QuestionView({ q, explain, onDone }: { q: TestQuestion; explain: Explai
   );
 }
 
-export function TestRunner({ questions, levelId, levelCode, n, explain }: { questions: TestQuestion[]; levelId: string; levelCode: string; n: number; explain: Explain }) {
+/** mission: nhiệm vụ 5 phút mỗi ngày (lưu vào ngày hôm nay, không phải điểm kiểm tra) */
+export function TestRunner({ questions, levelId, levelCode, n, explain, mission = false }: { questions: TestQuestion[]; levelId: string; levelCode: string; n: number; explain: Explain; mission?: boolean }) {
   const t = useT();
   const router = useRouter();
   // review: ôn lại câu sai (không lưu điểm, không tính vào ôn tập)
@@ -255,21 +256,27 @@ export function TestRunner({ questions, levelId, levelCode, n, explain }: { ques
     if (index + 1 >= run.list.length && !saved.current) {
       saved.current = true;
       setMain(next);
-      void saveResult("test", `test:${levelId}`, next.length, next.filter((a) => a.ok).length);
+      const correct = next.filter((a) => a.ok).length;
+      if (mission) void finishMission(next.length, correct);
+      else void saveResult("test", `test:${levelId}`, next.length, correct);
     }
   }
+  const home = mission ? "/home" : "/learn/test";
 
   function exit() {
-    if (!run.review && index > 0 && !done && !confirm(t("Thoát bây giờ thì điểm bài này không được lưu. Thoát nhé?", "今やめると、このテストの点数は保存されません。やめますか？", "If you quit now, this test won't be saved. Quit?"))) return;
+    const ask = mission
+      ? t("Thoát bây giờ thì nhiệm vụ hôm nay chưa được tính. Thoát nhé?", "今やめると、今日のミッションは達成になりません。やめますか？", "If you quit now, today's mission won't count. Quit?")
+      : t("Thoát bây giờ thì điểm bài này không được lưu. Thoát nhé?", "今やめると、このテストの点数は保存されません。やめますか？", "If you quit now, this test won't be saved. Quit?");
+    if (!run.review && index > 0 && !done && !confirm(ask)) return;
     stopSpeech();
-    router.push("/learn/test");
+    router.push(home);
   }
 
   if (!run.list.length)
     return (
       <div className="card mx-auto mt-8 max-w-2xl text-center">
-        <p className="text-lg">{t("Cấp độ này chưa đủ nội dung để làm bài kiểm tra.", "このレベルにはまだテストを作るだけの内容がありません。", "This level doesn't have enough content for a test yet.")}</p>
-        <Link href="/learn/test" className="btn mt-4 bg-slate-100">
+        <p className="text-lg">{t("Cấp độ này chưa đủ nội dung để làm bài.", "このレベルにはまだ問題を作るだけの内容がありません。", "This level doesn't have enough content yet.")}</p>
+        <Link href={home} className="btn mt-4 bg-slate-100">
           {t("Quay lại", "戻る", "Back")}
         </Link>
       </div>
@@ -291,8 +298,9 @@ export function TestRunner({ questions, levelId, levelCode, n, explain }: { ques
           <h2 className="mt-2 text-3xl font-extrabold">
             {correct}/{list.length} <span className="text-xl text-slate-500">({Math.round(ratio * 100)}%)</span>
           </h2>
+          {mission && !run.review && <p className="mt-1 text-lg font-bold text-emerald-600">✅ {t("Xong nhiệm vụ hôm nay!", "今日のミッション達成！", "Today's mission done!")}</p>}
           <p className="text-slate-500">
-            📝 {levelCode} · {list.length} {t("câu", "問", "questions")}
+            {mission ? `⏱️ ${t("Nhiệm vụ hôm nay", "今日のミッション", "Today's mission")}` : "📝"} {levelCode} · {list.length} {t("câu", "問", "questions")}
             {run.review && <span> · {t("vừa ôn lại câu sai (không tính điểm)", "間違えた問題を復習しました（点数には入りません）", "you just reviewed the wrong answers (not scored)")}</span>}
           </p>
         </div>
@@ -365,13 +373,26 @@ export function TestRunner({ questions, levelId, levelCode, n, explain }: { ques
               🔁 {t("Ôn lại câu sai", "間違えた問題を復習", "Review wrong answers")}
             </button>
           )}
-          {/* <a> để tải lại trang: đề mới */}
-          <a href={`/learn/test/${levelId}?n=${n}`} className="btn bg-amber-400 text-white hover:bg-amber-500">
-            📝 {t("Làm bài mới", "新しいテスト", "New test")}
-          </a>
-          <Link href="/learn/test" className="btn bg-slate-100 hover:bg-slate-200">
-            {t("Quay lại", "戻る", "Back")}
-          </Link>
+          {mission ? (
+            <>
+              <Link href="/family" className="btn bg-amber-400 text-white hover:bg-amber-500">
+                🏆 {t("Tiến độ cả nhà", "家族の記録", "Family progress")}
+              </Link>
+              <Link href="/home" className="btn bg-slate-100 hover:bg-slate-200">
+                🏠 {t("Trang chủ", "ホーム", "Home")}
+              </Link>
+            </>
+          ) : (
+            <>
+              {/* <a> để tải lại trang: đề mới */}
+              <a href={`/learn/test/${levelId}?n=${n}`} className="btn bg-amber-400 text-white hover:bg-amber-500">
+                📝 {t("Làm bài mới", "新しいテスト", "New test")}
+              </a>
+              <Link href="/learn/test" className="btn bg-slate-100 hover:bg-slate-200">
+                {t("Quay lại", "戻る", "Back")}
+              </Link>
+            </>
+          )}
         </div>
       </div>
     );

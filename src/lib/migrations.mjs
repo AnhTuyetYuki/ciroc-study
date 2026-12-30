@@ -127,6 +127,14 @@ export const MIGRATIONS = [
      title TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '', voices TEXT NOT NULL DEFAULT '', lines TEXT NOT NULL DEFAULT '',
      questions TEXT NOT NULL DEFAULT '', hidden INTEGER NOT NULL DEFAULT 0);
    CREATE INDEX dialogues_level ON dialogues(level_id, sort);`,
+
+  // 11: nhiệm vụ 5 phút mỗi ngày (người lớn) và thời gian chơi ở khu bé (trang tiến độ cả nhà).
+  `CREATE TABLE daily_missions (
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL,
+     total INTEGER NOT NULL, correct INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, day));
+   CREATE TABLE kid_time (
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL,
+     minutes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day));`,
 ];
 
 /**
